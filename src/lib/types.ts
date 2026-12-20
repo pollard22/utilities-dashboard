@@ -24,9 +24,11 @@ export interface Metadata {
     bmm_drive_tracker: string;
     appfolio_gl: string;
     appfolio_vacancy: string;
+    arcadia_invoice_detail_history?: string;
   };
   sources: string[];
   gltrn_file_audit: GltrnFileAudit[];
+  backfill_generated_at?: string;
 }
 
 export interface Kpis {
@@ -62,6 +64,15 @@ export interface Kpis {
   open_alerts_total: number;
   open_alerts_high: number;
   open_alerts_medium: number;
+  history_total_spend?: number;
+  history_common_spend?: number;
+  history_vacant_spend?: number;
+  history_unique_bills?: number;
+  history_unique_lines?: number;
+  history_common_share_pct?: number;
+  history_vacant_share_pct?: number;
+  history_bill_date_start?: string;
+  history_bill_date_end?: string;
 }
 
 export interface Bill {
@@ -231,10 +242,60 @@ export interface GltrnUnmatched {
   matched_gl: boolean;
 }
 
+export interface DuplicateChargePosting {
+  consolidation_date: string;
+  consolidation_id: string;
+  consolidation_invoice: string;
+  account_number: string;
+  source_file: string;
+  amount: number;
+}
+
+export interface DuplicateCharge {
+  title: string;
+  bill_id: string;
+  amount: number;
+  property: string;
+  unit: string;
+  site_name: string;
+  site_address: string;
+  city: string;
+  state: string;
+  property_code: string;
+  vendor: string;
+  commodity: string;
+  commodity_amount: number;
+  tax_amount: number;
+  late_charge_amount: number;
+  service_start: string;
+  service_end: string;
+  bill_date: string;
+  due_date: string;
+  meter_number: string;
+  invoice_detail_occurrences: number;
+  invoice_detail_amount: number;
+  gltrn_december_spend: number;
+  overstatement: number;
+  adjusted_december_spend: number;
+  postings: DuplicateChargePosting[];
+  impact: string;
+}
+
 export interface AppfolioReconciliation {
   summary: ReconSummary;
+  duplicate_charges?: DuplicateCharge[];
   entries: GlEntry[];
   gltrn_unmatched_dec_1_17: GltrnUnmatched[];
+}
+
+export interface HistoricalBackfill {
+  description: string;
+  bill_date_range: [string, string];
+  consolidation_date_range: [string, string];
+  audit_only_bills_excluded_count: number;
+  audit_only_amount_excluded: number;
+  backfilled_bills_total: number;
+  backfilled_lines_total: number;
 }
 
 export interface VacantUnit {
@@ -276,6 +337,7 @@ export interface UtilitiesData {
   appfolio_reconciliation: AppfolioReconciliation;
   vacant_units: VacantUnit[];
   alerts: Alert[];
+  historical_backfill?: HistoricalBackfill;
 }
 
 export interface PropertyRollup {

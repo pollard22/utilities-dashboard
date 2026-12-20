@@ -81,3 +81,12 @@ table.data tbody tr:hover {
 .mono {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
+
+table.data.heatmap td {
+  text-align: right;
+}
+
+table.data.heatmap td:first-child,
+table.data.heatmap th:first-child {
+  text-align: left;
+}

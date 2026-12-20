@@ -12,8 +12,10 @@ import {
   compareValues,
   inputClass,
 } from "@/components/ui";
-import { dash, money } from "@/lib/format";
-import type { DashboardPayload, GlEntry, SortDir } from "@/lib/types";
+import { inInclusiveDateRange } from "@/lib/format";
+import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
+import { dash, formatLongDateRange, money } from "@/lib/format";
+import type { DashboardPayload, DuplicateCharge, GlEntry, SortDir } from "@/lib/types";
 
 type ReconSortKey =
   | "date"
@@ -29,10 +31,18 @@ type ReconSortKey =
 
 const NUMERIC_KEYS = new Set<ReconSortKey>(["net_amount"]);
 
-export default function ReconciliationView({ payload }: { payload: DashboardPayload }) {
+export default function ReconciliationView({
+  payload,
+  filters,
+}: {
+  payload: DashboardPayload;
+  filters: GlobalFilters;
+}) {
   const recon = payload.data.appfolio_reconciliation;
   const summary = recon.summary;
   const derived = payload.derived;
+  const duplicateCharges = recon.duplicate_charges ?? [];
+  const duplicateBillIds = new Set(duplicateCharges.map((charge) => charge.bill_id));
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [gl, setGl] = useState("All");
@@ -50,6 +60,8 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
     return recon.entries.filter((entry) => {
       if (status !== "All" && entry.match_status !== status) return false;
       if (gl !== "All" && entry.gl_code !== gl) return false;
+      if (!propertyMatchesFilter(entry.property, filters.property)) return false;
+      if (!inInclusiveDateRange(entry.date, filters.startDate, filters.endDate)) return false;
       if (!q) return true;
       return [
         entry.property,
@@ -64,7 +76,7 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
         .toLowerCase()
         .includes(q);
     });
-  }, [recon.entries, search, status, gl]);
+  }, [recon.entries, search, status, gl, filters.property, filters.startDate, filters.endDate]);
 
   const sorted = useMemo(
     () => [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir)),
@@ -82,6 +94,10 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
 
   return (
     <div className="space-y-6">
+      {duplicateCharges.map((charge) => (
+        <DuplicateChargeCallout key={charge.bill_id} charge={charge} />
+      ))}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Cash GL net spend</p>
@@ -255,9 +271,18 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
               </tr>
             </thead>
             <tbody>
-              {recon.gltrn_unmatched_dec_1_17.map((row) => (
+              {recon.gltrn_unmatched_dec_1_17
+                .filter((row) => propertyMatchesFilter(row.property, filters.property))
+                .map((row) => (
                 <tr key={row.bill_id}>
-                  <td className="mono">{row.bill_id}</td>
+                  <td className="mono">
+                    {row.bill_id}
+                    {duplicateBillIds.has(row.bill_id) ? (
+                      <span className="mt-1 block text-xs font-semibold text-[#C2413A]">
+                        Duplicate charge
+                      </span>
+                    ) : null}
+                  </td>
                   <td>{row.property}</td>
                   <td>{row.unit}</td>
                   <td className="mono">{row.account_number}</td>
@@ -268,7 +293,14 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
                   <td>{row.bill_date}</td>
                   <td className="mono">{row.consolidation_id}</td>
                   <td>{money(row.bill_total)}</td>
-                  <td>{money(row.line_sum)}</td>
+                  <td>
+                    {money(row.line_sum)}
+                    {duplicateBillIds.has(row.bill_id) ? (
+                      <span className="mt-1 block text-xs text-[#C2413A]">
+                        Posted twice; Invoice Detail shows {money(row.bill_total)} once
+                      </span>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -276,5 +308,81 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
         </div>
       </Card>
     </div>
+  );
+}
+
+function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
+  return (
+    <Card className="border-[#C2413A] bg-[#FDF6F5] p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#C2413A]">Accounting flag</p>
+      <h2 className="mt-1 text-xl font-semibold text-[#1C252C]">{charge.title}</h2>
+      <p className="mt-2 text-sm text-[#5C5C5C]">{charge.impact}</p>
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div>
+          <p className="text-xs font-medium text-[#5C5C5C]">Bill ID</p>
+          <p className="mono mt-1 text-sm font-semibold text-[#1C252C]">{charge.bill_id}</p>
+        </div>
+        <div>
+          <p className="text-xs font-medium text-[#5C5C5C]">Property / Unit</p>
+          <p className="mt-1 text-sm font-semibold text-[#1C252C]">
+            {charge.site_name} ({charge.unit})
+          </p>
+          <p className="mt-1 text-xs text-[#5C5C5C]">
+            {charge.site_address}, {charge.city}, {charge.state} · property code {charge.property_code}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-medium text-[#5C5C5C]">Vendor & commodity</p>
+          <p className="mt-1 text-sm font-semibold text-[#1C252C]">
+            {charge.vendor} — {charge.commodity}
+          </p>
+          <p className="mt-1 text-xs text-[#5C5C5C]">
+            {money(charge.commodity_amount)} + Tax {money(charge.tax_amount)} + Late Charge{" "}
+            {money(charge.late_charge_amount)} = {money(charge.amount)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-medium text-[#5C5C5C]">Service / meter</p>
+          <p className="mt-1 text-sm font-semibold text-[#1C252C]">
+            {formatLongDateRange(charge.service_start, charge.service_end)}
+          </p>
+          <p className="mt-1 text-xs text-[#5C5C5C]">
+            Bill date {charge.bill_date} · due {charge.due_date} · meter{" "}
+            <span className="mono">{charge.meter_number}</span>
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Posted</th>
+              <th>Consolidation</th>
+              <th>Invoice</th>
+              <th>Account #</th>
+              <th>Source file</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {charge.postings.map((posting) => (
+              <tr key={`${posting.consolidation_id}-${posting.account_number}`}>
+                <td>{posting.consolidation_date}</td>
+                <td className="mono">{posting.consolidation_id}</td>
+                <td className="mono">{posting.consolidation_invoice}</td>
+                <td className="mono">{posting.account_number}</td>
+                <td className="mono">{posting.source_file}</td>
+                <td>{money(posting.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-[#1C252C]">
+        December GLTRN spend {money(charge.gltrn_december_spend)} is overstated by{" "}
+        {money(charge.overstatement)}. Adjusted net December spend:{" "}
+        <span className="font-semibold">{money(charge.adjusted_december_spend)}</span>.
+      </p>
+    </Card>
   );
 }

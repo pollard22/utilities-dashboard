@@ -50,6 +50,9 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- Generated at: ${m.generated_at} (${m.timezone})`);
   lines.push(`- Master Google Sheet: ${m.google_sheet_url}`);
   lines.push(`- Arcadia GLTRN consolidations: ${m.date_ranges.arcadia_gltrn_consolidations}`);
+  if (m.date_ranges.arcadia_invoice_detail_history) {
+    lines.push(`- Arcadia Invoice Detail history: ${m.date_ranges.arcadia_invoice_detail_history}`);
+  }
   lines.push(`- Conservice prebill: ${m.date_ranges.conservice_prebill}`);
   lines.push(`- BMM Drive tracker: ${m.date_ranges.bmm_drive_tracker}`);
   lines.push(`- AppFolio GL: ${m.date_ranges.appfolio_gl}`);
@@ -78,9 +81,21 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Headline KPIs");
   lines.push("");
-  lines.push(`- Current Utility Spend (${m.date_ranges.arcadia_gltrn_consolidations}; Zego paid): ${money(k.gltrn_total_spend)} across ${k.gltrn_unique_lines} lines / ${k.gltrn_unique_bills} bills`);
+  lines.push(`- Current Utility Spend (${m.date_ranges.arcadia_gltrn_consolidations}; Zego paid GLTRN window): ${money(k.gltrn_total_spend)} across ${k.gltrn_unique_lines} lines / ${k.gltrn_unique_bills} bills`);
+  lines.push(`- Dashboard Current Utility Spend uses December consolidation / paid-date spend from the full loaded history so the KPI, month-over-month comparison, and Dec 2026 filter share one date basis.`);
   lines.push(`- Common spend: ${money(k.gltrn_common_spend)} (${pct(k.gltrn_common_share_pct)})`);
   lines.push(`- Vacant spend: ${money(k.gltrn_vacant_spend)} (${pct(k.gltrn_vacant_share_pct)})`);
+  if (k.history_total_spend != null) {
+    lines.push(
+      `- All-time Arcadia history (${k.history_bill_date_start} to ${k.history_bill_date_end} bill dates): ${money(k.history_total_spend)} across ${k.history_unique_lines} lines / ${k.history_unique_bills} bills`,
+    );
+    lines.push(
+      `- All-time Common spend: ${money(k.history_common_spend)} (${pct(k.history_common_share_pct)})`,
+    );
+    lines.push(
+      `- All-time Vacant spend: ${money(k.history_vacant_spend)} (${pct(k.history_vacant_share_pct)})`,
+    );
+  }
   lines.push(`- GLTRN files verified: ${k.gltrn_files_verified}; duplicate lines removed: ${k.gltrn_duplicates_removed}`);
   lines.push(`- AppFolio cash GL utility spend (Nov–Dec): ${money(k.appfolio_gl_total_spend_nov_dec)} across ${k.appfolio_gl_entry_count} entries`);
   lines.push(`- GL matched / unmatched Dec / pre-window / duplicates: ${k.appfolio_gl_matched_count} / ${k.appfolio_gl_unmatched_dec_count} / ${k.appfolio_gl_pre_window_count} / ${k.appfolio_gl_duplicate_count}`);
@@ -97,16 +112,35 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Common vs Vacant");
   lines.push("");
+  lines.push("December current GLTRN window:");
+  lines.push("");
   lines.push(
     mdTable(
-      ["Split", "Spend", "Share", "Lines"],
+      ["Split", "Spend", "Share", "Bills", "Lines"],
       [
-        ["COMMON", money(k.gltrn_common_spend), pct(k.gltrn_common_share_pct), String(data.bills.filter((b) => b.common_vacant === "COMMON").length)],
-        ["VACANT", money(k.gltrn_vacant_spend), pct(k.gltrn_vacant_share_pct), String(data.bills.filter((b) => b.common_vacant === "VACANT").length)],
-        ["Total", money(k.gltrn_total_spend), "100.0%", String(data.bills.length)],
+        ["COMMON", money(k.gltrn_common_spend), pct(k.gltrn_common_share_pct), "—", String(data.bills.filter((b) => b.common_vacant === "COMMON" && /^[CV]_/.test(String(b.source_file || ""))).length)],
+        ["VACANT", money(k.gltrn_vacant_spend), pct(k.gltrn_vacant_share_pct), "—", String(data.bills.filter((b) => b.common_vacant === "VACANT" && /^[CV]_/.test(String(b.source_file || ""))).length)],
+        ["Total", money(k.gltrn_total_spend), "100.0%", String(k.gltrn_unique_bills), String(k.gltrn_unique_lines)],
       ],
     ),
   );
+  if (k.history_total_spend != null) {
+    const historyCommonLines = data.bills.filter((b) => b.common_vacant === "COMMON").length;
+    const historyVacantLines = data.bills.filter((b) => b.common_vacant === "VACANT").length;
+    lines.push("");
+    lines.push("All-time loaded history (Invoice Detail backfill + December GLTRN):");
+    lines.push("");
+    lines.push(
+      mdTable(
+        ["Split", "Spend", "Share", "Lines"],
+        [
+          ["COMMON", money(k.history_common_spend), pct(k.history_common_share_pct), String(historyCommonLines)],
+          ["VACANT", money(k.history_vacant_spend), pct(k.history_vacant_share_pct), String(historyVacantLines)],
+          ["Total", money(k.history_total_spend), "100.0%", String(data.bills.length)],
+        ],
+      ),
+    );
+  }
   lines.push("");
   lines.push("## Property-level rollups");
   lines.push("");
@@ -221,6 +255,32 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- Arcadia bills not in AppFolio: ${derived.arcadia_bills_missing_from_appfolio_count} bills totaling ${money(derived.arcadia_bills_missing_from_appfolio_amount)}. Shown as paid in Arcadia, not yet posted in AppFolio.`);
   lines.push(`- ${recon.gltrn_missing_from_gl_dec_1_17_count} Arcadia bills from Dec 1–17 consolidations are not yet posted to the cash GL`);
   lines.push(`- Post-export Dec 18–19 GLTRN bills: ${recon.gltrn_post_export_dec_18_19_count}`);
+  const duplicateCharges = data.appfolio_reconciliation.duplicate_charges ?? [];
+  if (duplicateCharges.length > 0) {
+    lines.push("");
+    lines.push("### Duplicate charges identified");
+    lines.push("");
+    for (const charge of duplicateCharges) {
+      lines.push(`- **${charge.title}**`);
+      lines.push(`  - Bill ID: ${charge.bill_id}`);
+      lines.push(
+        `  - Property / Unit: ${charge.site_name} (${charge.site_address}, ${charge.city}, ${charge.state}; property code ${charge.property_code})`,
+      );
+      lines.push(
+        `  - Vendor & Commodity: ${charge.vendor} — ${charge.commodity} (${money(charge.commodity_amount)}) + Tax (${money(charge.tax_amount)}) + Late Charge (${money(charge.late_charge_amount)}) = ${money(charge.amount)}`,
+      );
+      lines.push(
+        `  - Service period ${charge.service_start} to ${charge.service_end}; bill date ${charge.bill_date}; due ${charge.due_date}; meter ${charge.meter_number}`,
+      );
+      lines.push("  - Duplicate postings:");
+      for (const posting of charge.postings) {
+        lines.push(
+          `    - ${posting.consolidation_date} — Consolidation ${posting.consolidation_id} (Invoice ${posting.consolidation_invoice}), Account ${posting.account_number} (${posting.source_file}) — ${money(posting.amount)}`,
+        );
+      }
+      lines.push(`  - Impact: ${charge.impact}`);
+    }
+  }
   lines.push("");
   lines.push("### GL spend by account");
   lines.push("");
@@ -325,6 +385,8 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("- Refresh by replacing `data/utilities-data.json` and rebuilding the static site.");
   lines.push("- Nov/Dec collected-basis rolling 3-month recovery is not meaningful because missing collections were treated as $0; use `rolling_3m_conservice_rec_pct` instead.");
   lines.push("- Keep utility account numbers, meter numbers, and transponder IDs visible.");
+  lines.push("- Current Utility Spend is the December GLTRN window. All-time history KPIs cover the Invoice Detail backfill plus December GLTRN bills.");
+  lines.push("- Dashboard date filters use consolidation / paid date, labeled as Consolidation / paid date.");
   lines.push("");
   return `${lines.join("\n")}\n`;
 }

@@ -14,16 +14,26 @@ import {
 } from "recharts";
 import { Card, SectionTitle } from "@/components/ui";
 import { withBasePath } from "@/lib/base-path";
+import { monthOverlapsRange, type GlobalFilters } from "@/lib/filters";
 import { dash, money, num, pct } from "@/lib/format";
 import type { DashboardPayload } from "@/lib/types";
 
-export default function SubmeteredView({ payload }: { payload: DashboardPayload }) {
+export default function SubmeteredView({
+  payload,
+  filters,
+}: {
+  payload: DashboardPayload;
+  filters: GlobalFilters;
+}) {
   const bmm = payload.data.submetered_bmm;
   const summary = bmm.summary;
   const billedNet = summary.twelve_month_conservice_expense - summary.twelve_month_conservice_billed;
   const latestRolling = payload.derived.latest_rolling_3m_conservice_rec_pct;
+  const monthlyRows = bmm.monthly.filter((row) =>
+    monthOverlapsRange(row.month, filters.startDate, filters.endDate),
+  );
 
-  const monthlyChart = bmm.monthly.map((row) => ({
+  const monthlyChart = monthlyRows.map((row) => ({
     month: row.month,
     Gross: row.total_gross_master_cost,
     Billed: row.conservice_billed,
@@ -178,7 +188,7 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
               </tr>
             </thead>
             <tbody>
-              {bmm.monthly.map((row) => (
+              {monthlyRows.map((row) => (
                 <tr key={row.month}>
                   <td>{row.month}</td>
                   <td>{row.post_month}</td>
