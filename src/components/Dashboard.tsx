@@ -7,16 +7,18 @@ import SubmeteredView from "@/components/SubmeteredView";
 import ReconciliationView from "@/components/ReconciliationView";
 import VacantView from "@/components/VacantView";
 import AlertsView from "@/components/AlertsView";
+import FilterBar from "@/components/FilterBar";
 import { Card } from "@/components/ui";
 import { getBasePath, withBasePath } from "@/lib/base-path";
 import {
-  formatCompactDateRange,
-  freshnessLabel,
-  minMaxIsoDates,
-  money,
-  parseRangeLabel,
-  pct,
-} from "@/lib/format";
+  DATE_BASIS_LABEL,
+  defaultFilters,
+  momChange,
+  monthSpend,
+  paidDateBounds,
+  type GlobalFilters,
+} from "@/lib/filters";
+import { formatCompactDateRange, freshnessLabel, money, pct } from "@/lib/format";
 import type { DashboardPayload } from "@/lib/types";
 
 const TABS = [
@@ -59,14 +61,37 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const { data, derived } = payload;
   const k = data.kpis;
   const meta = data.metadata;
+  const defaults = useMemo(() => defaultFilters(data.bills), [data.bills]);
+  const [filters, setFilters] = useState<GlobalFilters>(defaults);
+  const bounds = useMemo(() => paidDateBounds(data.bills), [data.bills]);
+  const properties = useMemo(
+    () => [...new Set(data.bills.map((bill) => bill.property))].sort(),
+    [data.bills],
+  );
+  const commodities = useMemo(
+    () => [...new Set(data.bills.map((bill) => bill.commodity))].sort(),
+    [data.bills],
+  );
 
-  const spendTimeframe = useMemo(() => {
-    const parsed = parseRangeLabel(meta.date_ranges.arcadia_gltrn_consolidations);
-    if (parsed) return formatCompactDateRange(parsed.start, parsed.end);
-    const bounds = minMaxIsoDates(data.bills.map((bill) => bill.consolidation_date));
-    if (bounds) return formatCompactDateRange(bounds.start, bounds.end);
-    return meta.date_ranges.arcadia_gltrn_consolidations;
-  }, [data.bills, meta.date_ranges.arcadia_gltrn_consolidations]);
+  const decemberPaidSpend = useMemo(() => monthSpend(data.bills, "2026-12"), [data.bills]);
+  const novemberPaidSpend = useMemo(() => monthSpend(data.bills, "2026-11"), [data.bills]);
+  const mom = momChange(decemberPaidSpend, novemberPaidSpend);
+  const momLabel =
+    mom === null
+      ? "November comparison unavailable"
+      : `${mom >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom))} vs Nov`;
+
+  const topAlertProperties = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const alert of data.alerts) {
+      if (alert.severity === "Info") continue;
+      counts.set(alert.property, (counts.get(alert.property) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 3)
+      .map(([property]) => property);
+  }, [data.alerts]);
 
   const endpointUrls = useMemo(() => {
     const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -90,6 +115,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     if (window.location.hash.replace(/^#/, "") !== hash) {
       window.history.replaceState(null, "", `#${hash}`);
     }
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   async function copyUrl(url: string) {
@@ -101,44 +127,35 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] text-[#1C252C]">
       <header className="bg-[#0074A4] text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <img
-              src={withBasePath("/assets/pollard-logo-horizontal-white.png")}
-              alt="Pollard Properties"
-              width={520}
-              height={204}
-              className="h-14 w-auto max-w-[16.5rem] object-contain sm:h-16"
-            />
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#E4F0F4]">
-                {meta.portfolio}
-              </p>
-              <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
-                Utility Intelligence
-              </h1>
-              <p className="mt-2 max-w-3xl text-sm text-[#E4F0F4]">
-                Data freshness: {freshnessLabel(meta.generated_at, meta.timezone)} · Arcadia GLTRN{" "}
-                {meta.date_ranges.arcadia_gltrn_consolidations} · Vacancy brief{" "}
-                {meta.date_ranges.appfolio_vacancy}
-              </p>
-              <a
-                className="mt-2 inline-block text-sm font-medium text-white underline"
-                href={meta.google_sheet_url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open master Google Sheet
-              </a>
-            </div>
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center">
+          <img
+            src={withBasePath("/assets/pollard-logo-horizontal-white.png")}
+            alt="Pollard Properties"
+            width={520}
+            height={204}
+            className="h-14 w-auto max-w-[16.5rem] object-contain sm:h-16"
+          />
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-[#E4F0F4]">
+              {meta.portfolio}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
+              Utility Intelligence
+            </h1>
+            <p className="mt-2 max-w-3xl text-sm text-[#E4F0F4]">
+              Data freshness: {freshnessLabel(meta.generated_at, meta.timezone)} · {DATE_BASIS_LABEL}{" "}
+              {bounds.start && bounds.end ? formatCompactDateRange(bounds.start, bounds.end) : ""} ·
+              Vacancy brief {meta.date_ranges.appfolio_vacancy}
+            </p>
+            <a
+              className="mt-2 inline-block text-sm font-medium text-white underline"
+              href={meta.google_sheet_url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open master Google Sheet
+            </a>
           </div>
-          <button
-            type="button"
-            className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#0074A4] hover:bg-[#E4F0F4]"
-            onClick={() => setAiOpen(true)}
-          >
-            AI Endpoints
-          </button>
         </div>
       </header>
 
@@ -177,45 +194,82 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
           ))}
         </div>
 
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <KpiCard
-            label="Current Utility Spend"
-            value={money(k.gltrn_total_spend)}
-            note={`${spendTimeframe} · Zego paid`}
-            detail={`Common ${money(k.gltrn_common_spend)} (${pct(k.gltrn_common_share_pct)}) · Vacant ${money(k.gltrn_vacant_spend)} (${pct(k.gltrn_vacant_share_pct)})`}
-          />
-          <KpiCard
-            label="Conservice Recovery Rate"
-            value={pct(k.bmm_ytd_jan_oct_recovery_pct)}
-            note="Boulders at Moscow Mills water/sewer"
-            detail={`Actual Jan–Oct collected ${pct(k.bmm_ytd_jan_oct_recovery_pct)} · Conservice billed ${pct(k.bmm_12m_conservice_recovery_pct)} · Latest rolling 3-mo Conservice billed ${pct(derived.latest_rolling_3m_conservice_rec_pct)}`}
-          />
-          <KpiCard
-            label="Arcadia Bills Not in AppFolio"
-            value={`${derived.arcadia_bills_missing_from_appfolio_count} bills`}
-            note={money(derived.arcadia_bills_missing_from_appfolio_amount)}
-            detail="Shown as paid in Arcadia, not yet posted in AppFolio"
-          />
-          <KpiCard
-            label="Vacant units with utility burn"
-            value={String(derived.currently_vacant_with_burn)}
-            detail={`${k.vacant_units_currently_vacant} currently vacant · ${money(derived.currently_vacant_burn_spend)} active GLTRN vacant spend`}
-          />
-          <KpiCard
-            label="Open Utility Alerts"
-            value={String(k.open_alerts_total)}
-            detail={`${k.open_alerts_high} high · ${k.open_alerts_medium} medium · ${data.appfolio_reconciliation.summary.gl_accounts_included.join(", ")}`}
-          />
-        </div>
+        <FilterBar
+          filters={filters}
+          defaults={defaults}
+          properties={properties}
+          commodities={commodities}
+          bounds={bounds}
+          onChange={setFilters}
+        />
 
-        {tab === "overview" ? <OverviewView payload={payload} /> : null}
-        {tab === "vacant-bills" ? <BillsView payload={payload} category="VACANT" /> : null}
-        {tab === "common-bills" ? <BillsView payload={payload} category="COMMON" /> : null}
-        {tab === "submetered" ? <SubmeteredView payload={payload} /> : null}
-        {tab === "recon" ? <ReconciliationView payload={payload} /> : null}
-        {tab === "vacant" ? <VacantView payload={payload} /> : null}
-        {tab === "alerts" ? <AlertsView payload={payload} /> : null}
+        {tab === "overview" ? (
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <KpiCard
+              label="Current Utility Spend"
+              value={money(decemberPaidSpend)}
+              comparison={momLabel}
+              note={`${DATE_BASIS_LABEL} Dec 2026 · Zego paid`}
+              detail={`Compared with November consolidation / paid-date spend ${money(novemberPaidSpend)}.`}
+              onClick={() => selectTab("overview")}
+            />
+            <KpiCard
+              label="Conservice Recovery Rate"
+              value={pct(k.bmm_ytd_jan_oct_recovery_pct)}
+              comparison={`12-month Conservice billed ${pct(k.bmm_12m_conservice_recovery_pct)}`}
+              note="Boulders at Moscow Mills water/sewer"
+              onClick={() => selectTab("submetered")}
+            />
+            <KpiCard
+              label="AppFolio Unmatched"
+              value={`${derived.arcadia_bills_missing_from_appfolio_count} bills`}
+              comparison={money(derived.arcadia_bills_missing_from_appfolio_amount)}
+              detail="Arcadia bills not in AppFolio"
+              tone="amber"
+              onClick={() => selectTab("recon")}
+            />
+            <KpiCard
+              label="Vacant Unit Burn"
+              value={String(derived.currently_vacant_with_burn)}
+              comparison={`of ${k.vacant_units_currently_vacant} currently vacant units`}
+              onClick={() => selectTab("vacant")}
+            />
+            <KpiCard
+              label="Open Utility Alerts"
+              value={String(k.open_alerts_total)}
+              comparison={topAlertProperties.join(" · ") || "No open alerts"}
+              onClick={() => selectTab("alerts")}
+            />
+          </div>
+        ) : null}
+
+        {tab === "overview" ? <OverviewView payload={payload} filters={filters} /> : null}
+        {tab === "vacant-bills" ? (
+          <BillsView payload={payload} category="VACANT" filters={filters} />
+        ) : null}
+        {tab === "common-bills" ? (
+          <BillsView payload={payload} category="COMMON" filters={filters} />
+        ) : null}
+        {tab === "submetered" ? <SubmeteredView payload={payload} filters={filters} /> : null}
+        {tab === "recon" ? <ReconciliationView payload={payload} filters={filters} /> : null}
+        {tab === "vacant" ? <VacantView payload={payload} filters={filters} /> : null}
+        {tab === "alerts" ? <AlertsView payload={payload} filters={filters} /> : null}
       </main>
+
+      <footer className="border-t border-[#D8E8F0] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#5C5C5C]">
+            Pollard Properties Utility Intelligence · {DATE_BASIS_LABEL} filters apply across views
+          </p>
+          <button
+            type="button"
+            className="rounded-lg border border-[#D8E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
+            onClick={() => setAiOpen(true)}
+          >
+            AI Endpoints
+          </button>
+        </div>
+      </footer>
 
       {aiOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -238,10 +292,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             </div>
             <div className="space-y-3">
               {endpointUrls.map((endpoint) => (
-                <div
-                  key={endpoint.path}
-                  className="rounded-xl border border-[#D8E8F0] p-3"
-                >
+                <div key={endpoint.path} className="rounded-xl border border-[#D8E8F0] p-3">
                   <p className="text-sm font-semibold text-[#1C252C]">{endpoint.label}</p>
                   <p className="mono mt-1 break-all text-xs text-[#5C5C5C]">{endpoint.url}</p>
                   <div className="mt-2 flex gap-2">
@@ -274,20 +325,45 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
 function KpiCard({
   label,
   value,
+  comparison,
   note,
   detail,
+  tone = "default",
+  onClick,
 }: {
   label: string;
   value: string;
+  comparison: string;
   note?: string;
-  detail: string;
+  detail?: string;
+  tone?: "default" | "amber";
+  onClick: () => void;
 }) {
+  const amber = tone === "amber";
   return (
-    <Card className="p-4">
-      <p className="text-sm font-medium text-[#5C5C5C]">{label}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+        amber
+          ? "border-[#C47B2B] bg-[#FBF6EE] hover:border-[#9A5B12]"
+          : "border-[#D8E8F0] bg-white hover:border-[#0074A4]"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-medium text-[#5C5C5C]">{label}</p>
+        {amber ? (
+          <span className="rounded-full bg-[#F8EBD9] px-2 py-0.5 text-xs font-semibold text-[#9A5B12]">
+            Needs action
+          </span>
+        ) : null}
+      </div>
       <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{value}</p>
-      {note ? <p className="mt-1 text-sm font-medium text-[#0074A4]">{note}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-[#5C5C5C]">{detail}</p>
-    </Card>
+      <p className={`mt-1 text-sm font-medium ${amber ? "text-[#9A5B12]" : "text-[#0074A4]"}`}>
+        {comparison}
+      </p>
+      {note ? <p className="mt-2 text-xs text-[#5C5C5C]">{note}</p> : null}
+      {detail ? <p className="mt-1 text-xs leading-5 text-[#5C5C5C]">{detail}</p> : null}
+    </button>
   );
 }

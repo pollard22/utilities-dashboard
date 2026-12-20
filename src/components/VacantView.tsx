@@ -10,6 +10,7 @@ import {
   compareValues,
   inputClass,
 } from "@/components/ui";
+import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
 import { dash, money, num } from "@/lib/format";
 import type { DashboardPayload, SortDir, VacantUnit } from "@/lib/types";
 import { isCurrentlyVacant } from "@/lib/vacancy";
@@ -45,26 +46,30 @@ function hasNoBillsOnFile(unit: VacantUnit): boolean {
   return isCurrentlyVacant(unit.unit_status) && (unit.past_bills_paid ?? 0) === 0;
 }
 
-export default function VacantView({ payload }: { payload: DashboardPayload }) {
+export default function VacantView({
+  payload,
+  filters,
+}: {
+  payload: DashboardPayload;
+  filters: GlobalFilters;
+}) {
   const units = payload.data.vacant_units;
   const derived = payload.derived;
   const currentlyVacant = units.filter((unit) => isCurrentlyVacant(unit.unit_status)).length;
   const onNotice = units.length - currentlyVacant;
 
   const [search, setSearch] = useState("");
-  const [property, setProperty] = useState("All");
   const [status, setStatus] = useState("All");
   const [burn, setBurn] = useState<VacantFilter>("All units");
   const [sortKey, setSortKey] = useState<VacantSortKey>("gltrn_vacant_utility_cost");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
-  const properties = useMemo(() => [...new Set(units.map((unit) => unit.property))].sort(), [units]);
   const statuses = useMemo(() => [...new Set(units.map((unit) => unit.unit_status))].sort(), [units]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return units.filter((unit) => {
-      if (property !== "All" && unit.property !== property) return false;
+      if (!propertyMatchesFilter(unit.property, filters.property)) return false;
       if (status !== "All" && unit.unit_status !== status) return false;
       if (burn === "Current month spend only" && !(unit.gltrn_vacant_utility_cost > 0)) return false;
       if (burn === "No bills on file" && !hasNoBillsOnFile(unit)) return false;
@@ -74,7 +79,7 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
         .toLowerCase()
         .includes(q);
     });
-  }, [units, search, property, status, burn]);
+  }, [units, search, filters.property, status, burn]);
 
   const sorted = useMemo(
     () => [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir)),
@@ -141,14 +146,6 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Property, unit, account, vendor…"
             />
-          </Field>
-          <Field label="Property">
-            <select className={inputClass} value={property} onChange={(e) => setProperty(e.target.value)}>
-              <option>All</option>
-              {properties.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
           </Field>
           <Field label="Status">
             <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)}>
