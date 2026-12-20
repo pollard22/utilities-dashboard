@@ -59,6 +59,8 @@ export function buildDerived(data: UtilitiesData): DerivedMetrics {
   );
   const withBurn = currentlyVacant.filter((unit) => unit.gltrn_vacant_utility_cost > 0);
   const withBills = data.vacant_units.filter((unit) => unit.gltrn_vacant_bills_count > 0);
+  const withoutBills = currentlyVacant.filter((unit) => (unit.past_bills_paid ?? 0) === 0);
+  const missingFromAppfolio = data.appfolio_reconciliation.gltrn_unmatched_dec_1_17;
   const adjustments = realMeterHealthAdjustments(
     data.submetered_bmm.dec_meter_health_adjustments,
   );
@@ -71,6 +73,12 @@ export function buildDerived(data: UtilitiesData): DerivedMetrics {
     vacant_units_with_gltrn_bills: withBills.length,
     vacant_gltrn_spend_on_brief: round2(
       withBills.reduce((sum, unit) => sum + unit.gltrn_vacant_utility_cost, 0),
+    ),
+    currently_vacant_without_bills: withoutBills.length,
+    currently_vacant_units: currentlyVacant.length,
+    arcadia_bills_missing_from_appfolio_count: missingFromAppfolio.length,
+    arcadia_bills_missing_from_appfolio_amount: round2(
+      missingFromAppfolio.reduce((sum, bill) => sum + bill.line_sum, 0),
     ),
     gl_spend_by_account: glSpendByAccount(data),
     latest_rolling_3m_conservice_rec_pct: latestConserviceRolling3m(data),

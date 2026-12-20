@@ -22,23 +22,28 @@ type VacantSortKey =
   | "rent_ready"
   | "bed_bath"
   | "sqft"
-  | "scheduled_rent"
   | "last_move_out"
   | "next_move_in"
-  | "gltrn_vacant_bills_count"
+  | "past_bills_paid"
   | "gltrn_vacant_utility_cost"
-  | "appfolio_gl_vacant_cost_nov_dec"
+  | "previous_month_spend"
   | "account_numbers"
   | "vendors";
 
 const NUMERIC_KEYS = new Set<VacantSortKey>([
   "days_vacant",
   "sqft",
-  "scheduled_rent",
-  "gltrn_vacant_bills_count",
+  "past_bills_paid",
   "gltrn_vacant_utility_cost",
-  "appfolio_gl_vacant_cost_nov_dec",
+  "previous_month_spend",
 ]);
+
+const FILTERS = ["All units", "Current month spend only", "No bills on file"] as const;
+type VacantFilter = (typeof FILTERS)[number];
+
+function hasNoBillsOnFile(unit: VacantUnit): boolean {
+  return isCurrentlyVacant(unit.unit_status) && (unit.past_bills_paid ?? 0) === 0;
+}
 
 export default function VacantView({ payload }: { payload: DashboardPayload }) {
   const units = payload.data.vacant_units;
@@ -49,7 +54,7 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
   const [search, setSearch] = useState("");
   const [property, setProperty] = useState("All");
   const [status, setStatus] = useState("All");
-  const [burn, setBurn] = useState("All units");
+  const [burn, setBurn] = useState<VacantFilter>("All units");
   const [sortKey, setSortKey] = useState<VacantSortKey>("gltrn_vacant_utility_cost");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -61,7 +66,8 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
     return units.filter((unit) => {
       if (property !== "All" && unit.property !== property) return false;
       if (status !== "All" && unit.unit_status !== status) return false;
-      if (burn === "Active GLTRN burn only" && !(unit.gltrn_vacant_utility_cost > 0)) return false;
+      if (burn === "Current month spend only" && !(unit.gltrn_vacant_utility_cost > 0)) return false;
+      if (burn === "No bills on file" && !hasNoBillsOnFile(unit)) return false;
       if (!q) return true;
       return [unit.property, unit.unit, unit.unit_status, unit.account_numbers, unit.vendors]
         .join(" ")
@@ -86,7 +92,7 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
           <p className="text-sm text-[#5b6b7c]">Vacancy brief units</p>
           <p className="mt-2 text-2xl font-semibold text-[#16324f]">{units.length}</p>
@@ -94,27 +100,39 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
             {currentlyVacant} currently vacant · {onNotice} on notice
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Currently vacant with burn</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{derived.currently_vacant_with_burn}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">{money(derived.currently_vacant_burn_spend)} GLTRN spend</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Units with GLTRN vacant bills</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{derived.vacant_units_with_gltrn_bills}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
-            {money(derived.vacant_gltrn_spend_on_brief)} matched onto the brief
+        <button
+          type="button"
+          className="rounded-2xl border border-[#d9e1ea] bg-white p-4 text-left shadow-sm hover:border-[#0f6e6b]"
+          onClick={() => setBurn("No bills on file")}
+        >
+          <p className="text-sm text-[#5b6b7c]">Vacant Units Without Bills</p>
+          <p className="mt-2 text-2xl font-semibold text-[#16324f]">
+            {derived.currently_vacant_without_bills}
           </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Sort hint</p>
-          <p className="mt-2 text-lg font-semibold text-[#16324f]">GLTRN spend descending</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">Click a column header to change sort. Account numbers stay visible.</p>
-        </Card>
+          <p className="mt-2 text-xs text-[#5b6b7c]">
+            of {derived.currently_vacant_units} currently vacant units
+          </p>
+        </button>
       </div>
 
       <Card className="p-4">
         <SectionTitle title="Vacant and on-notice units" />
+        <div className="mb-4 flex flex-wrap gap-2">
+          {FILTERS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setBurn(item)}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                burn === item
+                  ? "bg-[#16324f] text-white"
+                  : "border border-[#d9e1ea] bg-white text-[#16324f]"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
         <div className="mb-4 flex flex-wrap gap-3">
           <Field label="Search">
             <input
@@ -140,12 +158,6 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
               ))}
             </select>
           </Field>
-          <Field label="Utility burn">
-            <select className={inputClass} value={burn} onChange={(e) => setBurn(e.target.value)}>
-              <option>All units</option>
-              <option>Active GLTRN burn only</option>
-            </select>
-          </Field>
         </div>
         <p className="mb-3 text-sm text-[#5b6b7c]">Showing {sorted.length} units</p>
         {sorted.length === 0 ? (
@@ -164,12 +176,11 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
                       ["rent_ready", "Rent ready"],
                       ["bed_bath", "Bed/Bath"],
                       ["sqft", "Sqft"],
-                      ["scheduled_rent", "Scheduled rent"],
                       ["last_move_out", "Last move-out"],
                       ["next_move_in", "Next move-in"],
-                      ["gltrn_vacant_bills_count", "GLTRN bills"],
-                      ["gltrn_vacant_utility_cost", "GLTRN spend"],
-                      ["appfolio_gl_vacant_cost_nov_dec", "AppFolio GL Nov–Dec"],
+                      ["past_bills_paid", "Past Bills Paid"],
+                      ["gltrn_vacant_utility_cost", "Current Month Spend"],
+                      ["previous_month_spend", "Previous Month Spend"],
                       ["account_numbers", "Account #s"],
                       ["vendors", "Vendors"],
                     ] as Array<[VacantSortKey, string]>
@@ -195,12 +206,11 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
                     <td>{unit.rent_ready}</td>
                     <td>{unit.bed_bath}</td>
                     <td>{num(unit.sqft)}</td>
-                    <td>{money(unit.scheduled_rent)}</td>
                     <td>{dash(unit.last_move_out)}</td>
                     <td>{dash(unit.next_move_in)}</td>
-                    <td>{unit.gltrn_vacant_bills_count}</td>
+                    <td>{unit.past_bills_paid}</td>
                     <td>{money(unit.gltrn_vacant_utility_cost)}</td>
-                    <td>{money(unit.appfolio_gl_vacant_cost_nov_dec)}</td>
+                    <td>{money(unit.previous_month_spend)}</td>
                     <td className="wrap mono">{dash(unit.account_numbers)}</td>
                     <td className="wrap">{dash(unit.vendors)}</td>
                   </tr>

@@ -32,6 +32,7 @@ const NUMERIC_KEYS = new Set<ReconSortKey>(["net_amount"]);
 export default function ReconciliationView({ payload }: { payload: DashboardPayload }) {
   const recon = payload.data.appfolio_reconciliation;
   const summary = recon.summary;
+  const derived = payload.derived;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [gl, setGl] = useState("All");
@@ -90,24 +91,31 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Matched to GLTRN</p>
+          <p className="text-sm text-[#5b6b7c]">Matched to Arcadia bills</p>
           <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.matched_count}</p>
           <p className="mt-2 text-xs text-[#5b6b7c]">Exact amount plus account, property, or vendor</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Unmatched Dec 1–17 GL</p>
+          <p className="text-sm text-[#5b6b7c]">AppFolio entries still unmatched</p>
           <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.unmatched_dec_1_17_count}</p>
           <p className="mt-2 text-xs text-[#5b6b7c]">
-            {summary.pre_gltrn_window_nov_count} pre-window · {summary.duplicate_in_gl_count} duplicates
+            December cash GL rows with no Arcadia match · {summary.pre_gltrn_window_nov_count} November
+            rows predate Arcadia · {summary.duplicate_in_gl_count} duplicates
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">GLTRN not yet in cash GL</p>
+          <p className="text-sm text-[#5b6b7c]">Arcadia Bills Not in AppFolio</p>
           <p className="mt-2 text-2xl font-semibold text-[#16324f]">
-            {summary.gltrn_missing_from_gl_dec_1_17_count}
+            {derived.arcadia_bills_missing_from_appfolio_count} bills
+          </p>
+          <p className="mt-1 text-sm font-medium text-[#0f6e6b]">
+            {money(derived.arcadia_bills_missing_from_appfolio_amount)}
           </p>
           <p className="mt-2 text-xs text-[#5b6b7c]">
-            {summary.gltrn_post_export_dec_18_19_count} post-export Dec 18–19
+            Shown as paid in Arcadia, not yet posted in AppFolio
+            {summary.gltrn_post_export_dec_18_19_count
+              ? ` · ${summary.gltrn_post_export_dec_18_19_count} later bill after the AppFolio export`
+              : ""}
           </p>
         </Card>
       </div>
@@ -186,7 +194,7 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
                       ["reference", "Reference"],
                       ["net_amount", "Net"],
                       ["match_status", "Status"],
-                      ["matched_gltrn_bill_id", "GLTRN bill"],
+                      ["matched_gltrn_bill_id", "Arcadia bill"],
                       ["match_method", "Method"],
                       ["description", "Description"],
                     ] as Array<[ReconSortKey, string]>
@@ -227,8 +235,8 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
 
       <Card className="p-4">
         <SectionTitle
-          title="Dec 1–17 GLTRN bills not yet posted to cash GL"
-          subtitle={`${recon.gltrn_unmatched_dec_1_17.length} Arcadia bills · account numbers shown in full`}
+          title="Arcadia bills shown as paid but not yet posted in AppFolio"
+          subtitle={`${derived.arcadia_bills_missing_from_appfolio_count} bills · ${money(derived.arcadia_bills_missing_from_appfolio_amount)} · account numbers shown in full`}
         />
         <div className="table-wrap">
           <table className="data">

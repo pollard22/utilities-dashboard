@@ -245,12 +245,13 @@ export interface VacantUnit {
   unit_status: string;
   rent_ready: string;
   days_vacant: number;
-  scheduled_rent: number;
   last_move_out: string;
   next_move_in: string;
   gltrn_vacant_bills_count: number;
   gltrn_vacant_utility_cost: number;
   appfolio_gl_vacant_cost_nov_dec: number;
+  previous_month_spend: number;
+  past_bills_paid: number;
   vendors: string;
   account_numbers: string;
 }
@@ -316,6 +317,10 @@ export interface DerivedMetrics {
   currently_vacant_burn_spend: number;
   vacant_units_with_gltrn_bills: number;
   vacant_gltrn_spend_on_brief: number;
+  currently_vacant_without_bills: number;
+  currently_vacant_units: number;
+  arcadia_bills_missing_from_appfolio_count: number;
+  arcadia_bills_missing_from_appfolio_amount: number;
   gl_spend_by_account: GlSpendByAccount[];
   latest_rolling_3m_conservice_rec_pct: number | null;
   dec_meter_health_adjustments_count: number;
