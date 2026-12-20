@@ -127,8 +127,9 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <KpiCard
-            label="Arcadia GLTRN spend"
+            label="Current Utility Spend"
             value={money(k.gltrn_total_spend)}
+            note="Zego paid"
             detail={`Common ${money(k.gltrn_common_spend)} (${pct(k.gltrn_common_share_pct)}) · Vacant ${money(k.gltrn_vacant_spend)} (${pct(k.gltrn_vacant_share_pct)})`}
           />
           <KpiCard
@@ -137,9 +138,10 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             detail={`Actual Jan–Oct collected ${pct(k.bmm_ytd_jan_oct_recovery_pct)} · Conservice billed ${pct(k.bmm_12m_conservice_recovery_pct)} · Latest rolling 3-mo Conservice billed ${pct(derived.latest_rolling_3m_conservice_rec_pct)}`}
           />
           <KpiCard
-            label="AppFolio cash GL recon"
-            value={money(k.appfolio_gl_total_spend_nov_dec)}
-            detail={`${k.appfolio_gl_matched_count} matched · ${k.appfolio_gl_unmatched_dec_count} unmatched Dec · ${k.gltrn_missing_from_gl_dec1_17_count} GLTRN not posted`}
+            label="Arcadia Bills Not in AppFolio"
+            value={`${derived.arcadia_bills_missing_from_appfolio_count} bills`}
+            note={money(derived.arcadia_bills_missing_from_appfolio_amount)}
+            detail="Shown as paid in Arcadia, not yet posted in AppFolio"
           />
           <KpiCard
             label="Vacant units with utility burn"
@@ -218,16 +220,19 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
 function KpiCard({
   label,
   value,
+  note,
   detail,
 }: {
   label: string;
   value: string;
+  note?: string;
   detail: string;
 }) {
   return (
     <Card className="p-4">
       <p className="text-sm font-medium text-[#5b6b7c]">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-[#16324f]">{value}</p>
+      {note ? <p className="mt-1 text-sm font-medium text-[#0f6e6b]">{note}</p> : null}
       <p className="mt-2 text-xs leading-5 text-[#5b6b7c]">{detail}</p>
     </Card>
   );

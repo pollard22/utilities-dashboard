@@ -78,12 +78,13 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Headline KPIs");
   lines.push("");
-  lines.push(`- Arcadia GLTRN spend: ${money(k.gltrn_total_spend)} across ${k.gltrn_unique_lines} lines / ${k.gltrn_unique_bills} bills`);
+  lines.push(`- Current Utility Spend (Zego paid): ${money(k.gltrn_total_spend)} across ${k.gltrn_unique_lines} lines / ${k.gltrn_unique_bills} bills`);
   lines.push(`- Common spend: ${money(k.gltrn_common_spend)} (${pct(k.gltrn_common_share_pct)})`);
   lines.push(`- Vacant spend: ${money(k.gltrn_vacant_spend)} (${pct(k.gltrn_vacant_share_pct)})`);
   lines.push(`- GLTRN files verified: ${k.gltrn_files_verified}; duplicate lines removed: ${k.gltrn_duplicates_removed}`);
   lines.push(`- AppFolio cash GL utility spend (Nov–Dec): ${money(k.appfolio_gl_total_spend_nov_dec)} across ${k.appfolio_gl_entry_count} entries`);
   lines.push(`- GL matched / unmatched Dec / pre-window / duplicates: ${k.appfolio_gl_matched_count} / ${k.appfolio_gl_unmatched_dec_count} / ${k.appfolio_gl_pre_window_count} / ${k.appfolio_gl_duplicate_count}`);
+  lines.push(`- Arcadia bills not in AppFolio: ${derived.arcadia_bills_missing_from_appfolio_count} bills totaling ${money(derived.arcadia_bills_missing_from_appfolio_amount)}. Shown as paid in Arcadia, not yet posted in AppFolio.`);
   lines.push(`- GLTRN bills missing from cash GL (Dec 1–17): ${k.gltrn_missing_from_gl_dec1_17_count}; post-export Dec 18–19: ${k.gltrn_post_export_dec18_19_count}`);
   lines.push(`- BMM Jan–Oct actual collected recovery: ${pct(k.bmm_ytd_jan_oct_recovery_pct)} (${money(k.bmm_ytd_jan_oct_collected)} collected of ${money(k.bmm_ytd_jan_oct_gross)} gross; net owner cost ${money(k.bmm_ytd_jan_oct_net_cost)})`);
   lines.push(`- BMM 12-month Conservice billed recovery: ${pct(k.bmm_12m_conservice_recovery_pct)} (${money(k.bmm_12m_conservice_billed)} billed of ${money(k.bmm_12m_conservice_expense)} expense)`);
@@ -91,6 +92,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- BMM latest rolling 3-month Conservice billed recovery: ${pct(derived.latest_rolling_3m_conservice_rec_pct)} (${latest?.rolling_3m_conservice_rec_pct ?? "n/a"}). This billed-basis figure is the meaningful rolling recovery for Nov/Dec, when Drive-tracker collections are not yet available.`);
   lines.push(`- Flagged Conservice meters: ${k.bmm_flagged_meters_count}`);
   lines.push(`- Vacancy brief units: ${k.vacant_units_total}; currently vacant: ${k.vacant_units_currently_vacant}; currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
+  lines.push(`- Vacant units without bills: ${derived.currently_vacant_without_bills} of ${derived.currently_vacant_units} currently vacant units`);
   lines.push(`- Open alerts: ${k.open_alerts_total} (${k.open_alerts_high} high, ${k.open_alerts_medium} medium)`);
   lines.push("");
   lines.push("## Common vs Vacant");
@@ -216,6 +218,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- 5300-300 present: ${recon.gl_5300_300_present}`);
   lines.push(`- Total GL entries / net spend: ${recon.total_gl_entries} / ${money(recon.total_gl_net_spend)}`);
   lines.push(`- Matched: ${recon.matched_count}; unmatched Dec 1–17: ${recon.unmatched_dec_1_17_count}; pre-window Nov: ${recon.pre_gltrn_window_nov_count}; duplicates: ${recon.duplicate_in_gl_count}`);
+  lines.push(`- Arcadia bills not in AppFolio: ${derived.arcadia_bills_missing_from_appfolio_count} bills totaling ${money(derived.arcadia_bills_missing_from_appfolio_amount)}. Shown as paid in Arcadia, not yet posted in AppFolio.`);
   lines.push(`- ${recon.gltrn_missing_from_gl_dec_1_17_count} Arcadia bills from Dec 1–17 consolidations are not yet posted to the cash GL`);
   lines.push(`- Post-export Dec 18–19 GLTRN bills: ${recon.gltrn_post_export_dec_18_19_count}`);
   lines.push("");
@@ -233,7 +236,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
     ),
   );
   lines.push("");
-  lines.push("### Dec 1–17 GLTRN bills not yet posted to cash GL");
+  lines.push("### Arcadia bills shown as paid but not yet posted in AppFolio");
   lines.push("");
   lines.push(
     mdTable(
@@ -259,6 +262,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- Currently vacant: ${data.vacant_units.filter((u) => isCurrentlyVacant(u.unit_status)).length}`);
   lines.push(`- Currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
   lines.push(`- Units with GLTRN vacant bills: ${derived.vacant_units_with_gltrn_bills} totaling ${money(derived.vacant_gltrn_spend_on_brief)}`);
+  lines.push(`- Vacant units without bills: ${derived.currently_vacant_without_bills} of ${derived.currently_vacant_units} currently vacant units`);
   lines.push("");
   lines.push("### Currently vacant units with GLTRN burn");
   lines.push("");
@@ -267,15 +271,15 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   );
   lines.push(
     mdTable(
-      ["Property", "Unit", "Status", "Days vacant", "GLTRN bills", "GLTRN spend", "AppFolio GL Nov–Dec", "Account #s", "Vendors"],
+      ["Property", "Unit", "Status", "Days vacant", "Past Bills Paid", "Current Month Spend", "Previous Month Spend", "Account #s", "Vendors"],
       burnUnits.map((row) => [
         cell(row.property),
         cell(row.unit),
         cell(row.unit_status),
         String(row.days_vacant),
-        String(row.gltrn_vacant_bills_count),
+        String(row.past_bills_paid),
         money(row.gltrn_vacant_utility_cost),
-        money(row.appfolio_gl_vacant_cost_nov_dec),
+        money(row.previous_month_spend),
         cell(row.account_numbers),
         cell(row.vendors),
       ]),
@@ -286,12 +290,14 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push(
     mdTable(
-      ["Property", "Unit", "Status", "GLTRN spend", "Account #s"],
+      ["Property", "Unit", "Status", "Current Month Spend", "Previous Month Spend", "Past Bills Paid", "Account #s"],
       vacantBurnUnits(data.vacant_units).map((row) => [
         cell(row.property),
         cell(row.unit),
         cell(row.unit_status),
         money(row.gltrn_vacant_utility_cost),
+        money(row.previous_month_spend),
+        String(row.past_bills_paid),
         cell(row.account_numbers),
       ]),
     ),
