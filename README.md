@@ -65,5 +65,5 @@ After this branch is merged to `main`:
 ## Accuracy notes
 
 - December meter-health adjustments exclude the Conservice export-footer row with an empty `read_date` (16 real adjustments).
-- The BMM recovery KPI and `/llms.txt` use Conservice billed-basis rolling 3-month recovery (`rolling_3m_conservice_rec_pct`) because Nov/Dec collected-basis rolling recovery treated missing collections as $0.
+- The Conservice Recovery Rate KPI and `/llms.txt` use Conservice billed-basis rolling 3-month recovery (`rolling_3m_conservice_rec_pct`) because Nov/Dec collected-basis rolling recovery treated missing collections as $0.
 - Jan–Oct actual collected recovery and 12-month Conservice recovery remain prominent.

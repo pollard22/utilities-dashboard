@@ -212,7 +212,7 @@ Fields: \`property\`, \`common_vacant\`, \`commodity\`, \`month\` (2026-09 … 2
 - **\`gltrn_unmatched_dec_1_17\`**: array[31] of \`{bill_id, property, unit, account_number, vendor, common_vacant, bill_date, consolidation_date, consolidation_id, bill_total, line_sum, matched_gl (false)}\`. The \`line_sum\` total is $3,016.92.
 
 ### 3.7 \`vacant_units\`: array[56]
-Fields: \`property\`, \`unit\`, \`bed_bath\`, \`sqft\`, \`unit_status\`, \`rent_ready\` ("Yes"/"No"), \`days_vacant\`, \`scheduled_rent\`, \`last_move_out\`, \`next_move_in\` (US-format date strings or ""), \`gltrn_vacant_bills_count\`, \`gltrn_vacant_utility_cost\`, \`appfolio_gl_vacant_cost_nov_dec\`, \`vendors\` (comma-joined), \`account_numbers\` (comma-joined).
+Fields: \`property\`, \`unit\`, \`bed_bath\`, \`sqft\`, \`unit_status\`, \`rent_ready\` ("Yes"/"No"), \`days_vacant\`, \`last_move_out\`, \`next_move_in\` (US-format date strings or ""), \`gltrn_vacant_bills_count\`, \`gltrn_vacant_utility_cost\`, \`previous_month_spend\`, \`past_bills_paid\`, \`appfolio_gl_vacant_cost_nov_dec\`, \`vendors\` (comma-joined), \`account_numbers\` (comma-joined).
 
 \`unit_status\` values: Notice-Rented 7, Notice-Unrented 19, Vacant-Rented 13, Vacant-Unrented 17. "Currently vacant" means the status starts with "Vacant" (30). 21 of those units have \`gltrn_vacant_utility_cost > 0\`, totaling $1,285.81.
 
@@ -314,22 +314,23 @@ Route folders whose names contain a dot (\`llms.txt\`, \`api/data.json\`, and so
 ### 5.3 Top KPI strip (5 cards)
 | Card | Value | Detail line |
 |---|---|---|
-| Arcadia GLTRN spend | \`gltrn_total_spend\` | Common $ (share %) · Vacant $ (share %) |
-| BMM water/sewer recovery | \`bmm_ytd_jan_oct_recovery_pct\` | "Actual Jan–Oct collected · Conservice billed {bmm_12m_conservice_recovery_pct} · Latest rolling 3-mo {bmm_latest_rolling_3m_recovery_pct}" |
+| Current Utility Spend | \`gltrn_total_spend\` | GLTRN timeframe · Zego paid · Common $ (share %) · Vacant $ (share %) |
+| Conservice Recovery Rate | \`bmm_ytd_jan_oct_recovery_pct\` | Boulders at Moscow Mills water/sewer · Actual Jan–Oct collected · Conservice billed {bmm_12m_conservice_recovery_pct} · Latest rolling 3-mo {bmm_latest_rolling_3m_recovery_pct} |
 | AppFolio cash GL recon | \`appfolio_gl_total_spend_nov_dec\` | "{matched} matched · {unmatched Dec} unmatched Dec · {missing} GLTRN not posted" |
 | Vacant units with utility burn | \`derived.currently_vacant_with_burn\` (21) | "{vacant_units_currently_vacant} currently vacant · {currently_vacant_burn_spend} active GLTRN vacant spend" |
-| Open alerts | \`open_alerts_total\` | "{high} high · {medium} medium · {GL accounts list}" |
+| Open Utility Alerts | \`open_alerts_total\` | "{high} high · {medium} medium · {GL accounts list}" |
 
 ### 5.4 Tabs
 1. **Overview & Comparisons**
    - Filters: Property, Commodity, Common / Vacant. They recompute everything from the filtered bill lines.
    - Line count: "Showing N bill lines totaling $X".
-   - Charts: a donut "Common vs Vacant spend", and a grouped bar chart "Commodity spend by Common / Vacant".
+   - Charts: a donut "Common vs. Vacant Spend" with Start Date / End Date inputs and Reset, plus a grouped bar chart "Commodity spend by Common / Vacant". The donut shows the active timeframe on the card.
    - Table "Property comparison": Property, Common, Vacant, Total, Lines, Days, Cost/Day, Usage, Cost/Unit. Sorted by total descending.
    - Table "Property and commodity comparison": Property, CV badge, Commodity, Spend, Usage, UOM, Days, Cost/Day, Cost/Unit.
-2. **Utility Bills** (Arcadia GLTRN)
+2. **Vacant Bills** and **Common Bills** (Arcadia GLTRN, split by \`common_vacant\`)
+   - Each tab has category-scoped KPIs for bill count, total spend, and bill-date range.
    - Search box (matches property, unit, account, meter, vendor, commodity, bill ID, service address, CV).
-   - Filters: Property, Commodity, Common/Vacant, Vendor.
+   - Filters: Property, Utility type, Vendor.
    - Shows the filtered line count and total.
    - Buttons: **Export filtered CSV** (client-side, \`pollard-filtered-bills.csv\`) and **Download all bills CSV** (\`/api/bills.csv\`).
    - Sortable table, default sort Cost descending. Columns: Property, Unit, Account #, Meter #, Vendor, Commodity, CV badge, Start, End, Days, Usage, Unit, Cost, Cost/Day, Cost/Unit, Bill ID, Bill date, Late fee.

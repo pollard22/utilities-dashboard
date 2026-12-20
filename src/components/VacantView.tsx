@@ -94,22 +94,22 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Vacancy brief units</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{units.length}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">Vacancy brief units</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{units.length}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             {currentlyVacant} currently vacant · {onNotice} on notice
           </p>
         </Card>
         <button
           type="button"
-          className="rounded-2xl border border-[#d9e1ea] bg-white p-4 text-left shadow-sm hover:border-[#0f6e6b]"
+          className="rounded-2xl border border-[#D8E8F0] bg-white p-4 text-left shadow-sm hover:border-[#0074A4]"
           onClick={() => setBurn("No bills on file")}
         >
-          <p className="text-sm text-[#5b6b7c]">Vacant Units Without Bills</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">
+          <p className="text-sm text-[#5C5C5C]">Vacant Units Without Bills</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
             {derived.currently_vacant_without_bills}
           </p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             of {derived.currently_vacant_units} currently vacant units
           </p>
         </button>
@@ -125,8 +125,8 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
               onClick={() => setBurn(item)}
               className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                 burn === item
-                  ? "bg-[#16324f] text-white"
-                  : "border border-[#d9e1ea] bg-white text-[#16324f]"
+                  ? "bg-[#0074A4] text-white"
+                  : "border border-[#D8E8F0] bg-white text-[#1C252C]"
               }`}
             >
               {item}
@@ -159,7 +159,7 @@ export default function VacantView({ payload }: { payload: DashboardPayload }) {
             </select>
           </Field>
         </div>
-        <p className="mb-3 text-sm text-[#5b6b7c]">Showing {sorted.length} units</p>
+        <p className="mb-3 text-sm text-[#5C5C5C]">Showing {sorted.length} units</p>
         {sorted.length === 0 ? (
           <Empty message="No units match the current filters." />
         ) : (

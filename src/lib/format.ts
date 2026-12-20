@@ -76,3 +76,90 @@ export function uniqueSorted(values: string[]): string[] {
     a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
   );
 }
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+export function isoDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = ISO_DATE.exec(value);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+}
+
+export function minMaxIsoDates(values: Array<string | null | undefined>): {
+  start: string;
+  end: string;
+} | null {
+  const dates = values
+    .map((value) => isoDate(value))
+    .filter((value): value is string => Boolean(value))
+    .sort();
+  if (dates.length === 0) return null;
+  return { start: dates[0], end: dates[dates.length - 1] };
+}
+
+export function parseRangeLabel(range: string | null | undefined): {
+  start: string;
+  end: string;
+} | null {
+  if (!range) return null;
+  const match = /(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})/.exec(range);
+  if (!match) return null;
+  return { start: match[1], end: match[2] };
+}
+
+function utcDate(iso: string): Date | null {
+  const normalized = isoDate(iso);
+  if (!normalized) return null;
+  const [year, month, day] = normalized.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+export function formatLongDate(iso: string): string {
+  const date = utcDate(iso);
+  if (!date) return iso;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function formatCompactDateRange(start: string, end: string): string {
+  const startDate = utcDate(start);
+  const endDate = utcDate(end);
+  if (!startDate || !endDate) return `${start} – ${end}`;
+  const startMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
+    startDate,
+  );
+  const endMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
+    endDate,
+  );
+  const startDay = startDate.getUTCDate();
+  const endDay = endDate.getUTCDate();
+  const startYear = startDate.getUTCFullYear();
+  const endYear = endDate.getUTCFullYear();
+  if (startYear === endYear && startMonth === endMonth) {
+    return `${startMonth} ${startDay}–${endDay}, ${startYear}`;
+  }
+  if (startYear === endYear) {
+    return `${startMonth} ${startDay} – ${endMonth} ${endDay}, ${startYear}`;
+  }
+  return `${formatLongDate(start)} – ${formatLongDate(end)}`;
+}
+
+export function formatLongDateRange(start: string, end: string): string {
+  return `${formatLongDate(start)} – ${formatLongDate(end)}`;
+}
+
+export function inInclusiveDateRange(
+  value: string | null | undefined,
+  start: string,
+  end: string,
+): boolean {
+  const date = isoDate(value);
+  if (!date || !start || !end) return false;
+  const from = start <= end ? start : end;
+  const to = start <= end ? end : start;
+  return date >= from && date <= to;
+}

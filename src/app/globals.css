@@ -2,18 +2,21 @@
 
 :root {
   color-scheme: light;
-  --bg: #f4f6f8;
-  --text: #122033;
+  --bg: #f4f8f8;
+  --text: #1c252c;
   --card: #ffffff;
-  --muted: #5b6b7c;
-  --line: #d9e1ea;
-  --navy: #16324f;
-  --teal: #0f6e6b;
-  --common: #1d4e89;
-  --vacant: #c2410c;
-  --high: #b42318;
-  --medium: #b45309;
-  --info: #1d4e89;
+  --muted: #5c5c5c;
+  --line: #d8e8f0;
+  --navy: #1c252c;
+  --blue: #0074a4;
+  --blue-deep: #005a7e;
+  --teal: #0f766e;
+  --tint: #e4f0f4;
+  --common: #0074a4;
+  --vacant: #c47b2b;
+  --high: #c2413a;
+  --medium: #c47b2b;
+  --info: #0074a4;
 }
 
 html,
@@ -50,7 +53,7 @@ table.data td {
 table.data th {
   position: sticky;
   top: 0;
-  background: #f8fafc;
+  background: var(--tint);
   color: var(--navy);
   font-weight: 600;
   z-index: 1;
@@ -62,7 +65,7 @@ table.data th.sortable {
 }
 
 table.data th.sortable:hover {
-  color: var(--teal);
+  color: var(--blue);
 }
 
 table.data td.wrap,
@@ -72,7 +75,7 @@ table.data th.wrap {
 }
 
 table.data tbody tr:hover {
-  background: #f8fafc;
+  background: #f4f8f8;
 }
 
 .mono {

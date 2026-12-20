@@ -43,32 +43,32 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Jan–Oct gross master cost</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{money(summary.jan_oct_actual_gross)}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">BMM1 & BMM2 Drive tracker actuals</p>
+          <p className="text-sm text-[#5C5C5C]">Jan–Oct gross master cost</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(summary.jan_oct_actual_gross)}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">BMM1 & BMM2 Drive tracker actuals</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Resident billed (Conservice)</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{money(summary.twelve_month_conservice_billed)}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">Resident billed (Conservice)</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(summary.twelve_month_conservice_billed)}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             12-month recovery {pct(summary.twelve_month_conservice_recovery_pct)} · billed-basis net owner cost{" "}
             {money(billedNet)} · latest rolling 3-mo {pct(latestRolling)}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Resident collected (4000-316)</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{money(summary.jan_oct_actual_collected)}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">Resident collected (4000-316)</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(summary.jan_oct_actual_collected)}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             Actual recovery {pct(summary.jan_oct_actual_recovery_pct)} · collected-basis net owner cost{" "}
             {money(summary.jan_oct_actual_net_owner_cost)}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Latest gallons / units</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">
+          <p className="text-sm text-[#5C5C5C]">Latest gallons / units</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
             {num(summary.latest_gallons_billed, 0)} gal
           </p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             {num(summary.latest_gallons_billed, 2)} billed of {num(summary.latest_gallons_total, 2)} · units{" "}
             {summary.latest_units_billed} / {summary.latest_units_occupied} / {summary.latest_units_total}
           </p>
@@ -81,14 +81,14 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9e1ea" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value) => money(Number(value))} />
                 <Legend />
-                <Bar dataKey="Gross" fill="#16324f" />
-                <Bar dataKey="Billed" fill="#0f6e6b" />
-                <Bar dataKey="Collected" fill="#1d4e89" />
+                <Bar dataKey="Gross" fill="#1C252C" />
+                <Bar dataKey="Billed" fill="#0F766E" />
+                <Bar dataKey="Collected" fill="#0074A4" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -101,14 +101,14 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={monthlyChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9e1ea" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value) => `${value}%`} />
                 <Legend />
-                <Line type="monotone" dataKey="monthlyCollected" name="Monthly collected" stroke="#1d4e89" connectNulls={false} />
-                <Line type="monotone" dataKey="conservice" name="Conservice billed" stroke="#0f6e6b" />
-                <Line type="monotone" dataKey="rollingConservice" name="Rolling 3-mo Conservice" stroke="#c2410c" />
+                <Line type="monotone" dataKey="monthlyCollected" name="Monthly collected" stroke="#0074A4" connectNulls={false} />
+                <Line type="monotone" dataKey="conservice" name="Conservice billed" stroke="#0F766E" />
+                <Line type="monotone" dataKey="rollingConservice" name="Rolling 3-mo Conservice" stroke="#C47B2B" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -118,13 +118,13 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9e1ea" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="gallonsBilled" name="Gallons billed" fill="#0f6e6b" />
-                <Bar dataKey="gallonsTotal" name="Gallons total" fill="#16324f" />
+                <Bar dataKey="gallonsBilled" name="Gallons billed" fill="#0F766E" />
+                <Bar dataKey="gallonsTotal" name="Gallons total" fill="#1C252C" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -134,11 +134,11 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={monthlyChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9e1ea" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Line type="monotone" dataKey="unitsBilled" name="Units billed" stroke="#1d4e89" />
+                <Line type="monotone" dataKey="unitsBilled" name="Units billed" stroke="#0074A4" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -149,7 +149,7 @@ export default function SubmeteredView({ payload }: { payload: DashboardPayload 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <SectionTitle title="Monthly recovery detail" />
           <a
-            className="rounded-lg border border-[#d9e1ea] bg-white px-3 py-2 text-sm font-medium text-[#16324f]"
+            className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#1C252C]"
             href={withBasePath("/api/submetered.csv")}
           >
             Download submetered CSV
