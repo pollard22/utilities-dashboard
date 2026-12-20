@@ -1,1 +1,69 @@
-# utilities-dashboard
+# Pollard Properties — Utility Intelligence Dashboard
+
+Public static dashboard for Pollard Properties utility spend, Boulders at Moscow Mills submetered recovery, AppFolio cash-basis reconciliation, vacant-unit burn, and alerts.
+
+Live site: [https://pollard22.github.io/utilities-dashboard/](https://pollard22.github.io/utilities-dashboard/)
+
+## Data
+
+The only data input is `data/utilities-data.json`. Replace that file and rebuild to refresh the dashboard and the public AI/export endpoints.
+
+Utility account numbers, meter numbers, and Conservice transponder IDs stay visible in the UI and in every endpoint.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+The app defaults to the GitHub Pages base path `/utilities-dashboard`. For a root preview:
+
+```bash
+NEXT_PUBLIC_BASE_PATH= npm run dev
+```
+
+## Build
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+`npm run build` runs `prebuild`, which regenerates:
+
+- `public/llms.txt`
+- `public/api/summary.json`
+- `public/api/data.json`
+- `public/api/bills.csv`
+- `public/api/submetered.csv`
+- `public/robots.txt`
+- `public/.nojekyll`
+
+Then Next.js writes the static export to `out/`.
+
+## Public endpoints
+
+- https://pollard22.github.io/utilities-dashboard/
+- https://pollard22.github.io/utilities-dashboard/llms.txt
+- https://pollard22.github.io/utilities-dashboard/api/summary.json
+- https://pollard22.github.io/utilities-dashboard/api/data.json
+- https://pollard22.github.io/utilities-dashboard/api/bills.csv
+- https://pollard22.github.io/utilities-dashboard/api/submetered.csv
+
+These endpoints are public and require no authentication.
+
+## GitHub Pages
+
+After this branch is merged to `main`:
+
+1. Open **Settings → Pages**.
+2. Set **Source** to **GitHub Actions**.
+3. The `Deploy GitHub Pages` workflow builds on push to `main` and publishes `out/`.
+
+## Accuracy notes
+
+- December meter-health adjustments exclude the Conservice export-footer row with an empty `read_date` (16 real adjustments).
+- The BMM recovery KPI and `/llms.txt` use Conservice billed-basis rolling 3-month recovery (`rolling_3m_conservice_rec_pct`) because Nov/Dec collected-basis rolling recovery treated missing collections as $0.
+- Jan–Oct actual collected recovery and 12-month Conservice recovery remain prominent.
