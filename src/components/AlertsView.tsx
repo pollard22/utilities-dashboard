@@ -43,17 +43,17 @@ export default function AlertsView({ payload }: { payload: DashboardPayload }) {
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Open alerts</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{k.open_alerts_total}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">High + Medium. Info items remain in the feed.</p>
+          <p className="text-sm text-[#5C5C5C]">Open Utility Alerts</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{k.open_alerts_total}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">High + Medium. Info items remain in the feed.</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">High</p>
-          <p className="mt-2 text-2xl font-semibold text-[#b42318]">{k.open_alerts_high}</p>
+          <p className="text-sm text-[#5C5C5C]">High</p>
+          <p className="mt-2 text-2xl font-semibold text-[#C2413A]">{k.open_alerts_high}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Medium</p>
-          <p className="mt-2 text-2xl font-semibold text-[#b45309]">{k.open_alerts_medium}</p>
+          <p className="text-sm text-[#5C5C5C]">Medium</p>
+          <p className="mt-2 text-2xl font-semibold text-[#C47B2B]">{k.open_alerts_medium}</p>
         </Card>
       </div>
 
@@ -92,15 +92,15 @@ export default function AlertsView({ payload }: { payload: DashboardPayload }) {
           <Card key={`${alert.title}-${index}`} className="p-4">
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge value={alert.severity} />
-              <span className="text-sm font-medium text-[#16324f]">{alert.category}</span>
-              <span className="text-sm text-[#5b6b7c]">
+              <span className="text-sm font-medium text-[#1C252C]">{alert.category}</span>
+              <span className="text-sm text-[#5C5C5C]">
                 {alert.property}
                 {alert.unit ? ` · ${alert.unit}` : ""}
               </span>
             </div>
-            <h3 className="mt-2 text-base font-semibold text-[#122033]">{alert.title}</h3>
-            <p className="mt-1 text-sm text-[#5b6b7c]">{alert.detail}</p>
-            <p className="mt-2 text-xs text-[#5b6b7c]">
+            <h3 className="mt-2 text-base font-semibold text-[#1C252C]">{alert.title}</h3>
+            <p className="mt-1 text-sm text-[#5C5C5C]">{alert.detail}</p>
+            <p className="mt-2 text-xs text-[#5C5C5C]">
               Metric: {alert.metric} · Source: {alert.source}
             </p>
           </Card>

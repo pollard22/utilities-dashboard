@@ -15,8 +15,16 @@ import {
 } from "@/components/ui";
 import { withBasePath } from "@/lib/base-path";
 import { billsToCsv } from "@/lib/csv";
-import { dash, downloadCsv, money, num, rate } from "@/lib/format";
-import type { Bill, DashboardPayload, SortDir } from "@/lib/types";
+import {
+  dash,
+  downloadCsv,
+  formatLongDateRange,
+  minMaxIsoDates,
+  money,
+  num,
+  rate,
+} from "@/lib/format";
+import type { Bill, CommonVacant, DashboardPayload, SortDir } from "@/lib/types";
 
 type BillSortKey =
   | "property"
@@ -47,12 +55,20 @@ const NUMERIC_KEYS = new Set<BillSortKey>([
   "late_fee",
 ]);
 
-export default function BillsView({ payload }: { payload: DashboardPayload }) {
-  const bills = payload.data.bills;
+export default function BillsView({
+  payload,
+  category,
+}: {
+  payload: DashboardPayload;
+  category: CommonVacant;
+}) {
+  const bills = useMemo(
+    () => payload.data.bills.filter((bill) => bill.common_vacant === category),
+    [payload.data.bills, category],
+  );
   const [search, setSearch] = useState("");
   const [property, setProperty] = useState("All");
   const [commodity, setCommodity] = useState("All");
-  const [cv, setCv] = useState("All");
   const [vendor, setVendor] = useState("All");
   const [sortKey, setSortKey] = useState<BillSortKey>("amount");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -60,13 +76,21 @@ export default function BillsView({ payload }: { payload: DashboardPayload }) {
   const properties = useMemo(() => [...new Set(bills.map((b) => b.property))].sort(), [bills]);
   const commodities = useMemo(() => [...new Set(bills.map((b) => b.commodity))].sort(), [bills]);
   const vendors = useMemo(() => [...new Set(bills.map((b) => b.vendor))].sort(), [bills]);
+  const categoryBounds = useMemo(
+    () => minMaxIsoDates(bills.map((bill) => bill.bill_date)),
+    [bills],
+  );
+  const categorySpend = bills.reduce((sum, bill) => sum + bill.amount, 0);
+  const categoryBillCount = new Set(bills.map((bill) => bill.bill_id)).size;
+  const title = category === "VACANT" ? "Vacant Bills" : "Common Bills";
+  const exportName =
+    category === "VACANT" ? "pollard-vacant-bills.csv" : "pollard-common-bills.csv";
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bills.filter((bill) => {
       if (property !== "All" && bill.property !== property) return false;
       if (commodity !== "All" && bill.commodity !== commodity) return false;
-      if (cv !== "All" && bill.common_vacant !== cv) return false;
       if (vendor !== "All" && bill.vendor !== vendor) return false;
       if (!q) return true;
       const haystack = [
@@ -84,7 +108,7 @@ export default function BillsView({ payload }: { payload: DashboardPayload }) {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [bills, search, property, commodity, cv, vendor]);
+  }, [bills, search, property, commodity, vendor]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir));
@@ -103,8 +127,35 @@ export default function BillsView({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="p-4">
+          <p className="text-sm text-[#5C5C5C]">{title} count</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{categoryBillCount}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">{bills.length} bill lines</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-[#5C5C5C]">{title} spend</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
+            {category === "VACANT" ? "Vacant-unit utility bills" : "Common-area utility bills"}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-[#5C5C5C]">Bill date range</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+            {categoryBounds
+              ? formatLongDateRange(categoryBounds.start, categoryBounds.end)
+              : "—"}
+          </p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">Earliest to latest bill date in this category</p>
+        </Card>
+      </div>
+
       <Card className="p-4">
-        <SectionTitle title="Arcadia GLTRN utility bills" subtitle="Account numbers and meter numbers are shown in full." />
+        <SectionTitle
+          title={title}
+          subtitle="Account numbers and meter numbers are shown in full."
+        />
         <div className="flex flex-wrap gap-3">
           <Field label="Search">
             <input
@@ -122,19 +173,12 @@ export default function BillsView({ payload }: { payload: DashboardPayload }) {
               ))}
             </select>
           </Field>
-          <Field label="Commodity">
+          <Field label="Utility type">
             <select className={inputClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
               <option>All</option>
               {commodities.map((item) => (
                 <option key={item}>{item}</option>
               ))}
-            </select>
-          </Field>
-          <Field label="Common / Vacant">
-            <select className={inputClass} value={cv} onChange={(e) => setCv(e.target.value)}>
-              <option>All</option>
-              <option>COMMON</option>
-              <option>VACANT</option>
             </select>
           </Field>
           <Field label="Vendor">
@@ -147,13 +191,13 @@ export default function BillsView({ payload }: { payload: DashboardPayload }) {
           </Field>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">
             Showing {filtered.length} bill lines totaling {money(total)}
           </p>
           <button
             type="button"
             className={buttonClass}
-            onClick={() => downloadCsv("pollard-filtered-bills.csv", billsToCsv(sorted))}
+            onClick={() => downloadCsv(exportName, billsToCsv(sorted))}
           >
             Export filtered CSV
           </button>

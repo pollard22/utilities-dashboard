@@ -14,12 +14,21 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, CvBadge, Empty, Field, SectionTitle, inputClass } from "@/components/ui";
-import { money, num, rate } from "@/lib/format";
+import { Card, CvBadge, Empty, Field, SectionTitle, inputClass, secondaryButtonClass } from "@/components/ui";
+import { CHART } from "@/lib/brand";
+import {
+  formatLongDateRange,
+  inInclusiveDateRange,
+  minMaxIsoDates,
+  money,
+  num,
+  pct,
+  rate,
+} from "@/lib/format";
 import { buildCommodityRollups, buildPropertyRollups } from "@/lib/rollups";
 import type { DashboardPayload } from "@/lib/types";
 
-const PIE_COLORS = ["#1d4e89", "#c2410c"];
+const PIE_COLORS = [CHART.common, CHART.vacant];
 
 export default function OverviewView({ payload }: { payload: DashboardPayload }) {
   const bills = payload.data.bills;
@@ -31,9 +40,15 @@ export default function OverviewView({ payload }: { payload: DashboardPayload })
     () => [...new Set(bills.map((bill) => bill.commodity))].sort(),
     [bills],
   );
+  const billDateBounds = useMemo(
+    () => minMaxIsoDates(bills.map((bill) => bill.bill_date)) ?? { start: "", end: "" },
+    [bills],
+  );
   const [property, setProperty] = useState("All");
   const [commodity, setCommodity] = useState("All");
   const [cv, setCv] = useState("All");
+  const [startDate, setStartDate] = useState(billDateBounds.start);
+  const [endDate, setEndDate] = useState(billDateBounds.end);
 
   const filtered = useMemo(
     () =>
@@ -46,20 +61,30 @@ export default function OverviewView({ payload }: { payload: DashboardPayload })
     [bills, property, commodity, cv],
   );
 
+  const dated = useMemo(
+    () =>
+      filtered.filter((bill) => inInclusiveDateRange(bill.bill_date, startDate, endDate)),
+    [filtered, startDate, endDate],
+  );
+
   const total = filtered.reduce((sum, bill) => sum + bill.amount, 0);
-  const common = filtered
-    .filter((bill) => bill.common_vacant === "COMMON")
-    .reduce((sum, bill) => sum + bill.amount, 0);
-  const vacant = filtered
-    .filter((bill) => bill.common_vacant === "VACANT")
-    .reduce((sum, bill) => sum + bill.amount, 0);
+  const datedTotal = dated.reduce((sum, bill) => sum + bill.amount, 0);
+  const commonBills = dated.filter((bill) => bill.common_vacant === "COMMON");
+  const vacantBills = dated.filter((bill) => bill.common_vacant === "VACANT");
+  const common = commonBills.reduce((sum, bill) => sum + bill.amount, 0);
+  const vacant = vacantBills.reduce((sum, bill) => sum + bill.amount, 0);
+  const commonShare = datedTotal ? common / datedTotal : 0;
+  const vacantShare = datedTotal ? vacant / datedTotal : 0;
+  const uniqueDatedBills = new Set(dated.map((bill) => bill.bill_id)).size;
+  const timeframeLabel =
+    startDate && endDate ? formatLongDateRange(startDate, endDate) : "No bill dates loaded";
   const propertyRollups = useMemo(() => buildPropertyRollups(filtered), [filtered]);
   const commodityRollups = useMemo(() => buildCommodityRollups(filtered), [filtered]);
 
   const pieData = [
     { name: "Common", value: Number(common.toFixed(2)) },
     { name: "Vacant", value: Number(vacant.toFixed(2)) },
-  ];
+  ].filter((row) => row.value > 0);
 
   const commodityChart = useMemo(() => {
     const map = new Map<string, { commodity: string; Common: number; Vacant: number }>();
@@ -79,6 +104,11 @@ export default function OverviewView({ payload }: { payload: DashboardPayload })
       Vacant: Number(row.Vacant.toFixed(2)),
     }));
   }, [filtered]);
+
+  function resetDates() {
+    setStartDate(billDateBounds.start);
+    setEndDate(billDateBounds.end);
+  }
 
   return (
     <div className="space-y-6">
@@ -108,40 +138,112 @@ export default function OverviewView({ payload }: { payload: DashboardPayload })
             </select>
           </Field>
         </div>
-        <p className="mt-3 text-sm text-[#5b6b7c]">
+        <p className="mt-3 text-sm text-[#5C5C5C]">
           Showing {filtered.length} bill lines totaling {money(total)}
         </p>
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          <a className="font-medium text-[#0074A4] underline" href="#vacant-bills">
+            Open Vacant Bills
+          </a>
+          <a className="font-medium text-[#0074A4] underline" href="#common-bills">
+            Open Common Bills
+          </a>
+        </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <SectionTitle title="Common vs Vacant spend" />
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={70} outerRadius={100}>
-                  {pieData.map((entry, index) => (
-                    <Cell key={entry.name} fill={PIE_COLORS[index]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => money(Number(value))} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+            <SectionTitle
+              title="Common vs. Vacant Spend"
+              subtitle="Filter this chart by any custom bill-date range in the loaded dataset."
+            />
+            <span className="rounded-full bg-[#E4F0F4] px-3 py-1 text-xs font-semibold text-[#0074A4]">
+              {timeframeLabel}
+            </span>
           </div>
+          <div className="mb-4 flex flex-wrap items-end gap-3">
+            <Field label="Start Date">
+              <input
+                type="date"
+                className={inputClass}
+                value={startDate}
+                min={billDateBounds.start || undefined}
+                max={billDateBounds.end || undefined}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+            </Field>
+            <Field label="End Date">
+              <input
+                type="date"
+                className={inputClass}
+                value={endDate}
+                min={billDateBounds.start || undefined}
+                max={billDateBounds.end || undefined}
+                onChange={(event) => setEndDate(event.target.value)}
+              />
+            </Field>
+            <button type="button" className={secondaryButtonClass} onClick={resetDates}>
+              Reset
+            </button>
+          </div>
+          {dated.length === 0 ? (
+            <Empty message="No bills fall in the selected date range." />
+          ) : (
+            <>
+              <div className="relative h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={70} outerRadius={100}>
+                      {pieData.map((entry) => (
+                        <Cell
+                          key={entry.name}
+                          fill={entry.name === "Common" ? PIE_COLORS[0] : PIE_COLORS[1]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => money(Number(value))} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-8">
+                  <div className="text-center">
+                    <p className="text-lg font-semibold text-[#1C252C]">{money(datedTotal)}</p>
+                    <p className="mt-1 max-w-[9rem] text-[11px] leading-4 text-[#5C5C5C]">
+                      {timeframeLabel}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 grid gap-2 text-sm text-[#5C5C5C] sm:grid-cols-3">
+                <p>
+                  Common {money(common)} ({pct(commonShare)})
+                  <span className="block text-xs">{commonBills.length} lines</span>
+                </p>
+                <p>
+                  Vacant {money(vacant)} ({pct(vacantShare)})
+                  <span className="block text-xs">{vacantBills.length} lines</span>
+                </p>
+                <p>
+                  {uniqueDatedBills} bills
+                  <span className="block text-xs">{dated.length} lines</span>
+                </p>
+              </div>
+            </>
+          )}
         </Card>
         <Card className="p-4">
           <SectionTitle title="Commodity spend by Common / Vacant" />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={commodityChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9e1ea" />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
                 <XAxis dataKey="commodity" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value) => money(Number(value))} />
                 <Legend />
-                <Bar dataKey="Common" fill="#1d4e89" />
-                <Bar dataKey="Vacant" fill="#c2410c" />
+                <Bar dataKey="Common" fill={CHART.common} />
+                <Bar dataKey="Vacant" fill={CHART.vacant} />
               </BarChart>
             </ResponsiveContainer>
           </div>

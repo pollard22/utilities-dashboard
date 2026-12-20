@@ -84,34 +84,34 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Cash GL net spend</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{money(summary.total_gl_net_spend)}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">Cash GL net spend</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(summary.total_gl_net_spend)}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             {summary.total_gl_entries} entries · {summary.gl_date_range}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Matched to Arcadia bills</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.matched_count}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">Exact amount plus account, property, or vendor</p>
+          <p className="text-sm text-[#5C5C5C]">Matched to Arcadia bills</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{summary.matched_count}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">Exact amount plus account, property, or vendor</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">AppFolio entries still unmatched</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.unmatched_dec_1_17_count}</p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="text-sm text-[#5C5C5C]">AppFolio entries still unmatched</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{summary.unmatched_dec_1_17_count}</p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             December cash GL rows with no Arcadia match · {summary.pre_gltrn_window_nov_count} November
             rows predate Arcadia · {summary.duplicate_in_gl_count} duplicates
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5b6b7c]">Arcadia Bills Not in AppFolio</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16324f]">
+          <p className="text-sm text-[#5C5C5C]">Arcadia Bills Not in AppFolio</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
             {derived.arcadia_bills_missing_from_appfolio_count} bills
           </p>
-          <p className="mt-1 text-sm font-medium text-[#0f6e6b]">
+          <p className="mt-1 text-sm font-medium text-[#0F766E]">
             {money(derived.arcadia_bills_missing_from_appfolio_amount)}
           </p>
-          <p className="mt-2 text-xs text-[#5b6b7c]">
+          <p className="mt-2 text-xs text-[#5C5C5C]">
             Shown as paid in Arcadia, not yet posted in AppFolio
             {summary.gltrn_post_export_dec_18_19_count
               ? ` · ${summary.gltrn_post_export_dec_18_19_count} later bill after the AppFolio export`
@@ -177,7 +177,7 @@ export default function ReconciliationView({ payload }: { payload: DashboardPayl
             </select>
           </Field>
         </div>
-        <p className="mb-3 text-sm text-[#5b6b7c]">Showing {sorted.length} GL entries</p>
+        <p className="mb-3 text-sm text-[#5C5C5C]">Showing {sorted.length} GL entries</p>
         {sorted.length === 0 ? (
           <Empty message="No GL entries match the current filters." />
         ) : (
