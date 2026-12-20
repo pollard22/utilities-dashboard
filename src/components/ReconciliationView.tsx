@@ -1,0 +1,272 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  Card,
+  CvBadge,
+  Empty,
+  Field,
+  SectionTitle,
+  SortHeader,
+  StatusBadge,
+  compareValues,
+  inputClass,
+} from "@/components/ui";
+import { dash, money } from "@/lib/format";
+import type { DashboardPayload, GlEntry, SortDir } from "@/lib/types";
+
+type ReconSortKey =
+  | "date"
+  | "gl_code"
+  | "property"
+  | "payee"
+  | "reference"
+  | "net_amount"
+  | "match_status"
+  | "matched_gltrn_bill_id"
+  | "match_method"
+  | "description";
+
+const NUMERIC_KEYS = new Set<ReconSortKey>(["net_amount"]);
+
+export default function ReconciliationView({ payload }: { payload: DashboardPayload }) {
+  const recon = payload.data.appfolio_reconciliation;
+  const summary = recon.summary;
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("All");
+  const [gl, setGl] = useState("All");
+  const [sortKey, setSortKey] = useState<ReconSortKey>("date");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+
+  const statuses = useMemo(
+    () => [...new Set(recon.entries.map((entry) => entry.match_status))].sort(),
+    [recon.entries],
+  );
+  const accounts = summary.gl_accounts_included;
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return recon.entries.filter((entry) => {
+      if (status !== "All" && entry.match_status !== status) return false;
+      if (gl !== "All" && entry.gl_code !== gl) return false;
+      if (!q) return true;
+      return [
+        entry.property,
+        entry.payee,
+        entry.reference,
+        entry.description,
+        entry.gl_code,
+        entry.matched_gltrn_bill_id,
+        entry.match_status,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [recon.entries, search, status, gl]);
+
+  const sorted = useMemo(
+    () => [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir)),
+    [filtered, sortKey, sortDir],
+  );
+
+  function toggleSort(key: ReconSortKey) {
+    if (sortKey === key) {
+      setSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortKey(key);
+    setSortDir(NUMERIC_KEYS.has(key) ? "desc" : "asc");
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-sm text-[#5b6b7c]">Cash GL net spend</p>
+          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{money(summary.total_gl_net_spend)}</p>
+          <p className="mt-2 text-xs text-[#5b6b7c]">
+            {summary.total_gl_entries} entries · {summary.gl_date_range}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-[#5b6b7c]">Matched to GLTRN</p>
+          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.matched_count}</p>
+          <p className="mt-2 text-xs text-[#5b6b7c]">Exact amount plus account, property, or vendor</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-[#5b6b7c]">Unmatched Dec 1–17 GL</p>
+          <p className="mt-2 text-2xl font-semibold text-[#16324f]">{summary.unmatched_dec_1_17_count}</p>
+          <p className="mt-2 text-xs text-[#5b6b7c]">
+            {summary.pre_gltrn_window_nov_count} pre-window · {summary.duplicate_in_gl_count} duplicates
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-[#5b6b7c]">GLTRN not yet in cash GL</p>
+          <p className="mt-2 text-2xl font-semibold text-[#16324f]">
+            {summary.gltrn_missing_from_gl_dec_1_17_count}
+          </p>
+          <p className="mt-2 text-xs text-[#5b6b7c]">
+            {summary.gltrn_post_export_dec_18_19_count} post-export Dec 18–19
+          </p>
+        </Card>
+      </div>
+
+      <Card className="p-4">
+        <SectionTitle
+          title="GL spend by account"
+          subtitle={`5300-300 Conservice/Zego Utility Fee present: ${summary.gl_5300_300_present ? "yes" : "no"}`}
+        />
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>GL code</th>
+                <th>Account</th>
+                <th>Entries</th>
+                <th>Net spend</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payload.derived.gl_spend_by_account.map((row) => (
+                <tr key={row.gl_code}>
+                  <td className="mono">{row.gl_code}</td>
+                  <td>{row.gl_account}</td>
+                  <td>{row.count}</td>
+                  <td>{money(row.net_amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card className="p-4">
+        <SectionTitle title="AppFolio cash GL entries" />
+        <div className="mb-4 flex flex-wrap gap-3">
+          <Field label="Search">
+            <input
+              className={inputClass}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Property, payee, reference, description…"
+            />
+          </Field>
+          <Field label="Match status">
+            <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option>All</option>
+              {statuses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="GL account">
+            <select className={inputClass} value={gl} onChange={(e) => setGl(e.target.value)}>
+              <option>All</option>
+              {accounts.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <p className="mb-3 text-sm text-[#5b6b7c]">Showing {sorted.length} GL entries</p>
+        {sorted.length === 0 ? (
+          <Empty message="No GL entries match the current filters." />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  {(
+                    [
+                      ["date", "Date"],
+                      ["gl_code", "GL"],
+                      ["property", "Property"],
+                      ["payee", "Payee"],
+                      ["reference", "Reference"],
+                      ["net_amount", "Net"],
+                      ["match_status", "Status"],
+                      ["matched_gltrn_bill_id", "GLTRN bill"],
+                      ["match_method", "Method"],
+                      ["description", "Description"],
+                    ] as Array<[ReconSortKey, string]>
+                  ).map(([key, label]) => (
+                    <SortHeader
+                      key={key}
+                      label={label}
+                      active={sortKey === key}
+                      dir={sortDir}
+                      wrap={key === "description" || key === "property"}
+                      onClick={() => toggleSort(key)}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((entry: GlEntry, index) => (
+                  <tr key={`${entry.gl_code}-${entry.date}-${entry.reference}-${index}`}>
+                    <td>{entry.date}</td>
+                    <td className="mono">{entry.gl_code}</td>
+                    <td className="wrap">{entry.property}</td>
+                    <td>{entry.payee}</td>
+                    <td className="mono">{dash(entry.reference)}</td>
+                    <td>{money(entry.net_amount)}</td>
+                    <td>
+                      <StatusBadge value={entry.match_status} />
+                    </td>
+                    <td className="mono">{dash(entry.matched_gltrn_bill_id)}</td>
+                    <td>{dash(entry.match_method)}</td>
+                    <td className="wrap">{entry.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <SectionTitle
+          title="Dec 1–17 GLTRN bills not yet posted to cash GL"
+          subtitle={`${recon.gltrn_unmatched_dec_1_17.length} Arcadia bills · account numbers shown in full`}
+        />
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Bill ID</th>
+                <th>Property</th>
+                <th>Unit</th>
+                <th>Account #</th>
+                <th>Vendor</th>
+                <th>CV</th>
+                <th>Bill date</th>
+                <th>Consolidation</th>
+                <th>Bill total</th>
+                <th>Line sum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recon.gltrn_unmatched_dec_1_17.map((row) => (
+                <tr key={row.bill_id}>
+                  <td className="mono">{row.bill_id}</td>
+                  <td>{row.property}</td>
+                  <td>{row.unit}</td>
+                  <td className="mono">{row.account_number}</td>
+                  <td>{row.vendor}</td>
+                  <td>
+                    <CvBadge value={row.common_vacant} />
+                  </td>
+                  <td>{row.bill_date}</td>
+                  <td className="mono">{row.consolidation_id}</td>
+                  <td>{money(row.bill_total)}</td>
+                  <td>{money(row.line_sum)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}

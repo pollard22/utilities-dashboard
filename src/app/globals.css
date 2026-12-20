@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --text: #122033;
+  --card: #ffffff;
+  --muted: #5b6b7c;
+  --line: #d9e1ea;
+  --navy: #16324f;
+  --teal: #0f6e6b;
+  --common: #1d4e89;
+  --vacant: #c2410c;
+  --high: #b42318;
+  --medium: #b45309;
+  --info: #1d4e89;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+table.data th,
+table.data td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+table.data th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: var(--navy);
+  font-weight: 600;
+  z-index: 1;
+}
+
+table.data th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+table.data th.sortable:hover {
+  color: var(--teal);
+}
+
+table.data td.wrap,
+table.data th.wrap {
+  white-space: normal;
+  min-width: 16rem;
+}
+
+table.data tbody tr:hover {
+  background: #f8fafc;
+}
+
+.mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
