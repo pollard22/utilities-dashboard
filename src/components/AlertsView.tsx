@@ -1,110 +1,114 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, Field, SectionTitle, SeverityBadge, inputClass } from "@/components/ui";
+import {
+  Card,
+  ClearedBadge,
+  Field,
+  SectionTitle,
+  SeverityBadge,
+  inputClass,
+} from "@/components/ui";
+import {
+  alertContext,
+  alertMatchesFilters,
+  groupAlerts,
+  groupTitle,
+  keyAlerts,
+  sortKeyedAlerts,
+  type AlertGroup,
+  type KeyedAlert,
+} from "@/lib/alerts";
+import type { ClearedAlertsMap } from "@/lib/cleared-alerts";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
-import type { Alert, DashboardPayload } from "@/lib/types";
+import { formatClearedAt } from "@/lib/format";
+import type { DashboardPayload } from "@/lib/types";
 
-const SEVERITY_ORDER: Record<string, number> = { High: 0, Medium: 1, Info: 2 };
 const SEVERITY_PILLS = ["All", "High", "Medium", "Info"] as const;
+const STATUS_PILLS = ["Open", "Cleared", "All"] as const;
 
-interface AlertGroup {
-  key: string;
-  property: string;
-  category: string;
-  severity: Alert["severity"];
-  issue: string;
-  alerts: Alert[];
-}
-
-function alertIssue(alert: Alert): string {
-  const parts = alert.title.split(":");
-  if (parts.length > 1) return parts.slice(1).join(":").trim();
-  return alert.category;
-}
-
-function groupTitle(group: AlertGroup): string {
-  const count = group.alerts.length;
-  const issue = group.issue.toLowerCase();
-  if (group.category === "Flagged Submeter") {
-    if (issue.includes("negative")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with negative consumption`;
-    }
-    if (issue.includes("higher")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with higher than expected consumption`;
-    }
-    if (issue.includes("lower")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with lower than expected consumption`;
-    }
-    if (issue.includes("zero")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with zero consumption`;
-    }
-    return `${group.property}: ${count} flagged meter${count === 1 ? "" : "s"}`;
-  }
-  if (count === 1) return `${group.property}: ${group.alerts[0].title}`;
-  return `${group.property}: ${count} ${group.category.toLowerCase()} alerts`;
-}
+type StatusFilter = (typeof STATUS_PILLS)[number];
 
 export default function AlertsView({
   payload,
   filters,
+  cleared,
+  onClear,
+  onReopen,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
+  cleared: ClearedAlertsMap;
+  onClear: (keys: string[], label: string) => void;
+  onReopen: (keys: string[]) => void;
 }) {
-  const alerts = payload.data.alerts;
+  const keyed = useMemo(() => keyAlerts(payload.data.alerts), [payload.data.alerts]);
   const [search, setSearch] = useState("");
   const [severity, setSeverity] = useState<(typeof SEVERITY_PILLS)[number]>("All");
+  const [status, setStatus] = useState<StatusFilter>("All");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
-  const filtered = useMemo(() => {
+  const scoped = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return alerts
-      .filter((alert) => {
+    return sortKeyedAlerts(
+      keyed.filter((item) => {
+        const alert = item.alert;
         if (!propertyMatchesFilter(alert.property, filters.property)) return false;
+        if (!alertMatchesFilters(alert, { property: "All", commodity: filters.commodity }, payload.data.bills)) {
+          return false;
+        }
         if (severity !== "All" && alert.severity !== severity) return false;
         if (!q) return true;
         return [alert.property, alert.unit, alert.title, alert.detail, alert.category, alert.source]
           .join(" ")
           .toLowerCase()
           .includes(q);
-      })
-      .sort((a, b) => {
-        const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
-        if (sev !== 0) return sev;
-        const cat = a.category.localeCompare(b.category);
-        if (cat !== 0) return cat;
-        return a.property.localeCompare(b.property);
-      });
-  }, [alerts, filters.property, search, severity]);
+      }),
+    );
+  }, [keyed, filters.property, filters.commodity, payload.data.bills, search, severity]);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, AlertGroup>();
-    for (const alert of filtered) {
-      const issue = alertIssue(alert);
-      const key = `${alert.property}|${alert.category}|${issue}|${alert.severity}`;
-      const current = map.get(key) ?? {
-        key,
-        property: alert.property,
-        category: alert.category,
-        severity: alert.severity,
-        issue,
-        alerts: [],
-      };
-      current.alerts.push(alert);
-      map.set(key, current);
-    }
-    return [...map.values()].sort((a, b) => {
-      const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
-      if (sev !== 0) return sev;
-      return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
-    });
-  }, [filtered]);
+  const openItems = useMemo(
+    () => scoped.filter((item) => !cleared[item.key]),
+    [scoped, cleared],
+  );
+  const clearedItems = useMemo(
+    () => scoped.filter((item) => Boolean(cleared[item.key])),
+    [scoped, cleared],
+  );
+
+  const openGroups = useMemo(() => groupAlerts(openItems), [openItems]);
+  const clearedGroups = useMemo(() => groupAlerts(clearedItems), [clearedItems]);
+
+  const showOpen = status === "All" || status === "Open";
+  const showCleared = status === "All" || status === "Cleared";
 
   return (
     <div className="space-y-6">
       <Card className="p-4">
-        <SectionTitle title="Alerts and exceptions" />
+        <SectionTitle
+          title="Alerts and exceptions"
+          subtitle="Open alerts stay actionable. Cleared alerts keep a timestamp so you can reopen them later."
+        />
+        <div className="mb-4 flex flex-wrap gap-2">
+          {STATUS_PILLS.map((item) => {
+            const count =
+              item === "Open" ? openItems.length : item === "Cleared" ? clearedItems.length : scoped.length;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setStatus(item)}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                  status === item
+                    ? "bg-[#0074A4] text-white"
+                    : "border border-[#D8E8F0] bg-white text-[#1C252C] hover:border-[#0074A4]"
+                }`}
+              >
+                {item} ({count})
+              </button>
+            );
+          })}
+        </div>
         <div className="mb-4 flex flex-wrap gap-2">
           {SEVERITY_PILLS.map((item) => (
             <button
@@ -131,44 +135,188 @@ export default function AlertsView({
         </Field>
       </Card>
 
-      <div className="space-y-3">
-        {groups.map((group) => {
-          const open = Boolean(expanded[group.key]) || group.alerts.length === 1;
-          return (
-            <Card key={group.key} className="p-4">
-              <button
-                type="button"
-                className="flex w-full flex-wrap items-center gap-2 text-left"
-                onClick={() =>
-                  setExpanded((current) => ({ ...current, [group.key]: !current[group.key] }))
-                }
-              >
-                <SeverityBadge value={group.severity} />
-                <span className="text-sm font-medium text-[#1C252C]">{group.category}</span>
-                <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
-                  {group.alerts.length}
-                </span>
-                <span className="text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</span>
-              </button>
-              {open
-                ? group.alerts.map((alert, index) => (
-                    <div key={`${alert.title}-${index}`} className="mt-3 border-t border-[#D8E8F0] pt-3">
-                      <p className="text-sm text-[#5C5C5C]">
-                        {alert.property}
-                        {alert.unit ? ` · ${alert.unit}` : ""}
-                      </p>
-                      <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{alert.title}</h3>
-                      <p className="mt-1 text-sm text-[#5C5C5C]">{alert.detail}</p>
-                      <p className="mt-2 text-xs text-[#5C5C5C]">
-                        Metric: {alert.metric} · Source: {alert.source}
-                      </p>
-                    </div>
-                  ))
-                : null}
+      {showOpen ? (
+        <section className="space-y-3">
+          {status === "All" ? (
+            <h2 className="text-base font-semibold text-[#1C252C]">Open alerts ({openItems.length})</h2>
+          ) : null}
+          {openGroups.length === 0 ? (
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">No open alerts match the current filters.</p>
             </Card>
-          );
-        })}
+          ) : (
+            openGroups.map((group) => (
+              <AlertGroupCard
+                key={`open-${group.key}`}
+                group={group}
+                expanded={Boolean(expanded[`open-${group.key}`]) || group.alerts.length === 1}
+                onToggle={() =>
+                  setExpanded((current) => ({
+                    ...current,
+                    [`open-${group.key}`]: !current[`open-${group.key}`],
+                  }))
+                }
+                cleared={cleared}
+                onClear={onClear}
+                onReopen={onReopen}
+              />
+            ))
+          )}
+        </section>
+      ) : null}
+
+      {showCleared ? (
+        <section className="space-y-3">
+          <h2 className="text-base font-semibold text-[#1C252C]">
+            Cleared Alerts ({clearedItems.length})
+          </h2>
+          {clearedGroups.length === 0 ? (
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">No cleared alerts yet.</p>
+            </Card>
+          ) : (
+            clearedGroups.map((group) => (
+              <AlertGroupCard
+                key={`cleared-${group.key}`}
+                group={group}
+                expanded={Boolean(expanded[`cleared-${group.key}`]) || group.alerts.length === 1}
+                onToggle={() =>
+                  setExpanded((current) => ({
+                    ...current,
+                    [`cleared-${group.key}`]: !current[`cleared-${group.key}`],
+                  }))
+                }
+                cleared={cleared}
+                onClear={onClear}
+                onReopen={onReopen}
+              />
+            ))
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function AlertGroupCard({
+  group,
+  expanded,
+  onToggle,
+  cleared,
+  onClear,
+  onReopen,
+}: {
+  group: AlertGroup;
+  expanded: boolean;
+  onToggle: () => void;
+  cleared: ClearedAlertsMap;
+  onClear: (keys: string[], label: string) => void;
+  onReopen: (keys: string[]) => void;
+}) {
+  const grouped = group.alerts.length > 1;
+  const allCleared = group.alerts.every((item) => Boolean(cleared[item.key]));
+  return (
+    <Card className="p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+          onClick={grouped ? onToggle : undefined}
+          disabled={!grouped}
+        >
+          <SeverityBadge value={group.severity} />
+          {allCleared ? <ClearedBadge /> : null}
+          <span className="text-sm font-medium text-[#1C252C]">{group.category}</span>
+          <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
+            {group.alerts.length}
+          </span>
+          <span className="text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</span>
+        </button>
+        {allCleared ? (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+            onClick={() => onReopen(group.alerts.map((item) => item.key))}
+          >
+            {grouped ? "Reopen Group" : "Reopen"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+            onClick={() =>
+              onClear(
+                group.alerts.map((item) => item.key),
+                grouped ? "Group cleared" : "Alert cleared",
+              )
+            }
+          >
+            {grouped ? "Clear Group" : "Clear"}
+          </button>
+        )}
       </div>
+      {expanded
+        ? group.alerts.map((item) => (
+            <AlertRow
+              key={item.key}
+              item={item}
+              clearedAt={cleared[item.key]?.clearedAt}
+              onClear={onClear}
+              onReopen={onReopen}
+            />
+          ))
+        : null}
+    </Card>
+  );
+}
+
+function AlertRow({
+  item,
+  clearedAt,
+  onClear,
+  onReopen,
+}: {
+  item: KeyedAlert;
+  clearedAt?: string;
+  onClear: (keys: string[], label: string) => void;
+  onReopen: (keys: string[]) => void;
+}) {
+  const context = alertContext(item.alert);
+  return (
+    <div className="mt-3 flex flex-col gap-3 border-t border-[#D8E8F0] pt-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {clearedAt ? <ClearedBadge /> : <SeverityBadge value={item.alert.severity} />}
+          <p className="text-sm text-[#5C5C5C]">
+            {item.alert.property}
+            {item.alert.unit ? ` · ${item.alert.unit}` : ""}
+            {context ? ` · ${context}` : ""}
+          </p>
+        </div>
+        <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>
+        <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
+        <p className="mt-2 text-xs text-[#5C5C5C]">
+          Metric: {item.alert.metric} · Source: {item.alert.source}
+          {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
+        </p>
+      </div>
+      {clearedAt ? (
+        <button
+          type="button"
+          className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+          onClick={() => onReopen([item.key])}
+        >
+          Reopen
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+          onClick={() => onClear([item.key], "Alert cleared")}
+        >
+          Clear
+        </button>
+      )}
     </div>
   );
 }

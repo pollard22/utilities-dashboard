@@ -9,8 +9,11 @@ import VacantView from "@/components/VacantView";
 import LeaseOverlapsView from "@/components/LeaseOverlapsView";
 import AlertsView from "@/components/AlertsView";
 import FilterBar from "@/components/FilterBar";
+import NewUtilityAlerts from "@/components/NewUtilityAlerts";
 import { Card } from "@/components/ui";
+import { isOpenAlert, keyAlerts } from "@/lib/alerts";
 import { getBasePath, withBasePath } from "@/lib/base-path";
+import { useClearedAlerts, type ClearedAlertsMap } from "@/lib/cleared-alerts";
 import {
   DATE_BASIS_LABEL,
   defaultFilters,
@@ -67,6 +70,10 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const meta = data.metadata;
   const defaults = useMemo(() => defaultFilters(data.bills), [data.bills]);
   const [filters, setFilters] = useState<GlobalFilters>(defaults);
+  const { cleared, clearKeys, reopenKeys, restore } = useClearedAlerts();
+  const [toast, setToast] = useState<{ message: string; snapshot: ClearedAlertsMap } | null>(
+    null,
+  );
   const bounds = useMemo(() => paidDateBounds(data.bills), [data.bills]);
   const properties = useMemo(
     () => [...new Set(data.bills.map((bill) => bill.property))].sort(),
@@ -89,17 +96,26 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched · ${accounting.duplicate_charges.count} duplicate · ${accounting.late_fee_flags.count} late fees`
     : "Accounting alerts unavailable";
 
+  const keyedAlerts = useMemo(() => keyAlerts(data.alerts), [data.alerts]);
+  const remainingOpenAlerts = useMemo(
+    () => keyedAlerts.filter((item) => isOpenAlert(item.alert) && !cleared[item.key]),
+    [keyedAlerts, cleared],
+  );
+  const clearedOpenCount = useMemo(
+    () => keyedAlerts.filter((item) => isOpenAlert(item.alert) && Boolean(cleared[item.key])).length,
+    [keyedAlerts, cleared],
+  );
+
   const topAlertProperties = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const alert of data.alerts) {
-      if (alert.severity === "Info") continue;
-      counts.set(alert.property, (counts.get(alert.property) ?? 0) + 1);
+    for (const item of remainingOpenAlerts) {
+      counts.set(item.alert.property, (counts.get(item.alert.property) ?? 0) + 1);
     }
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, 3)
       .map(([property]) => property);
-  }, [data.alerts]);
+  }, [remainingOpenAlerts]);
 
   const endpointUrls = useMemo(() => {
     const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -130,6 +146,33 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     await navigator.clipboard.writeText(url);
     setCopied(url);
     window.setTimeout(() => setCopied((current) => (current === url ? null : current)), 1500);
+  }
+
+  function handleClearAlerts(keys: string[], label: string) {
+    const snapshot = cleared;
+    clearKeys(keys);
+    setToast({
+      message: keys.length > 1 ? `${label} · ${keys.length} alerts` : label,
+      snapshot,
+    });
+    window.setTimeout(() => {
+      setToast((current) => (current?.snapshot === snapshot ? null : current));
+    }, 5000);
+  }
+
+  function handleReopenAlerts(keys: string[]) {
+    reopenKeys(keys);
+    setToast(null);
+  }
+
+  function undoClear() {
+    if (!toast) return;
+    restore(toast.snapshot);
+    setToast(null);
+  }
+
+  function openAlertsTab() {
+    selectTab("alerts");
   }
 
   return (
@@ -177,7 +220,9 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             >
               {TABS.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.label}
+                  {item.id === "alerts"
+                    ? `${item.label} (${remainingOpenAlerts.length})`
+                    : item.label}
                 </option>
               ))}
             </select>
@@ -197,6 +242,15 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
               }`}
             >
               {item.label}
+              {item.id === "alerts" ? (
+                <span
+                  className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    tab === item.id ? "bg-white/20 text-white" : "bg-[#E4F0F4] text-[#0074A4]"
+                  }`}
+                >
+                  {remainingOpenAlerts.length}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -251,11 +305,23 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             />
             <KpiCard
               label="Open Utility Alerts"
-              value={String(k.open_alerts_total)}
+              value={String(remainingOpenAlerts.length)}
               comparison={topAlertProperties.join(" · ") || "No open alerts"}
+              note={clearedOpenCount > 0 ? `${clearedOpenCount} cleared` : undefined}
               onClick={() => selectTab("alerts")}
             />
           </div>
+        ) : null}
+
+        {tab === "overview" ? (
+          <NewUtilityAlerts
+            payload={payload}
+            filters={filters}
+            cleared={cleared}
+            onClear={handleClearAlerts}
+            onOpenAlerts={openAlertsTab}
+            onViewCleared={openAlertsTab}
+          />
         ) : null}
 
         {tab === "overview" ? <OverviewView payload={payload} filters={filters} /> : null}
@@ -268,7 +334,15 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
         {tab === "lease-overlaps" ? (
           <LeaseOverlapsView payload={payload} filters={filters} />
         ) : null}
-        {tab === "alerts" ? <AlertsView payload={payload} filters={filters} /> : null}
+        {tab === "alerts" ? (
+          <AlertsView
+            payload={payload}
+            filters={filters}
+            cleared={cleared}
+            onClear={handleClearAlerts}
+            onReopen={handleReopenAlerts}
+          />
+        ) : null}
       </main>
 
       <footer className="border-t border-[#D8E8F0] bg-white">
@@ -285,6 +359,21 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
           </button>
         </div>
       </footer>
+
+      {toast ? (
+        <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#D8E8F0] bg-white px-4 py-3 shadow-lg">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-[#1C252C]">{toast.message}</p>
+            <button
+              type="button"
+              className="text-sm font-semibold text-[#0074A4]"
+              onClick={undoClear}
+            >
+              Undo
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {aiOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

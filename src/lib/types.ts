@@ -440,6 +440,7 @@ export interface VacantUnit {
 }
 
 export interface Alert {
+  id?: string;
   severity: AlertSeverity;
   category: string;
   property: string;

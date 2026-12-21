@@ -39,6 +39,20 @@ export function billImageHref(url: string | null | undefined): string | null {
   return trimmed;
 }
 
+export function formatClearedAt(iso: string, timeZone = "America/Chicago"): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
+}
+
 export function freshnessLabel(iso: string, timeZone = "America/Chicago"): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
