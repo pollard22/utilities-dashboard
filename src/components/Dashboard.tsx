@@ -21,7 +21,7 @@ import {
   paidDateBounds,
   type GlobalFilters,
 } from "@/lib/filters";
-import { formatCompactDateRange, freshnessLabel, money, pct } from "@/lib/format";
+import { formatCompactDateRange, freshnessLabel, money, pct, shortMonthDay } from "@/lib/format";
 import { unifiedBmmRecovery } from "@/lib/recovery";
 import type { DashboardPayload } from "@/lib/types";
 import { currentlyVacantSummary } from "@/lib/vacancy";
@@ -104,9 +104,12 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
 
   const mom = k.mom_comparison;
   const currentSpend = mom?.dec_mtd_spend ?? 0;
-  const momLabel =
+  const spendPeriodLabel = mom
+    ? `${shortMonthDay(mom.dec_mtd_start)}–${Number(mom.dec_mtd_end.slice(-2))}`
+    : "Dec 2026";
+  const momBadge =
     mom == null
-      ? "Same-window November comparison unavailable"
+      ? undefined
       : `${mom.mom_delta_pct >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom.mom_delta_pct))} vs Nov 1–18`;
   const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
   const accountingTotal = accounting?.total_accounting_alerts ?? data.kpis.accounting_alerts_count ?? 0;
@@ -298,29 +301,15 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             <KpiCard
               label="Current Utility Spend"
               value={money(currentSpend)}
-              comparison={momLabel}
-              note={
-                mom
-                  ? "Zego paid · Dec 1–18 (timing-sensitive)"
-                  : `${DATE_BASIS_LABEL} Dec 2026 · Zego paid`
-              }
-              detail={
-                mom
-                  ? `Dec 1–18 ${money(mom.dec_mtd_spend)} vs Nov 1–18 ${money(mom.nov_same_spend)}.`
-                  : undefined
-              }
+              comparison={spendPeriodLabel}
+              badge={momBadge}
               onClick={() => selectTab("overview")}
             />
             <KpiCard
               label="Conservice Recovery Rate"
               value={pct(recovery?.rolling_3m_recovery_pct)}
-              comparison={`Rolling 3-Month · ${recovery?.rolling_3m_label ?? "Oct–Dec 2026"}`}
-              note={`Full-Period (${recovery?.period_label ?? "Jan–Dec 2026"}): ${pct(recovery?.full_period_recovery_pct)}`}
-              detail={
-                recovery
-                  ? `${money(recovery.full_period_conservice_billed)} ÷ ${money(recovery.full_period_city_master_cost)} · uncollected ${money(recovery.full_period_uncollected)} · ${money(recovery.cost_per_unit)}/unit · ${money(recovery.cost_per_unit_per_month)}/unit/mo`
-                  : "Boulders at Moscow Mills water/sewer"
-              }
+              comparison={`Rolling 3-Mo · ${recovery?.rolling_3m_label ?? "Oct–Dec 2026"}`}
+              note={`${pct(recovery?.full_period_recovery_pct)} ${recovery?.period_label ?? "Jan–Dec 2026"}`}
               onClick={() => selectTab("submetered")}
             />
             <KpiCard
@@ -479,6 +468,7 @@ function KpiCard({
   comparison,
   note,
   detail,
+  badge,
   tone = "default",
   onClick,
 }: {
@@ -487,6 +477,7 @@ function KpiCard({
   comparison: string;
   note?: string;
   detail?: string;
+  badge?: string;
   tone?: "default" | "amber";
   onClick: () => void;
 }) {
@@ -513,6 +504,15 @@ function KpiCard({
       <p className={`mt-1 text-sm font-medium ${amber ? "text-[#9A5B12]" : "text-[#0074A4]"}`}>
         {comparison}
       </p>
+      {badge ? (
+        <span
+          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+            amber ? "bg-[#F8EBD9] text-[#9A5B12]" : "bg-[#E4F0F4] text-[#0074A4]"
+          }`}
+        >
+          {badge}
+        </span>
+      ) : null}
       {note ? <p className="mt-2 text-xs text-[#5C5C5C]">{note}</p> : null}
       {detail ? <p className="mt-1 text-xs leading-5 text-[#5C5C5C]">{detail}</p> : null}
     </button>
