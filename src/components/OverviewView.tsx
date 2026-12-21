@@ -149,6 +149,18 @@ function decorateMonthly(rows: MonthlySpendRow[]) {
   }));
 }
 
+function lastNMonths<T extends { month: string }>(rows: T[], count: number): T[] {
+  if (rows.length <= count) return rows;
+  return rows.slice(-count);
+}
+
+function monthSpanLabel(rows: Array<{ month: string }>): string {
+  if (rows.length === 0) return "No months loaded";
+  const start = rows[0].month;
+  const end = rows[rows.length - 1].month;
+  return start === end ? start : `${start} – ${end}`;
+}
+
 export default function OverviewView({
   payload,
   filters,
@@ -171,11 +183,6 @@ export default function OverviewView({
       : "No paid dates loaded";
   const unscoped = filtersAreUnscoped(filters, payload.data.bills.length, filtered.length);
 
-  const spendChartBills = useMemo(
-    () => filtered.filter((bill) => bill.amount >= 0),
-    [filtered],
-  );
-
   const [spendBasis, setSpendBasis] = useState<SpendBasis>("service");
   const narrowChart = useNarrowChart();
 
@@ -189,51 +196,6 @@ export default function OverviewView({
     }
     return monthlyFromBills(filtered, spendBasis);
   }, [filtered, payload.data.monthly_spend_by_paid_date, payload.data.monthly_spend_by_service_period, spendBasis, unscoped]);
-
-  const commodityChart = useMemo(() => {
-    const map = new Map<string, { commodity: string; Common: number; Vacant: number }>();
-    for (const bill of spendChartBills) {
-      const current = map.get(bill.commodity) ?? {
-        commodity: bill.commodity,
-        Common: 0,
-        Vacant: 0,
-      };
-      if (bill.common_vacant === "COMMON") current.Common += bill.amount;
-      else current.Vacant += bill.amount;
-      map.set(bill.commodity, current);
-    }
-    return [...map.values()]
-      .map((row) => ({
-        ...row,
-        Common: Number(row.Common.toFixed(2)),
-        Vacant: Number(row.Vacant.toFixed(2)),
-      }))
-      .sort((a, b) => b.Common + b.Vacant - (a.Common + a.Vacant));
-  }, [spendChartBills]);
-
-  const tinyCommodities = useMemo(() => {
-    if (unscoped && payload.data.commodity_totals?.length) {
-      return payload.data.commodity_totals.filter(
-        (row) => row.commodity === "Natural Gas" || row.commodity === "Solid Waste",
-      );
-    }
-    return ["Natural Gas", "Solid Waste"].map((commodity) => {
-      const rows = spendChartBills.filter((bill) => bill.commodity === commodity);
-      return {
-        commodity,
-        total_spend: Number(rows.reduce((sum, bill) => sum + bill.amount, 0).toFixed(2)),
-        common_spend: Number(
-          rows.filter((bill) => bill.common_vacant === "COMMON").reduce((sum, bill) => sum + bill.amount, 0).toFixed(2),
-        ),
-        vacant_spend: Number(
-          rows.filter((bill) => bill.common_vacant === "VACANT").reduce((sum, bill) => sum + bill.amount, 0).toFixed(2),
-        ),
-        share_pct: 0,
-        unique_bills: new Set(rows.map((bill) => bill.bill_id)).size,
-        bill_lines: rows.length,
-      };
-    });
-  }, [payload.data.commodity_totals, spendChartBills, unscoped]);
 
   const comparisonRows = useMemo(() => {
     const source = payload.data.property_comparison ?? [];
@@ -295,12 +257,13 @@ export default function OverviewView({
 
   const maxTotal = Math.max(0, ...comparisonRows.map((row) => row.total_spend));
   const maxPerUnit = Math.max(0, ...comparisonRows.map((row) => row.spend_per_unit_per_month ?? 0));
-  const vacantSeriesEmpty = monthlyExpense.every((row) => row.Vacant === 0);
-  const spendMax = Math.max(0, ...monthlyExpense.map((row) => row.Total));
-  const spendTicks = niceDollarTicks(spendMax);
-  const commodityMax = Math.max(0, ...commodityChart.map((row) => row.Common + row.Vacant));
-  const commodityTicks = niceDollarTicks(commodityMax);
-  const partialMonths = monthlyExpense.filter((row) => row.is_partial);
+  const lastSixMonths = useMemo(() => lastNMonths(monthlyExpense, 6), [monthlyExpense]);
+  const sixMonthVacantEmpty = lastSixMonths.every((row) => row.Vacant === 0);
+  const sixMonthTicks = niceDollarTicks(Math.max(0, ...lastSixMonths.map((row) => row.Total)));
+  const sixMonthPartials = lastSixMonths.filter((row) => row.is_partial);
+  const sixMonthRange = monthSpanLabel(lastSixMonths);
+  const spendBasisLabel =
+    spendBasis === "service" ? "Service period (when used)" : `${DATE_BASIS_LABEL} ${timeframeLabel}`;
 
   const utilityTrend = useMemo(
     () => buildUtilityTrend(filtered, spendBasis),
@@ -352,11 +315,7 @@ export default function OverviewView({
         <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <SectionTitle
             title="Total Utility Expense Over Time"
-            subtitle={
-              spendBasis === "service"
-                ? `Service period (when used) · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`
-                : `${DATE_BASIS_LABEL} ${timeframeLabel} · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`
-            }
+            subtitle={`Last 6 months (${sixMonthRange}) · ${spendBasisLabel} · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`}
           />
           <div
             className="inline-flex rounded-full border border-[#D8E8F0] bg-[#F4F8F8] p-1"
@@ -387,77 +346,16 @@ export default function OverviewView({
             </button>
           </div>
         </div>
-        {monthlyExpense.length === 0 ? (
+        {lastSixMonths.length === 0 ? (
           <Empty message="No bills fall in the selected filters." />
         ) : (
-          <>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyExpense} margin={{ top: 28, right: 12, left: 8, bottom: 8 }}>
-                  <defs>
-                    <pattern id="partialCommon" patternUnits="userSpaceOnUse" width="6" height="6">
-                      <rect width="6" height="6" fill={CHART.common} opacity="0.35" />
-                      <path d="M0 6 L6 0" stroke={CHART.common} strokeWidth="1.5" />
-                    </pattern>
-                    <pattern id="partialVacant" patternUnits="userSpaceOnUse" width="6" height="6">
-                      <rect width="6" height="6" fill={CHART.vacant} opacity="0.35" />
-                      <path d="M0 6 L6 0" stroke={CHART.vacant} strokeWidth="1.5" />
-                    </pattern>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis
-                    tick={{ fontSize: 12 }}
-                    ticks={spendTicks}
-                    domain={[0, spendTicks[spendTicks.length - 1] ?? "auto"]}
-                    tickFormatter={dollarTick}
-                  />
-                  <Tooltip content={<ExpenseTooltip />} />
-                  <Legend />
-                  <Bar dataKey="Common" stackId="spend" fill={CHART.common}>
-                    {monthlyExpense.map((row) => (
-                      <Cell
-                        key={`common-${row.month}`}
-                        fill={row.is_partial ? "url(#partialCommon)" : CHART.common}
-                      />
-                    ))}
-                    {vacantSeriesEmpty ? (
-                      <LabelList
-                        dataKey="Total"
-                        position="top"
-                        formatter={(value) => money(Number(value))}
-                        style={{ fontSize: 11, fill: "#1C252C" }}
-                      />
-                    ) : null}
-                  </Bar>
-                  <Bar dataKey="Vacant" stackId="spend" fill={CHART.vacant}>
-                    {monthlyExpense.map((row) => (
-                      <Cell
-                        key={`vacant-${row.month}`}
-                        fill={row.is_partial ? "url(#partialVacant)" : CHART.vacant}
-                      />
-                    ))}
-                    {vacantSeriesEmpty ? null : (
-                      <LabelList
-                        dataKey="Total"
-                        position="top"
-                        formatter={(value) => money(Number(value))}
-                        style={{ fontSize: 11, fill: "#1C252C" }}
-                      />
-                    )}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            {partialMonths.length > 0 ? (
-              <p className="partial-month-note">
-                * Partial month
-                {partialMonths.some((row) => row.partial_note)
-                  ? ` — ${partialMonths.map((row) => `${row.month}: ${row.partial_note}`).join(" · ")}`
-                  : ""}
-              </p>
-            ) : null}
-          </>
+          <MonthlySpendChart
+            data={lastSixMonths}
+            ticks={sixMonthTicks}
+            vacantSeriesEmpty={sixMonthVacantEmpty}
+            partialMonths={sixMonthPartials}
+            patternPrefix="sixMonth"
+          />
         )}
       </Card>
 
@@ -524,48 +422,6 @@ export default function OverviewView({
                 arrives.
               </p>
             ) : null}
-          </>
-        )}
-      </Card>
-
-      <Card className="p-4">
-        <SectionTitle title="Commodity spend by Common / Vacant" />
-        {commodityChart.length === 0 ? (
-          <Empty message="No spend lines match the current filters." />
-        ) : (
-          <>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={commodityChart} margin={{ bottom: 16, left: 8, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                  <XAxis dataKey="commodity" interval={0} tick={{ fontSize: 12 }} />
-                  <YAxis
-                    tick={{ fontSize: 12 }}
-                    ticks={commodityTicks}
-                    domain={[0, commodityTicks[commodityTicks.length - 1] ?? "auto"]}
-                    tickFormatter={dollarTick}
-                  />
-                  <Tooltip formatter={(value) => money(Number(value))} />
-                  <Legend />
-                  <Bar dataKey="Common" fill={CHART.common} />
-                  <Bar dataKey="Vacant" fill={CHART.vacant} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {tinyCommodities.map((row) => (
-                <div
-                  key={row.commodity}
-                  className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] px-3 py-2"
-                >
-                  <p className="text-xs font-medium text-[#5C5C5C]">{row.commodity}</p>
-                  <p className="text-sm font-semibold text-[#1C252C]">{money(row.total_spend)}</p>
-                  <p className="text-xs text-[#5C5C5C]">
-                    Common {money(row.common_spend)} · Vacant {money(row.vacant_spend)}
-                  </p>
-                </div>
-              ))}
-            </div>
           </>
         )}
       </Card>
@@ -710,6 +566,107 @@ export default function OverviewView({
         )}
       </Card>
     </div>
+  );
+}
+
+type MonthlyChartRow = {
+  month: string;
+  label: string;
+  Common: number;
+  Vacant: number;
+  Total: number;
+  is_partial: boolean;
+  partial_note: string | null;
+  unique_bills?: number;
+  bill_lines?: number;
+};
+
+function MonthlySpendChart({
+  data,
+  ticks,
+  vacantSeriesEmpty,
+  partialMonths,
+  patternPrefix,
+  showValueLabels = true,
+}: {
+  data: MonthlyChartRow[];
+  ticks: number[];
+  vacantSeriesEmpty: boolean;
+  partialMonths: MonthlyChartRow[];
+  patternPrefix: string;
+  showValueLabels?: boolean;
+}) {
+  const commonPattern = `${patternPrefix}PartialCommon`;
+  const vacantPattern = `${patternPrefix}PartialVacant`;
+  return (
+    <>
+      <div className="h-80">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 28, right: 12, left: 8, bottom: 8 }}>
+            <defs>
+              <pattern id={commonPattern} patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6" fill={CHART.common} opacity="0.35" />
+                <path d="M0 6 L6 0" stroke={CHART.common} strokeWidth="1.5" />
+              </pattern>
+              <pattern id={vacantPattern} patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6" fill={CHART.vacant} opacity="0.35" />
+                <path d="M0 6 L6 0" stroke={CHART.vacant} strokeWidth="1.5" />
+              </pattern>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+            <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+            <YAxis
+              tick={{ fontSize: 12 }}
+              ticks={ticks}
+              domain={[0, ticks[ticks.length - 1] ?? "auto"]}
+              tickFormatter={dollarTick}
+            />
+            <Tooltip content={<ExpenseTooltip />} />
+            <Legend />
+            <Bar dataKey="Common" stackId="spend" fill={CHART.common}>
+              {data.map((row) => (
+                <Cell
+                  key={`${patternPrefix}-common-${row.month}`}
+                  fill={row.is_partial ? `url(#${commonPattern})` : CHART.common}
+                />
+              ))}
+              {showValueLabels && vacantSeriesEmpty ? (
+                <LabelList
+                  dataKey="Total"
+                  position="top"
+                  formatter={(value) => money(Number(value))}
+                  style={{ fontSize: 11, fill: "#1C252C" }}
+                />
+              ) : null}
+            </Bar>
+            <Bar dataKey="Vacant" stackId="spend" fill={CHART.vacant}>
+              {data.map((row) => (
+                <Cell
+                  key={`${patternPrefix}-vacant-${row.month}`}
+                  fill={row.is_partial ? `url(#${vacantPattern})` : CHART.vacant}
+                />
+              ))}
+              {showValueLabels && !vacantSeriesEmpty ? (
+                <LabelList
+                  dataKey="Total"
+                  position="top"
+                  formatter={(value) => money(Number(value))}
+                  style={{ fontSize: 11, fill: "#1C252C" }}
+                />
+              ) : null}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      {partialMonths.length > 0 ? (
+        <p className="partial-month-note">
+          * Partial month
+          {partialMonths.some((row) => row.partial_note)
+            ? ` — ${partialMonths.map((row) => `${row.month}: ${row.partial_note}`).join(" · ")}`
+            : ""}
+        </p>
+      ) : null}
+    </>
   );
 }
 
