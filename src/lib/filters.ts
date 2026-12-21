@@ -76,17 +76,6 @@ export function filterBills(bills: Bill[], filters: GlobalFilters): Bill[] {
   });
 }
 
-export function isDepositLine(bill: Bill): boolean {
-  const commodity = bill.commodity.toLowerCase();
-  const service = bill.service_type.toLowerCase();
-  return commodity.includes("deposit") || service.includes("deposit");
-}
-
-export function isSpendChartLine(bill: Bill): boolean {
-  if (isDepositLine(bill)) return false;
-  return bill.amount >= 0;
-}
-
 export function monthSpend(bills: Bill[], month: string): number {
   return bills
     .filter((bill) => billPaidDate(bill).startsWith(month))

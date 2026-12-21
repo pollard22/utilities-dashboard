@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Pollard Properties — Utility Intelligence",
   description:
-    "Public Pollard Properties utility dashboard covering Arcadia GLTRN spend, Conservice recovery, AppFolio reconciliation, vacant-unit burn, and utility alerts.",
+    "Public Pollard Properties utility dashboard covering Arcadia spend, Conservice recovery, accounting alerts, vacant units, and utility alerts.",
   icons: {
     icon: [
       { url: withBasePath("/favicon.ico") },

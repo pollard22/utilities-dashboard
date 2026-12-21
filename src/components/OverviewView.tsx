@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   Legend,
   ResponsiveContainer,
   Tooltip,
@@ -22,9 +23,8 @@ import {
 import { CHART } from "@/lib/brand";
 import {
   DATE_BASIS_LABEL,
+  billPaidDate,
   filterBills,
-  isDepositLine,
-  isSpendChartLine,
   type GlobalFilters,
 } from "@/lib/filters";
 import { formatLongDateRange, money, num, pct, rate } from "@/lib/format";
@@ -62,10 +62,31 @@ export default function OverviewView({
       ? formatLongDateRange(filters.startDate, filters.endDate)
       : "No paid dates loaded";
 
-  const spendChartBills = useMemo(() => filtered.filter(isSpendChartLine), [filtered]);
-  const excludedDepositLines = filtered.filter(
-    (bill) => isDepositLine(bill) || bill.amount < 0,
-  ).length;
+  const spendChartBills = useMemo(
+    () => filtered.filter((bill) => bill.amount >= 0),
+    [filtered],
+  );
+
+  const monthlyExpense = useMemo(() => {
+    const map = new Map<string, { month: string; Common: number; Vacant: number; Total: number }>();
+    for (const bill of filtered) {
+      const month = billPaidDate(bill).slice(0, 7);
+      if (!month) continue;
+      const current = map.get(month) ?? { month, Common: 0, Vacant: 0, Total: 0 };
+      if (bill.common_vacant === "COMMON") current.Common += bill.amount;
+      else current.Vacant += bill.amount;
+      current.Total += bill.amount;
+      map.set(month, current);
+    }
+    return [...map.values()]
+      .sort((a, b) => a.month.localeCompare(b.month))
+      .map((row) => ({
+        ...row,
+        Common: Number(row.Common.toFixed(2)),
+        Vacant: Number(row.Vacant.toFixed(2)),
+        Total: Number(row.Total.toFixed(2)),
+      }));
+  }, [filtered]);
 
   const commodityChart = useMemo(() => {
     const map = new Map<string, { commodity: string; Common: number; Vacant: number }>();
@@ -118,6 +139,7 @@ export default function OverviewView({
   }, [propertyRollups, sortKey, sortDir, total]);
 
   const maxTotal = Math.max(0, ...propertyRollups.map((row) => row.total_spend));
+  const vacantSeriesEmpty = monthlyExpense.every((row) => row.Vacant === 0);
 
   function toggleSort(key: PropertySortKey) {
     if (sortKey === key) {
@@ -147,83 +169,78 @@ export default function OverviewView({
         </p>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-4">
-          <SectionTitle
-            title="Common vs. Vacant Spend"
-            subtitle={`${DATE_BASIS_LABEL} ${timeframeLabel}`}
-          />
-          {filtered.length === 0 ? (
-            <Empty message="No bills fall in the selected filters." />
-          ) : (
-            <>
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <p className="text-2xl font-semibold text-[#1C252C]">{money(total)}</p>
-                <p className="text-xs text-[#5C5C5C]">
-                  {uniqueBills} bills · {filtered.length} lines
-                </p>
-              </div>
-              <div className="flex h-4 overflow-hidden rounded-full bg-[#E4F0F4]">
-                <div
-                  className="h-full bg-[#0074A4]"
-                  style={{ width: `${Math.max(commonShare * 100, common > 0 ? 2 : 0)}%` }}
-                  title={`Common ${money(common)}`}
+      <Card className="p-4">
+        <SectionTitle
+          title="Total Utility Expense Over Time"
+          subtitle={`${DATE_BASIS_LABEL} ${timeframeLabel} · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`}
+        />
+        {monthlyExpense.length === 0 ? (
+          <Empty message="No bills fall in the selected filters." />
+        ) : (
+          <div className="h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyExpense} margin={{ top: 28, right: 12, left: 8, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis
+                  tick={{ fontSize: 12 }}
+                  domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.18)]}
                 />
-                <div
-                  className="h-full bg-[#C47B2B]"
-                  style={{ width: `${Math.max(vacantShare * 100, vacant > 0 ? 2 : 0)}%` }}
-                  title={`Vacant ${money(vacant)}`}
+                <Tooltip content={<ExpenseTooltip />} />
+                <Legend />
+                <Bar dataKey="Common" stackId="spend" fill={CHART.common}>
+                  {vacantSeriesEmpty ? (
+                    <LabelList
+                      dataKey="Total"
+                      position="top"
+                      formatter={(value) => money(Number(value))}
+                      style={{ fontSize: 11, fill: "#1C252C" }}
+                    />
+                  ) : null}
+                </Bar>
+                <Bar dataKey="Vacant" stackId="spend" fill={CHART.vacant}>
+                  {vacantSeriesEmpty ? null : (
+                    <LabelList
+                      dataKey="Total"
+                      position="top"
+                      formatter={(value) => money(Number(value))}
+                      style={{ fontSize: 11, fill: "#1C252C" }}
+                    />
+                  )}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <SectionTitle title="Commodity spend by Common / Vacant" />
+        {commodityChart.length === 0 ? (
+          <Empty message="No spend lines match the current filters." />
+        ) : (
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={commodityChart} margin={{ bottom: 28, left: 8, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                <XAxis
+                  dataKey="commodity"
+                  interval={0}
+                  angle={-28}
+                  textAnchor="end"
+                  height={64}
+                  tick={{ fontSize: 11 }}
                 />
-              </div>
-              <div className="mt-3 grid gap-2 text-sm text-[#5C5C5C] sm:grid-cols-2">
-                <p>
-                  <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#0074A4]" />
-                  Common {money(common)} ({pct(commonShare)})
-                  <span className="block text-xs">{commonBills.length} lines</span>
-                </p>
-                <p>
-                  <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#C47B2B]" />
-                  Vacant {money(vacant)} ({pct(vacantShare)})
-                  <span className="block text-xs">{vacantBills.length} lines</span>
-                </p>
-              </div>
-            </>
-          )}
-        </Card>
-        <Card className="p-4">
-          <SectionTitle title="Commodity spend by Common / Vacant" />
-          {commodityChart.length === 0 ? (
-            <Empty message="No spend lines match the current filters." />
-          ) : (
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={commodityChart} margin={{ bottom: 28, left: 8, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                  <XAxis
-                    dataKey="commodity"
-                    interval={0}
-                    angle={-28}
-                    textAnchor="end"
-                    height={64}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <YAxis tick={{ fontSize: 12 }} domain={[0, "auto"]} />
-                  <Tooltip formatter={(value) => money(Number(value))} />
-                  <Legend />
-                  <Bar dataKey="Common" fill={CHART.common} />
-                  <Bar dataKey="Vacant" fill={CHART.vacant} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-          {excludedDepositLines > 0 ? (
-            <p className="mt-2 text-xs text-[#5C5C5C]">
-              Deposit and credit lines are excluded from this spend chart so the axis stays at or
-              above $0.
-            </p>
-          ) : null}
-        </Card>
-      </div>
+                <YAxis tick={{ fontSize: 12 }} domain={[0, "auto"]} />
+                <Tooltip formatter={(value) => money(Number(value))} />
+                <Legend />
+                <Bar dataKey="Common" fill={CHART.common} />
+                <Bar dataKey="Vacant" fill={CHART.vacant} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </Card>
 
       <Card className="p-4">
         <SectionTitle
@@ -400,6 +417,28 @@ export default function OverviewView({
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+function ExpenseTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: { Common?: number; Vacant?: number; Total?: number } }>;
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+  return (
+    <div className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm shadow-sm">
+      <p className="font-semibold text-[#1C252C]">Month {label}</p>
+      <p className="text-[#0074A4]">Common {money(row.Common)}</p>
+      <p className="text-[#C47B2B]">Vacant {money(row.Vacant)}</p>
+      <p className="font-medium text-[#1C252C]">Total {money(row.Total)}</p>
     </div>
   );
 }

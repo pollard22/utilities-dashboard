@@ -13,8 +13,6 @@ import { getBasePath, withBasePath } from "@/lib/base-path";
 import {
   DATE_BASIS_LABEL,
   defaultFilters,
-  momChange,
-  monthSpend,
   paidDateBounds,
   type GlobalFilters,
 } from "@/lib/filters";
@@ -23,19 +21,22 @@ import type { DashboardPayload } from "@/lib/types";
 
 const TABS = [
   { id: "overview", label: "Overview & Comparisons", hash: "overview" },
-  { id: "vacant-bills", label: "Vacant Bills", hash: "vacant-bills" },
+  { id: "vacant", label: "Vacant", hash: "vacant" },
   { id: "common-bills", label: "Common Bills", hash: "common-bills" },
   { id: "submetered", label: "Submetered Recovery", hash: "submetered" },
-  { id: "recon", label: "AppFolio GL Reconciliation", hash: "recon" },
-  { id: "vacant", label: "Vacant Unit Burn", hash: "vacant" },
+  { id: "recon", label: "Accounting", hash: "accounting" },
   { id: "alerts", label: "Alerts & Exceptions", hash: "alerts" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
 const HASH_ALIASES: Record<string, TabId> = {
-  bills: "vacant-bills",
-  "utility-bills": "vacant-bills",
+  bills: "vacant",
+  "utility-bills": "vacant",
+  "vacant-bills": "vacant",
+  "vacant-unit-burn": "vacant",
+  recon: "recon",
+  accounting: "recon",
 };
 
 const ENDPOINTS = [
@@ -73,13 +74,17 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     [data.bills],
   );
 
-  const decemberPaidSpend = useMemo(() => monthSpend(data.bills, "2026-12"), [data.bills]);
-  const novemberPaidSpend = useMemo(() => monthSpend(data.bills, "2026-11"), [data.bills]);
-  const mom = momChange(decemberPaidSpend, novemberPaidSpend);
+  const mom = k.mom_comparison;
+  const currentSpend = mom?.dec_mtd_spend ?? 0;
   const momLabel =
-    mom === null
-      ? "November comparison unavailable"
-      : `${mom >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom))} vs Nov`;
+    mom == null
+      ? "Same-window November comparison unavailable"
+      : `${mom.mom_delta_pct >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom.mom_delta_pct))} vs Nov 1–18`;
+  const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
+  const accountingTotal = accounting?.total_accounting_alerts ?? 0;
+  const accountingSummary = accounting
+    ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched · ${accounting.duplicate_charges.count} duplicate · ${accounting.late_fee_flags.count} late fees`
+    : "Accounting alerts unavailable";
 
   const topAlertProperties = useMemo(() => {
     const counts = new Map<string, number>();
@@ -126,29 +131,28 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] text-[#1C252C]">
-      <header className="bg-[#0074A4] text-white">
+      <header className="border-b border-[#D8E8F0] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center">
-          <img
-            src={withBasePath("/assets/pollard-logo-horizontal-white.png")}
-            alt="Pollard Properties"
-            width={520}
-            height={204}
-            className="h-14 w-auto max-w-[16.5rem] object-contain sm:h-16"
-          />
+          <div className="inline-flex rounded-2xl border border-[#D8E8F0] bg-white p-2 shadow-sm">
+            <img
+              src={withBasePath("/assets/pollard-logo.jpg")}
+              alt="Pollard Properties"
+              width={476}
+              height={433}
+              className="h-20 w-auto object-contain sm:h-24"
+            />
+          </div>
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-[#E4F0F4]">
-              {meta.portfolio}
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold text-[#1C252C] sm:text-3xl">
               Utility Intelligence
             </h1>
-            <p className="mt-2 max-w-3xl text-sm text-[#E4F0F4]">
+            <p className="mt-2 max-w-3xl text-sm text-[#5C5C5C]">
               Data freshness: {freshnessLabel(meta.generated_at, meta.timezone)} · {DATE_BASIS_LABEL}{" "}
               {bounds.start && bounds.end ? formatCompactDateRange(bounds.start, bounds.end) : ""} ·
               Vacancy brief {meta.date_ranges.appfolio_vacancy}
             </p>
             <a
-              className="mt-2 inline-block text-sm font-medium text-white underline"
+              className="mt-2 inline-block text-sm font-medium text-[#0074A4] underline"
               href={meta.google_sheet_url}
               target="_blank"
               rel="noreferrer"
@@ -207,10 +211,18 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <KpiCard
               label="Current Utility Spend"
-              value={money(decemberPaidSpend)}
+              value={money(currentSpend)}
               comparison={momLabel}
-              note={`${DATE_BASIS_LABEL} Dec 2026 · Zego paid`}
-              detail={`Compared with November consolidation / paid-date spend ${money(novemberPaidSpend)}.`}
+              note={
+                mom
+                  ? `${DATE_BASIS_LABEL} Dec 1–18 · same dates as Nov 1–18`
+                  : `${DATE_BASIS_LABEL} Dec 2026 · Zego paid`
+              }
+              detail={
+                mom
+                  ? `Dec 1–18 ${money(mom.dec_mtd_spend)} vs Nov 1–18 ${money(mom.nov_same_spend)}.`
+                  : undefined
+              }
               onClick={() => selectTab("overview")}
             />
             <KpiCard
@@ -221,15 +233,15 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
               onClick={() => selectTab("submetered")}
             />
             <KpiCard
-              label="AppFolio Unmatched"
-              value={`${derived.arcadia_bills_missing_from_appfolio_count} bills`}
-              comparison={money(derived.arcadia_bills_missing_from_appfolio_amount)}
-              detail="Arcadia bills not in AppFolio"
+              label="Accounting Alerts"
+              value={String(accountingTotal)}
+              comparison={accountingSummary}
+              detail="Unmatched Arcadia bills, duplicate charges, and late-fee flags"
               tone="amber"
               onClick={() => selectTab("recon")}
             />
             <KpiCard
-              label="Vacant Unit Burn"
+              label="Vacant"
               value={String(derived.currently_vacant_with_burn)}
               comparison={`of ${k.vacant_units_currently_vacant} currently vacant units`}
               onClick={() => selectTab("vacant")}
@@ -244,9 +256,6 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
         ) : null}
 
         {tab === "overview" ? <OverviewView payload={payload} filters={filters} /> : null}
-        {tab === "vacant-bills" ? (
-          <BillsView payload={payload} category="VACANT" filters={filters} />
-        ) : null}
         {tab === "common-bills" ? (
           <BillsView payload={payload} category="COMMON" filters={filters} />
         ) : null}

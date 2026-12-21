@@ -29,6 +29,10 @@ export interface Metadata {
   sources: string[];
   gltrn_file_audit: GltrnFileAudit[];
   backfill_generated_at?: string;
+  batch_update_uti8?: {
+    applied_at: string;
+    changes: string[];
+  };
 }
 
 export interface Kpis {
@@ -73,6 +77,48 @@ export interface Kpis {
   history_vacant_share_pct?: number;
   history_bill_date_start?: string;
   history_bill_date_end?: string;
+  vacant_units_unrented?: number;
+  vacant_units_rented?: number;
+  vacant_without_bills?: number;
+  vacant_with_bills?: number;
+  mom_comparison?: MomComparison;
+  vacant_turn_metrics?: VacantTurnMetrics;
+}
+
+export interface MomComparison {
+  basis: string;
+  dec_mtd_start: string;
+  dec_mtd_end: string;
+  dec_mtd_spend: number;
+  dec_mtd_lines: number;
+  dec_mtd_bills: number;
+  nov_same_start: string;
+  nov_same_end: string;
+  nov_same_spend: number;
+  nov_same_lines: number;
+  nov_same_bills: number;
+  mom_delta_dollars: number;
+  mom_delta_pct: number;
+  note?: string;
+}
+
+export interface VacantTurn {
+  property: string;
+  unit: string;
+  turn_start: string;
+  turn_end: string;
+  bills: number;
+  amount: number;
+}
+
+export interface VacantTurnMetrics {
+  turn_count: number;
+  distinct_units: number;
+  total_vacant_spend: number;
+  avg_cost_per_unit_per_turn: number;
+  vacant_bill_count: number;
+  method: string;
+  turns?: VacantTurn[];
 }
 
 export interface Bill {
@@ -140,6 +186,27 @@ export interface BmmSummary {
   latest_gallons_total: number;
   flagged_meters_count: number;
   dec_meter_health_adjustments_count: number;
+  total_city_master_cost?: number;
+  total_conservice_billed?: number;
+  total_uncollected?: number;
+  units_total?: number;
+  total_uncollected_per_unit?: number;
+  avg_monthly_uncollected_per_unit?: number;
+  overall_recovery_pct?: number;
+  months_count?: number;
+  months_range?: string;
+  arcadia_city_months?: string[];
+  drive_tracker_months?: string[];
+  total_city_master_gallons?: number;
+  total_conservice_gallons_billed?: number;
+  basis?: string;
+  twelve_month_city_master_cost?: number;
+  twelve_month_uncollected?: number;
+  twelve_month_recovery_pct_vs_city?: number;
+  latest_city_master_cost?: number;
+  latest_conservice_billed?: number;
+  latest_uncollected?: number;
+  latest_uncollected_per_unit?: number;
 }
 
 export interface BmmMonthly {
@@ -167,6 +234,37 @@ export interface BmmMonthly {
   units_occupied: number | null;
   units_total: number | null;
   source: string;
+  drive_tracker_master_cost?: number | null;
+  conservice_gallons_total?: number | null;
+  city_master_cost?: number | null;
+  city_master_gallons?: number | null;
+  city_bill_count?: number | null;
+  city_account_count?: number | null;
+  city_accounts?: string[];
+  city_service_period?: string | null;
+  city_late_fees_included?: number | null;
+  coverage_note?: string | null;
+  uncollected_amount?: number | null;
+  uncollected_per_unit?: number | null;
+  uncollected_per_occupied_unit?: number | null;
+  recovery_pct?: number | null;
+}
+
+export interface CityBillMappingMonth {
+  city_master_cost: number;
+  city_late_fees: number;
+  city_master_gallons: number;
+  city_bill_count: number;
+  city_account_count: number;
+  city_accounts: string[];
+  city_service_period: string;
+  city_bill_date_range: string;
+}
+
+export interface CityBillMapping {
+  rule: string;
+  gallons_units: string;
+  months: Record<string, CityBillMappingMonth>;
 }
 
 export interface FlaggedMeter {
@@ -193,6 +291,7 @@ export interface SubmeteredBmm {
   monthly: BmmMonthly[];
   flagged_meters: FlaggedMeter[];
   dec_meter_health_adjustments: MeterHealthAdjustment[];
+  city_bill_mapping?: CityBillMapping;
 }
 
 export interface ReconSummary {
@@ -245,40 +344,61 @@ export interface GltrnUnmatched {
 export interface DuplicateChargePosting {
   consolidation_date: string;
   consolidation_id: string;
-  consolidation_invoice: string;
+  consolidation_invoice?: string;
   account_number: string;
-  source_file: string;
+  source_file?: string;
   amount: number;
 }
 
 export interface DuplicateCharge {
-  title: string;
+  title?: string;
   bill_id: string;
   amount: number;
   property: string;
   unit: string;
-  site_name: string;
-  site_address: string;
-  city: string;
-  state: string;
-  property_code: string;
+  site_name?: string;
+  site_address?: string;
+  city?: string;
+  state?: string;
+  property_code?: string;
   vendor: string;
   commodity: string;
-  commodity_amount: number;
-  tax_amount: number;
-  late_charge_amount: number;
+  commodity_amount?: number;
+  tax_amount?: number;
+  late_charge_amount?: number;
   service_start: string;
   service_end: string;
-  bill_date: string;
-  due_date: string;
+  bill_date?: string;
+  due_date?: string;
   meter_number: string;
-  invoice_detail_occurrences: number;
-  invoice_detail_amount: number;
-  gltrn_december_spend: number;
+  invoice_detail_occurrences?: number;
+  invoice_detail_amount?: number;
+  gltrn_december_spend?: number;
   overstatement: number;
-  adjusted_december_spend: number;
-  postings: DuplicateChargePosting[];
-  impact: string;
+  adjusted_december_spend?: number;
+  postings?: DuplicateChargePosting[];
+  impact?: string;
+  components?: Record<string, number>;
+  occurrences?: DuplicateChargePosting[];
+  dec_gltrn_window_total?: number;
+  dec_gltrn_window_adjusted?: number;
+  dec_gltrn_window_total_after_exclusions?: number;
+  dec_gltrn_window_adjusted_after_exclusions?: number;
+  status?: string;
+  lines_in_dataset?: number;
+}
+
+export interface AccountingAlertBucket {
+  count: number;
+  total_amount: number;
+  window?: string;
+}
+
+export interface AccountingAlertsSummary {
+  unmatched_arcadia_bills_not_in_appfolio: AccountingAlertBucket;
+  duplicate_charges: AccountingAlertBucket;
+  late_fee_flags: AccountingAlertBucket;
+  total_accounting_alerts: number;
 }
 
 export interface AppfolioReconciliation {
@@ -286,6 +406,7 @@ export interface AppfolioReconciliation {
   duplicate_charges?: DuplicateCharge[];
   entries: GlEntry[];
   gltrn_unmatched_dec_1_17: GltrnUnmatched[];
+  accounting_alerts_summary?: AccountingAlertsSummary;
 }
 
 export interface HistoricalBackfill {
@@ -304,7 +425,7 @@ export interface VacantUnit {
   bed_bath: string;
   sqft: number;
   unit_status: string;
-  rent_ready: string;
+  rent_ready?: string;
   days_vacant: number;
   last_move_out: string;
   next_move_in: string;
@@ -328,6 +449,47 @@ export interface Alert {
   source: string;
 }
 
+export interface LeaseOverlapItem {
+  property: string;
+  unit: string;
+  tenant: string;
+  lease_status?: string;
+  lease_from: string;
+  lease_to: string;
+  move_in: string;
+  move_out: string;
+  bill_id: string;
+  vendor: string;
+  commodity: string;
+  account_number: string;
+  service_start: string;
+  service_end: string;
+  bill_days: number;
+  bill_amount: number;
+  overlap_start: string;
+  overlap_end: string;
+  overlap_days: number;
+  overlap_pct: number;
+  estimated_overlap_amount: number;
+  consolidation_date: string;
+}
+
+export interface LeaseOverlapSummary {
+  total_overlap_lines: number;
+  distinct_bills: number;
+  distinct_units: number;
+  total_overlap_days: number;
+  total_bill_amount: number;
+  total_estimated_overlap_amount: number;
+  rent_roll_as_of: string;
+  method: string;
+}
+
+export interface LeaseOverlaps {
+  summary: LeaseOverlapSummary;
+  items: LeaseOverlapItem[];
+}
+
 export interface UtilitiesData {
   metadata: Metadata;
   kpis: Kpis;
@@ -338,6 +500,7 @@ export interface UtilitiesData {
   vacant_units: VacantUnit[];
   alerts: Alert[];
   historical_backfill?: HistoricalBackfill;
+  lease_overlaps?: LeaseOverlaps;
 }
 
 export interface PropertyRollup {

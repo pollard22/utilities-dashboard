@@ -109,6 +109,23 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- Vacancy brief units: ${k.vacant_units_total}; currently vacant: ${k.vacant_units_currently_vacant}; currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
   lines.push(`- Vacant units without bills: ${derived.currently_vacant_without_bills} of ${derived.currently_vacant_units} currently vacant units`);
   lines.push(`- Open Utility Alerts: ${k.open_alerts_total} (${k.open_alerts_high} high, ${k.open_alerts_medium} medium)`);
+  if (k.mom_comparison) {
+    const mom = k.mom_comparison;
+    lines.push(
+      `- Current Utility Spend same-window comparison: Dec 1–18 ${money(mom.dec_mtd_spend)} vs Nov 1–18 ${money(mom.nov_same_spend)} (${pct(mom.mom_delta_pct)} vs Nov 1–18)`,
+    );
+  }
+  const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
+  if (accounting) {
+    lines.push(
+      `- Accounting Alerts: ${accounting.total_accounting_alerts} (${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched Arcadia bills ${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}, ${accounting.duplicate_charges.count} duplicate charge ${money(accounting.duplicate_charges.total_amount)}, ${accounting.late_fee_flags.count} late-fee flags ${money(accounting.late_fee_flags.total_amount)})`,
+    );
+  }
+  if (k.vacant_turn_metrics) {
+    lines.push(
+      `- Average utility cost per vacant unit per turn: ${money(k.vacant_turn_metrics.avg_cost_per_unit_per_turn)} across ${k.vacant_turn_metrics.turn_count} turns totaling ${money(k.vacant_turn_metrics.total_vacant_spend)}`,
+    );
+  }
   lines.push("");
   lines.push("## Common vs Vacant");
   lines.push("");
@@ -191,22 +208,28 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- 12-month Conservice recovery: ${pct(bmm.twelve_month_conservice_recovery_pct)}`);
   lines.push(`- Latest gallons billed / total: ${bmm.latest_gallons_billed} / ${bmm.latest_gallons_total}`);
   lines.push(`- Latest units billed / occupied / total: ${bmm.latest_units_billed} / ${bmm.latest_units_occupied} / ${bmm.latest_units_total}`);
+  if (bmm.total_city_master_cost != null) {
+    lines.push(`- City master cost (City of Moscow Mills water/sewer): ${money(bmm.total_city_master_cost)}`);
+    lines.push(`- Conservice billed vs city master: ${money(bmm.total_conservice_billed ?? bmm.twelve_month_conservice_billed)}`);
+    lines.push(
+      `- Total uncollected: ${money(bmm.total_uncollected)} (${money(bmm.total_uncollected_per_unit)} / unit across ${bmm.units_total ?? bmm.latest_units_total} units; ${money(bmm.avg_monthly_uncollected_per_unit)} / unit / mo average)`,
+    );
+  }
   lines.push(`- December meter-health adjustments: ${adjustments.length} real rows (export-footer rows with empty read_date are excluded)`);
   lines.push("");
   lines.push(
     mdTable(
-      ["Month", "Post", "Gross", "Conservice billed", "Collected", "Monthly rec", "Conservice rec", "Rolling 3m Conservice", "Gallons billed", "Gallons total", "Units billed", "Source"],
+      ["Month", "Post", "City master cost", "Conservice billed", "Uncollected", "Uncollected / unit", "City master gallons", "Conservice billed gallons", "Recovery vs city", "Units billed", "Source"],
       data.submetered_bmm.monthly.map((row) => [
         row.month,
         row.post_month,
-        money(row.total_gross_master_cost),
+        money(row.city_master_cost ?? row.total_gross_master_cost),
         money(row.conservice_billed),
-        money(row.resident_collected_or_ede),
-        pct(row.monthly_recovery_pct),
-        pct(row.conservice_recovery_pct),
-        pct(row.rolling_3m_conservice_rec_pct),
+        money(row.uncollected_amount),
+        money(row.uncollected_per_unit),
+        cell(row.city_master_gallons ?? row.gallons_total),
         cell(row.gallons_billed),
-        cell(row.gallons_total),
+        pct(row.recovery_pct ?? row.conservice_recovery_pct),
         cell(row.units_billed),
         cell(row.source),
       ]),
@@ -245,7 +268,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
     ),
   );
   lines.push("");
-  lines.push("## AppFolio cash GL reconciliation");
+  lines.push("## Accounting");
   lines.push("");
   lines.push(`- GL date range: ${recon.gl_date_range}`);
   lines.push(`- GL accounts included: ${recon.gl_accounts_included.join(", ")}`);
@@ -264,21 +287,31 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
       lines.push(`- **${charge.title}**`);
       lines.push(`  - Bill ID: ${charge.bill_id}`);
       lines.push(
-        `  - Property / Unit: ${charge.site_name} (${charge.site_address}, ${charge.city}, ${charge.state}; property code ${charge.property_code})`,
+        `  - Property / Unit: ${charge.site_name ?? charge.property} (${charge.unit})`,
       );
       lines.push(
-        `  - Vendor & Commodity: ${charge.vendor} — ${charge.commodity} (${money(charge.commodity_amount)}) + Tax (${money(charge.tax_amount)}) + Late Charge (${money(charge.late_charge_amount)}) = ${money(charge.amount)}`,
+        `  - Vendor & Commodity: ${charge.vendor} — ${charge.commodity} = ${money(charge.amount)}`,
       );
       lines.push(
-        `  - Service period ${charge.service_start} to ${charge.service_end}; bill date ${charge.bill_date}; due ${charge.due_date}; meter ${charge.meter_number}`,
+        `  - Service period ${charge.service_start} to ${charge.service_end}; meter ${charge.meter_number}`,
       );
       lines.push("  - Duplicate postings:");
-      for (const posting of charge.postings) {
+      for (const posting of charge.occurrences ?? charge.postings ?? []) {
         lines.push(
-          `    - ${posting.consolidation_date} — Consolidation ${posting.consolidation_id} (Invoice ${posting.consolidation_invoice}), Account ${posting.account_number} (${posting.source_file}) — ${money(posting.amount)}`,
+          `    - ${posting.consolidation_date} — Consolidation ${posting.consolidation_id}, Account ${posting.account_number} — ${money(posting.amount)}`,
         );
       }
-      lines.push(`  - Impact: ${charge.impact}`);
+      const decemberTotal =
+        charge.dec_gltrn_window_total_after_exclusions ??
+        charge.gltrn_december_spend ??
+        charge.dec_gltrn_window_total;
+      const decemberAdjusted =
+        charge.dec_gltrn_window_adjusted_after_exclusions ??
+        charge.adjusted_december_spend ??
+        charge.dec_gltrn_window_adjusted;
+      lines.push(
+        `  - Impact: December GLTRN ${money(decemberTotal)} adjusted to ${money(decemberAdjusted)} after removing the ${money(charge.overstatement)} duplicate.`,
+      );
     }
   }
   lines.push("");
@@ -316,10 +349,15 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
     ),
   );
   lines.push("");
-  lines.push("## Vacant unit burn");
+  lines.push("## Vacant");
   lines.push("");
-  lines.push(`- Vacancy brief units: ${data.vacant_units.length}`);
-  lines.push(`- Currently vacant: ${data.vacant_units.filter((u) => isCurrentlyVacant(u.unit_status)).length}`);
+  lines.push(`- Currently vacant units: ${data.vacant_units.filter((u) => isCurrentlyVacant(u.unit_status)).length}`);
+  if (data.lease_overlaps) {
+    const overlap = data.lease_overlaps.summary;
+    lines.push(
+      `- Lease-overlap utility charges: ${overlap.distinct_bills} bills / ${overlap.distinct_units} units, ${overlap.total_overlap_days} overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap of ${money(overlap.total_bill_amount)} bill amount. Rent Roll as of ${overlap.rent_roll_as_of}.`,
+    );
+  }
   lines.push(`- Currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
   lines.push(`- Units with GLTRN vacant bills: ${derived.vacant_units_with_gltrn_bills} totaling ${money(derived.vacant_gltrn_spend_on_brief)}`);
   lines.push(`- Vacant units without bills: ${derived.currently_vacant_without_bills} of ${derived.currently_vacant_units} currently vacant units`);
