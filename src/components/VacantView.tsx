@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import BillsView from "@/components/BillsView";
 import {
   Badge,
+  BillImageLink,
   Card,
   Empty,
   Field,
@@ -19,6 +20,7 @@ import {
   type GlobalFilters,
 } from "@/lib/filters";
 import {
+  billImageHref,
   dash,
   formatCompactDateRange,
   formatLongDateRange,
@@ -61,7 +63,8 @@ type OverlapSortKey =
   | "estimated_overlap_amount"
   | "bill_amount"
   | "vendor"
-  | "account_number";
+  | "account_number"
+  | "bill_id";
 
 const UNIT_NUMERIC = new Set<VacantSortKey>([
   "days_vacant",
@@ -369,6 +372,7 @@ export default function VacantView({
                       ["bill_amount", "Bill Total ($)"],
                       ["vendor", "Vendor / Commodity"],
                       ["account_number", "Account #"],
+                      ["bill_id", "Bill"],
                     ] as Array<[OverlapSortKey, string]>
                   ).map(([key, label]) => (
                     <SortHeader
@@ -383,22 +387,54 @@ export default function VacantView({
                 </tr>
               </thead>
               <tbody>
-                {sortedOverlaps.map((row, index) => (
-                  <tr key={`${row.bill_id}-${row.account_number}-${row.service_start}-${index}`}>
-                    <td>{row.property}</td>
-                    <td>{row.unit}</td>
-                    <td>{row.tenant}</td>
-                    <td className="wrap">{leaseDates(row)}</td>
-                    <td>{formatLongDateRange(row.service_start, row.service_end)}</td>
-                    <td>{row.overlap_days}</td>
-                    <td>{money(row.estimated_overlap_amount)}</td>
-                    <td>{money(row.bill_amount)}</td>
-                    <td className="wrap">
-                      {row.vendor} · {row.commodity}
-                    </td>
-                    <td className="mono">{row.account_number}</td>
-                  </tr>
-                ))}
+                {sortedOverlaps.map((row, index) => {
+                  const billHref = billImageHref(row.bill_image_url);
+                  return (
+                    <tr
+                      key={`${row.bill_id}-${row.account_number}-${row.service_start}-${index}`}
+                      className={billHref ? "bill-row" : undefined}
+                      onClick={
+                        billHref
+                          ? () => window.open(billHref, "_blank", "noopener,noreferrer")
+                          : undefined
+                      }
+                      onKeyDown={
+                        billHref
+                          ? (event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                window.open(billHref, "_blank", "noopener,noreferrer");
+                              }
+                            }
+                          : undefined
+                      }
+                      tabIndex={billHref ? 0 : undefined}
+                    >
+                      <td>{row.property}</td>
+                      <td>{row.unit}</td>
+                      <td>{row.tenant}</td>
+                      <td className="wrap">{leaseDates(row)}</td>
+                      <td>{formatLongDateRange(row.service_start, row.service_end)}</td>
+                      <td>{row.overlap_days}</td>
+                      <td>{money(row.estimated_overlap_amount)}</td>
+                      <td>{money(row.bill_amount)}</td>
+                      <td className="wrap">
+                        {row.vendor} · {row.commodity}
+                      </td>
+                      <td className="mono">{row.account_number}</td>
+                      <td>
+                        {billHref ? (
+                          <BillImageLink url={row.bill_image_url} stopRowClick>
+                            View Bill ↗
+                          </BillImageLink>
+                        ) : (
+                          "—"
+                        )}
+                        <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.bill_id}</div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

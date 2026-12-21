@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { billImageHref } from "@/lib/format";
 import type { AlertSeverity, CommonVacant, SortDir } from "@/lib/types";
 
 export function Card({
@@ -124,6 +125,32 @@ export function SortHeader({
       {label}
       {active ? (dir === "asc" ? " ↑" : " ↓") : ""}
     </th>
+  );
+}
+
+export function BillImageLink({
+  url,
+  children,
+  className = "",
+  stopRowClick = false,
+}: {
+  url: string | null | undefined;
+  children: ReactNode;
+  className?: string;
+  stopRowClick?: boolean;
+}) {
+  const href = billImageHref(url);
+  if (!href) return <>{children}</>;
+  return (
+    <a
+      className={`bill-link ${className}`.trim()}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={stopRowClick ? (event: MouseEvent<HTMLAnchorElement>) => event.stopPropagation() : undefined}
+    >
+      {children}
+    </a>
   );
 }
 

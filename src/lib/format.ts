@@ -30,6 +30,15 @@ export function dash(value: unknown): string {
   return String(value);
 }
 
+export function billImageHref(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith("https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?")) {
+    return null;
+  }
+  return trimmed;
+}
+
 export function freshnessLabel(iso: string, timeZone = "America/Chicago"): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;

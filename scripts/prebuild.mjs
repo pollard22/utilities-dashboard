@@ -53,6 +53,7 @@ const BILL_CSV_HEADERS = [
   "cost_per_day",
   "cost_per_unit",
   "source_file",
+  "bill_image_url",
 ];
 
 const SUBMETERED_CSV_HEADERS = [
@@ -636,6 +637,7 @@ function buildLlmsTxt(data) {
   lines.push("- Keep utility account numbers, meter numbers, and transponder IDs visible.");
   lines.push("- Current Utility Spend is the December GLTRN window. All-time history KPIs cover the Invoice Detail backfill plus December GLTRN bills.");
   lines.push("- Dashboard date filters use consolidation / paid date, labeled as Consolidation / paid date.");
+  lines.push("- Arcadia bill lines and lease-overlap items include bill_image_url, a direct BillImage.aspx link when Arcadia provides a scanned bill. The value Not Available means no image link was published.");
   lines.push("");
   return `${lines.join("\n")}\n`;
 }

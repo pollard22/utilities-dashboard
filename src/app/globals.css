@@ -82,6 +82,21 @@ table.data tbody tr:hover {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+a.bill-link {
+  color: #0074a4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.bill-link:hover {
+  color: #005a7e;
+  text-decoration: underline;
+}
+
+table.data tbody tr.bill-row {
+  cursor: pointer;
+}
+
 table.data.heatmap td {
   text-align: right;
 }
