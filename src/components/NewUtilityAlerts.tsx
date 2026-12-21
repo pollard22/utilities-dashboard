@@ -224,13 +224,11 @@ function AlertGroupCard({
 
 function AlertSummary({ item }: { item: KeyedAlert }) {
   const context = alertContext(item.alert);
-  const date = formatAlertDate(item.alert);
   return (
     <>
       <p className="mt-1 text-sm text-[#5C5C5C]">
         {item.alert.property}
         {context ? ` · ${context}` : ""}
-        {date ? ` · ${date}` : ""}
       </p>
       <p className="mt-1 text-sm leading-5 text-[#5C5C5C]">{item.alert.detail}</p>
     </>

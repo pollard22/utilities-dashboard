@@ -388,7 +388,6 @@ function AlertRow({
         <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>
         <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
         <p className="mt-2 text-xs text-[#5C5C5C]">
-          {date ? `${date} · ` : ""}
           Metric: {item.alert.metric} · Source: {item.alert.source}
           {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
         </p>
