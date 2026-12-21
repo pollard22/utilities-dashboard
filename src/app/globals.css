@@ -105,3 +105,35 @@ table.data.heatmap td:first-child,
 table.data.heatmap th:first-child {
   text-align: left;
 }
+
+.overlap-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms ease;
+}
+
+.overlap-expand.open {
+  grid-template-rows: 1fr;
+}
+
+.overlap-expand > div {
+  overflow: hidden;
+}
+
+.overlap-tenant-card {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.overlap-tenant-card[data-open="true"] {
+  border-color: #0074a4;
+  box-shadow: 0 0 0 1px #0074a4;
+}
+
+.overlap-bill-card {
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--bg);
+  padding: 0.85rem 1rem;
+}
