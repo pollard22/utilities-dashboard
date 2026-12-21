@@ -14,10 +14,9 @@ import {
 } from "recharts";
 import { Card, SectionTitle } from "@/components/ui";
 import { withBasePath } from "@/lib/base-path";
-import { dollarTick, money, niceDollarTicks, num, pct } from "@/lib/format";
+import { dash, dollarTick, money, niceDollarTicks, num, pct } from "@/lib/format";
 import { unifiedBmmRecovery } from "@/lib/recovery";
 import type { DashboardPayload } from "@/lib/types";
-import { dash } from "@/lib/format";
 
 export default function SubmeteredView({
   payload,
@@ -72,16 +71,8 @@ export default function SubmeteredView({
           Full-Period ({recovery?.period_label ?? "Jan–Dec 2026"}):{" "}
           <span className="font-semibold">{pct(recovery?.full_period_recovery_pct)}</span>
         </p>
-        <p className="mt-1 text-sm text-[#5C5C5C]">
-          {money(conserviceBilled)} ÷ {money(cityMaster)} · uncollected {money(uncollected)} ·{" "}
-          {money(uncollectedPerUnit)}/unit · {money(uncollectedPerUnitMonth)}/unit/mo across{" "}
-          {recovery?.months_count ?? 12} months / {unitsTotal} units
-        </p>
         <p className="mt-2 text-xs text-[#5C5C5C]">
-          {recovery?.definition ??
-            "Conservice resident billed ÷ City of Moscow Mills actual master bills"}
-          . This tab is Boulders at Moscow Mills for Jan–Dec 2026 and does not use the global
-          filters.
+          Boulders at Moscow Mills water and sewer · Jan–Dec 2026
         </p>
       </Card>
 
@@ -295,38 +286,6 @@ export default function SubmeteredView({
         </div>
       </Card>
 
-      <Card className="p-4">
-        <SectionTitle
-          title="December meter-health adjustments"
-          subtitle={`${bmm.dec_meter_health_adjustments.length} real adjustments`}
-        />
-        <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Unit</th>
-                <th>Read date</th>
-                <th>Charge code</th>
-                <th className="wrap">Notes</th>
-                <th>Prior consumption</th>
-                <th>Post consumption</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bmm.dec_meter_health_adjustments.map((row, index) => (
-                <tr key={`${row.unit}-${row.charge_code}-${index}`}>
-                  <td>{row.unit}</td>
-                  <td>{row.read_date}</td>
-                  <td>{row.charge_code}</td>
-                  <td className="wrap">{row.notes || "—"}</td>
-                  <td>{dash(row.prior_consumption)}</td>
-                  <td>{dash(row.post_consumption)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
     </div>
   );
 }

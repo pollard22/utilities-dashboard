@@ -14,7 +14,7 @@ import {
 } from "@/components/ui";
 import { inInclusiveDateRange } from "@/lib/format";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
-import { dash, formatLongDateRange, money } from "@/lib/format";
+import { dash, formatLongDateRange, money, parseRangeLabel } from "@/lib/format";
 import type {
   DashboardPayload,
   DuplicateCharge,
@@ -55,6 +55,37 @@ type ReconSortKey =
 
 const NUMERIC_KEYS = new Set<ReconSortKey>(["net_amount"]);
 
+function isPreGltrnWindow(entry: GlEntry, windowStart: string): boolean {
+  const status = entry.match_status.toLowerCase();
+  if (status.includes("pre-gltrn") || status.includes("pre-window") || status.startsWith("pre-")) {
+    return true;
+  }
+  return Boolean(windowStart && entry.date && entry.date < windowStart);
+}
+
+function glSpendFromEntries(entries: GlEntry[]): Array<{
+  gl_code: string;
+  gl_account: string;
+  count: number;
+  net_amount: number;
+}> {
+  const map = new Map<string, { gl_code: string; gl_account: string; count: number; net_amount: number }>();
+  for (const entry of entries) {
+    const current = map.get(entry.gl_code) ?? {
+      gl_code: entry.gl_code,
+      gl_account: entry.gl_account,
+      count: 0,
+      net_amount: 0,
+    };
+    current.count += 1;
+    current.net_amount += entry.net_amount;
+    map.set(entry.gl_code, current);
+  }
+  return [...map.values()]
+    .map((row) => ({ ...row, net_amount: Number(row.net_amount.toFixed(2)) }))
+    .sort((a, b) => a.gl_code.localeCompare(b.gl_code));
+}
+
 export default function ReconciliationView({
   payload,
   filters,
@@ -78,20 +109,38 @@ export default function ReconciliationView({
   const [vendorSortDir, setVendorSortDir] = useState<SortDir>("desc");
   const paymentLag = payload.data.payment_lag;
   const netted = payload.data.netted_reversals ?? [];
+  const gltrnWindowStart =
+    parseRangeLabel(payload.data.metadata.date_ranges.arcadia_gltrn_consolidations)?.start ?? "";
+  const windowEntries = useMemo(
+    () => recon.entries.filter((entry) => !isPreGltrnWindow(entry, gltrnWindowStart)),
+    [recon.entries, gltrnWindowStart],
+  );
+  const windowSpendByAccount = useMemo(() => glSpendFromEntries(windowEntries), [windowEntries]);
+  const windowNetSpend = windowEntries.reduce((sum, entry) => sum + entry.net_amount, 0);
+  const windowMatched = windowEntries.filter((entry) => entry.match_status === "Matched").length;
+  const windowUnmatched = windowEntries.filter((entry) =>
+    entry.match_status.toLowerCase().includes("unmatched"),
+  ).length;
+  const windowDuplicates = windowEntries.filter((entry) =>
+    entry.match_status.toLowerCase().includes("duplicate"),
+  ).length;
+  const windowDates = windowEntries.map((entry) => entry.date).filter(Boolean).sort();
+  const windowDateRange =
+    windowDates.length > 0 ? `${windowDates[0]} to ${windowDates[windowDates.length - 1]}` : summary.gl_date_range;
   const sortedVendors = useMemo(() => {
     const rows = paymentLag?.by_vendor ?? [];
     return [...rows].sort((a, b) => compareValues(a[vendorSortKey], b[vendorSortKey], vendorSortDir));
   }, [paymentLag, vendorSortKey, vendorSortDir]);
 
   const statuses = useMemo(
-    () => [...new Set(recon.entries.map((entry) => entry.match_status))].sort(),
-    [recon.entries],
+    () => [...new Set(windowEntries.map((entry) => entry.match_status))].sort(),
+    [windowEntries],
   );
   const accounts = summary.gl_accounts_included;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return recon.entries.filter((entry) => {
+    return windowEntries.filter((entry) => {
       if (status !== "All" && entry.match_status !== status) return false;
       if (gl !== "All" && entry.gl_code !== gl) return false;
       if (!propertyMatchesFilter(entry.property, filters.property)) return false;
@@ -110,7 +159,7 @@ export default function ReconciliationView({
         .toLowerCase()
         .includes(q);
     });
-  }, [recon.entries, search, status, gl, filters.property, filters.startDate, filters.endDate]);
+  }, [windowEntries, search, status, gl, filters.property, filters.startDate, filters.endDate]);
 
   const sorted = useMemo(
     () => [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir)),
@@ -262,22 +311,21 @@ export default function ReconciliationView({
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Cash GL net spend</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(summary.total_gl_net_spend)}</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(windowNetSpend)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {summary.total_gl_entries} entries · {summary.gl_date_range}
+            {windowEntries.length} entries in the GLTRN window · {windowDateRange}
           </p>
         </Card>
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Matched to Arcadia bills</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{summary.matched_count}</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{windowMatched}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">Exact amount plus account, property, or vendor</p>
         </Card>
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">AppFolio entries still unmatched</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{summary.unmatched_dec_1_17_count}</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{windowUnmatched}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            December cash GL rows with no Arcadia match · {summary.pre_gltrn_window_nov_count} November
-            rows predate Arcadia · {summary.duplicate_in_gl_count} duplicates
+            Cash GL rows in the GLTRN window with no Arcadia match · {windowDuplicates} duplicates
           </p>
         </Card>
         <Card className="p-4">
@@ -316,7 +364,7 @@ export default function ReconciliationView({
               </tr>
             </thead>
             <tbody>
-              {payload.derived.gl_spend_by_account.map((row) => (
+              {windowSpendByAccount.map((row) => (
                 <tr key={row.gl_code}>
                   <td className="mono">{row.gl_code}</td>
                   <td>{row.gl_account}</td>

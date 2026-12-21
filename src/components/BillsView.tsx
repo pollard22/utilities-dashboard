@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   Badge,
   BillImageLink,
@@ -65,6 +65,93 @@ const NUMERIC_KEYS = new Set<BillSortKey>([
   "late_fee",
 ]);
 
+type AccountSortKey =
+  | "account_number"
+  | "property"
+  | "vendor"
+  | "bill_count"
+  | "total_spend"
+  | "monthly_average"
+  | "latest_bill_date";
+
+const ACCOUNT_NUMERIC = new Set<AccountSortKey>(["bill_count", "total_spend", "monthly_average"]);
+
+interface CommonAccountGroup {
+  account_number: string;
+  property: string;
+  vendor: string;
+  commodity: string;
+  bill_count: number;
+  line_count: number;
+  total_spend: number;
+  monthly_average: number;
+  latest_bill_date: string;
+  latest_bill: Bill;
+  bills: Bill[];
+}
+
+function uniqueJoin(values: string[]): string {
+  return [...new Set(values.filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+  ).join(" · ");
+}
+
+function billSortDate(bill: Bill): string {
+  return bill.bill_date || bill.consolidation_date || "";
+}
+
+function groupCommonAccounts(bills: Bill[]): CommonAccountGroup[] {
+  const map = new Map<string, Bill[]>();
+  for (const bill of bills) {
+    const key = bill.account_number || "—";
+    const list = map.get(key) ?? [];
+    list.push(bill);
+    map.set(key, list);
+  }
+  return [...map.entries()]
+    .map(([account, rows]) => {
+      const sortedRows = [...rows].sort((a, b) => billSortDate(b).localeCompare(billSortDate(a)));
+      const months = new Set(rows.map((bill) => billPaidDate(bill).slice(0, 7)).filter(Boolean));
+      const total = rows.reduce((sum, bill) => sum + bill.amount, 0);
+      const monthCount = Math.max(months.size, 1);
+      return {
+        account_number: account,
+        property: uniqueJoin(rows.map((bill) => bill.property)),
+        vendor: uniqueJoin(rows.map((bill) => bill.vendor)),
+        commodity: uniqueJoin(rows.map((bill) => bill.commodity)),
+        bill_count: new Set(rows.map((bill) => bill.bill_id)).size,
+        line_count: rows.length,
+        total_spend: Number(total.toFixed(2)),
+        monthly_average: Number((total / monthCount).toFixed(2)),
+        latest_bill_date: billSortDate(sortedRows[0]),
+        latest_bill: sortedRows[0],
+        bills: sortedRows,
+      };
+    })
+    .sort((a, b) =>
+      a.account_number.localeCompare(b.account_number, undefined, { numeric: true, sensitivity: "base" }),
+    );
+}
+
+function coveredMonthLabel(bills: Bill[]): { count: number; label: string } {
+  const months = [...new Set(bills.map((bill) => billPaidDate(bill).slice(0, 7)).filter(Boolean))].sort();
+  if (months.length === 0) return { count: 0, label: "No covered months" };
+  const range = months.length === 1 ? months[0] : `${months[0]} – ${months[months.length - 1]}`;
+  return {
+    count: months.length,
+    label: `${months.length} month${months.length === 1 ? "" : "s"} · ${range}`,
+  };
+}
+
+function scopedUnitCount(
+  comparison: DashboardPayload["data"]["property_comparison"],
+  property: string,
+): number {
+  const rows = comparison ?? [];
+  const scoped = property === "All" ? rows : rows.filter((row) => row.property === property);
+  return scoped.reduce((sum, row) => sum + (row.total_units || 0), 0);
+}
+
 export default function BillsView({
   payload,
   category,
@@ -86,6 +173,9 @@ export default function BillsView({
   const [oddOnly, setOddOnly] = useState(false);
   const [sortKey, setSortKey] = useState<BillSortKey>("amount");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [accountSortKey, setAccountSortKey] = useState<AccountSortKey>("account_number");
+  const [accountSortDir, setAccountSortDir] = useState<SortDir>("asc");
+  const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({});
 
   const vendors = useMemo(() => [...new Set(bills.map((b) => b.vendor))].sort(), [bills]);
   const categoryBounds = useMemo(
@@ -146,6 +236,18 @@ export default function BillsView({
   }, [filtered, sortKey, sortDir]);
 
   const total = filtered.reduce((sum, bill) => sum + bill.amount, 0);
+  const groupedAccounts = useMemo(() => groupCommonAccounts(filtered), [filtered]);
+  const sortedAccounts = useMemo(() => {
+    return [...groupedAccounts].sort((a, b) =>
+      compareValues(a[accountSortKey], b[accountSortKey], accountSortDir),
+    );
+  }, [groupedAccounts, accountSortKey, accountSortDir]);
+  const coveredMonths = useMemo(() => coveredMonthLabel(bills), [bills]);
+  const unitCount = scopedUnitCount(payload.data.property_comparison, filters.property);
+  const spendPerMonth = coveredMonths.count ? categorySpend / coveredMonths.count : 0;
+  const spendPerUnit = unitCount ? categorySpend / unitCount : null;
+  const spendPerUnitMonth =
+    unitCount && coveredMonths.count ? categorySpend / unitCount / coveredMonths.count : null;
 
   function toggleSort(key: BillSortKey) {
     if (sortKey === key) {
@@ -156,9 +258,18 @@ export default function BillsView({
     setSortDir(NUMERIC_KEYS.has(key) ? "desc" : "asc");
   }
 
+  function toggleAccountSort(key: AccountSortKey) {
+    if (accountSortKey === key) {
+      setAccountSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setAccountSortKey(key);
+    setAccountSortDir(ACCOUNT_NUMERIC.has(key) ? "desc" : "asc");
+  }
+
   return (
     <div className="space-y-4">
-      {netted.length > 0 ? (
+      {category !== "COMMON" && netted.length > 0 ? (
         <Card className="border-[#0F766E] bg-[#F3FBFA] p-4">
           <p className="text-sm font-semibold text-[#0F766E]">Netted / Cleared Reversals ($0.00 net)</p>
           <div className="mt-2 space-y-1 text-sm text-[#5C5C5C]">
@@ -197,33 +308,56 @@ export default function BillsView({
       ) : null}
 
       {showKpis ? (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-sm text-[#5C5C5C]">{title} count</p>
-            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
-              {billsAndLines(categoryBillCount, bills.length)}
-            </p>
-            <p className="mt-2 text-xs text-[#5C5C5C]">Unique bills and bill lines in the active filters</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-sm text-[#5C5C5C]">{title} spend</p>
-            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
-            <p className="mt-2 text-xs text-[#5C5C5C]">
-              {category === "VACANT" ? "Vacant-unit utility bills" : "Common-area utility bills"}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-sm text-[#5C5C5C]">{DATE_BASIS_LABEL}</p>
-            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
-              {categoryBounds
-                ? formatLongDateRange(categoryBounds.start, categoryBounds.end)
-                : "—"}
-            </p>
-            <p className="mt-2 text-xs text-[#5C5C5C]">
-              Paid-date range for the active global filters
-            </p>
-          </Card>
-        </div>
+        category === "COMMON" ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">Common Account Spend / Month</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(spendPerMonth)}</p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">{coveredMonths.label}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">{title} spend</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">Common-area utility bills</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">Common Account Spend / Unit</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+                {spendPerUnitMonth == null ? "—" : `${money(spendPerUnitMonth)}/unit/mo`}
+              </p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">
+                {spendPerUnit == null ? "—" : `${money(spendPerUnit)}/unit`} · {unitCount} units
+                {filters.property === "All" ? " across the portfolio" : ` · ${filters.property}`}
+              </p>
+            </Card>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">{title} count</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+                {billsAndLines(categoryBillCount, bills.length)}
+              </p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">Unique bills and bill lines in the active filters</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">{title} spend</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">Vacant-unit utility bills</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-[#5C5C5C]">{DATE_BASIS_LABEL}</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+                {categoryBounds
+                  ? formatLongDateRange(categoryBounds.start, categoryBounds.end)
+                  : "—"}
+              </p>
+              <p className="mt-2 text-xs text-[#5C5C5C]">
+                Paid-date range for the active global filters
+              </p>
+            </Card>
+          </div>
+        )
       ) : null}
 
       <Card className="p-4">
@@ -251,7 +385,9 @@ export default function BillsView({
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-sm text-[#5C5C5C]">
-            Showing {billsAndLines(new Set(filtered.map((bill) => bill.bill_id)).size, filtered.length)} totaling {money(total)}
+            {category === "COMMON"
+              ? `Showing ${sortedAccounts.length} common accounts · ${billsAndLines(new Set(filtered.map((bill) => bill.bill_id)).size, filtered.length)} totaling ${money(total)}`
+              : `Showing ${billsAndLines(new Set(filtered.map((bill) => bill.bill_id)).size, filtered.length)} totaling ${money(total)}`}
           </p>
           <button
             type="button"
@@ -269,6 +405,100 @@ export default function BillsView({
       <Card className="p-4">
         {sorted.length === 0 ? (
           <Empty message="No bill lines match the current filters." />
+        ) : category === "COMMON" ? (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  {(
+                    [
+                      ["account_number", "Account #"],
+                      ["property", "Property"],
+                      ["vendor", "Vendor / Commodity"],
+                      ["bill_count", "Bills"],
+                      ["total_spend", "Total Spend"],
+                      ["monthly_average", "Monthly Average"],
+                      ["latest_bill_date", "Latest Bill"],
+                    ] as Array<[AccountSortKey, string]>
+                  ).map(([key, label]) => (
+                    <SortHeader
+                      key={key}
+                      label={label}
+                      active={accountSortKey === key}
+                      dir={accountSortDir}
+                      wrap={key === "property" || key === "vendor"}
+                      onClick={() => toggleAccountSort(key)}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sortedAccounts.map((group) => {
+                  const open = Boolean(expandedAccounts[group.account_number]);
+                  return (
+                    <Fragment key={group.account_number}>
+                      <tr>
+                        <td className="mono">
+                          <button
+                            type="button"
+                            className="font-medium text-[#0074A4]"
+                            onClick={() =>
+                              setExpandedAccounts((current) => ({
+                                ...current,
+                                [group.account_number]: !open,
+                              }))
+                            }
+                          >
+                            {open ? "▾" : "▸"} {group.account_number}
+                          </button>
+                        </td>
+                        <td className="wrap">{group.property}</td>
+                        <td className="wrap">
+                          {group.vendor}
+                          <div className="mt-1 text-xs text-[#5C5C5C]">{group.commodity}</div>
+                        </td>
+                        <td>{billsAndLines(group.bill_count, group.line_count)}</td>
+                        <td>{money(group.total_spend)}</td>
+                        <td>{money(group.monthly_average)}</td>
+                        <td>
+                          <BillImageLink url={group.latest_bill.bill_image_url}>
+                            {group.latest_bill_date || group.latest_bill.bill_id}
+                          </BillImageLink>
+                          <div className="mono mt-1 text-xs text-[#5C5C5C]">{group.latest_bill.bill_id}</div>
+                        </td>
+                      </tr>
+                      {open
+                        ? group.bills.map((bill, index) => (
+                            <tr key={`${group.account_number}-${bill.bill_id}-${bill.commodity}-${bill.service_start}-${index}`}>
+                              <td className="pl-8 text-[#5C5C5C]">
+                                <div className="mono">{bill.account_number}</div>
+                                <div className="mt-1 text-xs">Unit {bill.unit}</div>
+                                {bill.meter_number ? (
+                                  <div className="mono mt-1 text-xs">Meter {bill.meter_number}</div>
+                                ) : null}
+                              </td>
+                              <td className="wrap">{bill.property}</td>
+                              <td className="wrap">
+                                {bill.vendor} · {bill.commodity}
+                              </td>
+                              <td>
+                                {bill.service_start} – {bill.service_end}
+                              </td>
+                              <td>{money(bill.amount)}</td>
+                              <td>{money(bill.cost_per_day)}/day</td>
+                              <td>
+                                <BillImageLink url={bill.bill_image_url}>{bill.bill_id}</BillImageLink>
+                                <div className="mt-1 text-xs text-[#5C5C5C]">{bill.bill_date}</div>
+                              </td>
+                            </tr>
+                          ))
+                        : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="data">

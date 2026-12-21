@@ -9,7 +9,14 @@ import {
 } from "./format";
 import type { Alert, Bill } from "./types";
 
-export const SEVERITY_ORDER: Record<string, number> = { High: 0, Medium: 1, Info: 2 };
+export const SEVERITY_ORDER: Record<string, number> = {
+  Critical: 0,
+  High: 0,
+  Warning: 1,
+  Medium: 1,
+  Low: 2,
+  Info: 2,
+};
 
 const MONEY_CATEGORIES = new Set([
   "Vacant Utility Spike",
@@ -104,6 +111,16 @@ export function groupDateLabel(group: AlertGroup): string {
 
 function compareAlertDatesDesc(a: Alert, b: Alert): number {
   return alertDate(b).localeCompare(alertDate(a));
+}
+
+export function compareAlertsByUrgencyThenDate(a: Alert, b: Alert): number {
+  const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
+  if (sev !== 0) return sev;
+  const dateCmp = compareAlertDatesDesc(a, b);
+  if (dateCmp !== 0) return dateCmp;
+  const cat = a.category.localeCompare(b.category);
+  if (cat !== 0) return cat;
+  return a.property.localeCompare(b.property);
 }
 
 export function compareAlertsByRank(a: Alert, b: Alert): number {
@@ -250,4 +267,36 @@ export function groupTitle(group: AlertGroup): string {
 
 export function sortKeyedAlerts(items: KeyedAlert[]): KeyedAlert[] {
   return [...items].sort((a, b) => compareAlertsByRank(a.alert, b.alert));
+}
+
+export function groupAlertsByUrgencyThenDate(items: KeyedAlert[]): AlertGroup[] {
+  const map = new Map<string, AlertGroup>();
+  for (const item of items) {
+    const issue = alertGroupIssue(item.alert);
+    const key = `${item.alert.property}|${item.alert.category}|${issue}|${item.alert.severity}`;
+    const current = map.get(key) ?? {
+      key,
+      property: item.alert.property,
+      category: item.alert.category,
+      severity: item.alert.severity,
+      issue,
+      alerts: [],
+    };
+    current.alerts.push(item);
+    map.set(key, current);
+  }
+  return [...map.values()]
+    .map((group) => ({
+      ...group,
+      alerts: [...group.alerts].sort((a, b) => compareAlertsByUrgencyThenDate(a.alert, b.alert)),
+    }))
+    .sort((a, b) => {
+      const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
+      if (sev !== 0) return sev;
+      const newestA = a.alerts[0] ? alertDate(a.alerts[0].alert) : "";
+      const newestB = b.alerts[0] ? alertDate(b.alerts[0].alert) : "";
+      const dateCmp = newestB.localeCompare(newestA);
+      if (dateCmp !== 0) return dateCmp;
+      return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
+    });
 }

@@ -13,7 +13,7 @@ import {
   alertContext,
   alertMatchesFilters,
   formatAlertDate,
-  groupAlerts,
+  groupAlertsByUrgencyThenDate,
   groupDateLabel,
   groupTitle,
   isOpenAlert,
@@ -70,7 +70,7 @@ export default function NewUtilityAlerts({
     [keyed, cleared],
   );
 
-  const groups = useMemo(() => groupAlerts(active), [active]);
+  const groups = useMemo(() => groupAlertsByUrgencyThenDate(active), [active]);
   const filtersActive = filters.property !== "All" || filters.commodity !== "All";
 
   return (
