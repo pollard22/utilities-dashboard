@@ -70,5 +70,5 @@ After this branch is merged to `main`:
 - Current Utility Spend uses the same-window comparison in `kpis.mom_comparison` (Dec 1–18 vs Nov 1–18). Date filters and spend splits use the consolidation / paid-date basis.
 - The global filter bar defaults to All Time so the Invoice Detail backfill is visible on first load.
 - The Accounting tab flags duplicate Arcadia charges in `appfolio_reconciliation.duplicate_charges` and rolls unmatched bills, duplicates, and late-fee flags into Accounting Alerts.
-- The Vacant tab lists currently vacant units only, plus lease-overlap charges from `lease_overlaps`.
+- The Vacant tab lists currently vacant units only, plus lease-overlap charges from `lease_overlaps`. Lease-Overlap Utility Charges stay within the last 90 days (`lookback_start` through `rent_roll_as_of`), including when the global date filter is All Time.
 - Submetered Recovery compares City of Moscow Mills master water/sewer bills with Conservice resident charges.
