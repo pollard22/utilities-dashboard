@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -8,6 +8,8 @@ import {
   Cell,
   LabelList,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -45,6 +47,13 @@ import type {
   PropertyComparisonRow,
   SortDir,
 } from "@/lib/types";
+import {
+  buildUtilityTrend,
+  formatUtilityTrendMonth,
+  UTILITY_TREND_MONTHS,
+  visibleUtilitySeries,
+  type UtilityTrendPoint,
+} from "@/lib/utility-trend";
 
 type SpendBasis = "service" | "paid";
 
@@ -118,6 +127,18 @@ function monthlyFromBills(
     }));
 }
 
+function useNarrowChart(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const onChange = () => setNarrow(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+  return narrow;
+}
+
 function decorateMonthly(rows: MonthlySpendRow[]) {
   return rows.map((row) => ({
     ...row,
@@ -163,6 +184,7 @@ export default function OverviewView({
   const unscoped = filtersAreUnscoped(filters, payload.data.bills.length, filtered.length);
 
   const [spendBasis, setSpendBasis] = useState<SpendBasis>("service");
+  const narrowChart = useNarrowChart();
 
   const monthlyExpense = useMemo(() => {
     if (unscoped) {
@@ -236,17 +258,30 @@ export default function OverviewView({
   const maxTotal = Math.max(0, ...comparisonRows.map((row) => row.total_spend));
   const maxPerUnit = Math.max(0, ...comparisonRows.map((row) => row.spend_per_unit_per_month ?? 0));
   const lastSixMonths = useMemo(() => lastNMonths(monthlyExpense, 6), [monthlyExpense]);
-  const lastTwelveMonths = useMemo(() => lastNMonths(monthlyExpense, 12), [monthlyExpense]);
   const sixMonthVacantEmpty = lastSixMonths.every((row) => row.Vacant === 0);
-  const twelveMonthVacantEmpty = lastTwelveMonths.every((row) => row.Vacant === 0);
   const sixMonthTicks = niceDollarTicks(Math.max(0, ...lastSixMonths.map((row) => row.Total)));
-  const twelveMonthTicks = niceDollarTicks(Math.max(0, ...lastTwelveMonths.map((row) => row.Total)));
   const sixMonthPartials = lastSixMonths.filter((row) => row.is_partial);
-  const twelveMonthPartials = lastTwelveMonths.filter((row) => row.is_partial);
   const sixMonthRange = monthSpanLabel(lastSixMonths);
-  const twelveMonthRange = monthSpanLabel(lastTwelveMonths);
   const spendBasisLabel =
     spendBasis === "service" ? "Service period (when used)" : `${DATE_BASIS_LABEL} ${timeframeLabel}`;
+
+  const utilityTrend = useMemo(
+    () => buildUtilityTrend(filtered, spendBasis),
+    [filtered, spendBasis],
+  );
+  const utilitySeries = useMemo(
+    () => visibleUtilitySeries(filters.commodity),
+    [filters.commodity],
+  );
+  const trendMax = Math.max(
+    0,
+    ...utilityTrend.flatMap((row) => utilitySeries.map((series) => row[series.key])),
+  );
+  const trendTicks = niceDollarTicks(trendMax);
+  const trendBasisLabel =
+    spendBasis === "service"
+      ? "Service period (when used), with each bill split across its service days"
+      : "Paid date (Zego paid)";
 
   function toggleSort(key: PropertySortKey) {
     if (sortKey === key) {
@@ -327,19 +362,67 @@ export default function OverviewView({
       <Card className="p-4">
         <SectionTitle
           title="12-Month Utility Expense Trend"
-          subtitle={`Last ${lastTwelveMonths.length || 12} month${lastTwelveMonths.length === 1 ? "" : "s"} of available history (${twelveMonthRange}) · ${spendBasisLabel} · total utility expense`}
+          subtitle={
+            utilityTrend.length === 0 || utilitySeries.length === 0
+              ? "Electric, Water & Sewer, and Gas. Water and Sewer are combined. Gas is Natural Gas."
+              : `${utilityTrend.length} of the latest ${UTILITY_TREND_MONTHS} months · ${trendBasisLabel}. Water and Sewer are combined. Gas is Natural Gas. Uses the timing toggle above.`
+          }
         />
-        {lastTwelveMonths.length === 0 ? (
-          <Empty message="No spend lines match the current filters." />
+        {utilityTrend.length === 0 || utilitySeries.length === 0 ? (
+          <Empty message="No Electric, Water & Sewer, or Gas spend matches the current filters." />
         ) : (
-          <MonthlySpendChart
-            data={lastTwelveMonths}
-            ticks={twelveMonthTicks}
-            vacantSeriesEmpty={twelveMonthVacantEmpty}
-            partialMonths={twelveMonthPartials}
-            patternPrefix="twelveMonth"
-            showValueLabels={false}
-          />
+          <>
+            <div className="h-80 sm:h-96">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={utilityTrend} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: narrowChart ? 10 : 12, fill: "#1C252C" }}
+                    interval={0}
+                    minTickGap={0}
+                    angle={narrowChart ? -40 : 0}
+                    textAnchor={narrowChart ? "end" : "middle"}
+                    height={narrowChart ? 56 : 32}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: "#1C252C" }}
+                    ticks={trendTicks}
+                    domain={[0, trendTicks[trendTicks.length - 1] ?? "auto"]}
+                    tickFormatter={dollarTick}
+                    width={56}
+                  />
+                  <Tooltip content={<UtilityTrendTooltip />} />
+                  <Legend
+                    itemSorter={(item) => {
+                      const order = ["Electric", "Water & Sewer", "Gas"];
+                      const index = order.indexOf(String(item.value ?? ""));
+                      return index === -1 ? order.length : index;
+                    }}
+                  />
+                  {utilitySeries.map((series) => (
+                    <Line
+                      key={series.key}
+                      type="linear"
+                      dataKey={series.key}
+                      name={series.label}
+                      stroke={series.color}
+                      strokeWidth={2.5}
+                      dot={{ r: 4, stroke: series.color, strokeWidth: 2, fill: "#FFFFFF" }}
+                      activeDot={{ r: 6, stroke: series.color, fill: series.color }}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            {utilityTrend.length < UTILITY_TREND_MONTHS ? (
+              <p className="mt-2 text-xs text-[#5C5C5C]">
+                Showing {utilityTrend.length} month{utilityTrend.length === 1 ? "" : "s"} of
+                history. This chart expands to {UTILITY_TREND_MONTHS} months as more monthly data
+                arrives.
+              </p>
+            ) : null}
+          </>
         )}
       </Card>
 
@@ -595,6 +678,34 @@ function InCellBar({ value, max, label }: { value: number; max: number; label: s
         style={{ width: `${max ? (value / max) * 100 : 0}%` }}
       />
       <span className="relative">{label}</span>
+    </div>
+  );
+}
+
+function UtilityTrendTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    name?: string;
+    value?: number | string;
+    color?: string;
+    payload?: UtilityTrendPoint;
+  }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const month = payload[0]?.payload?.month;
+  return (
+    <div className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm shadow-sm">
+      <p className="font-semibold text-[#1C252C]">
+        {month ? formatUtilityTrendMonth(month) : "Month"}
+      </p>
+      {payload.map((item) => (
+        <p key={String(item.name)} style={{ color: item.color || "#1C252C" }}>
+          {item.name} {money(Number(item.value))}
+        </p>
+      ))}
     </div>
   );
 }
