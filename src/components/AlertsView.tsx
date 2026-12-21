@@ -14,6 +14,7 @@ import {
   alertMatchesFilters,
   groupAlerts,
   groupTitle,
+  isOpenAlert,
   keyAlerts,
   sortKeyedAlerts,
   type AlertGroup,
@@ -75,8 +76,21 @@ export default function AlertsView({
     () => scoped.filter((item) => Boolean(cleared[item.key])),
     [scoped, cleared],
   );
+  const openUtilityItems = useMemo(
+    () => openItems.filter((item) => isOpenAlert(item.alert)),
+    [openItems],
+  );
+  const openInfoItems = useMemo(
+    () => openItems.filter((item) => !isOpenAlert(item.alert)),
+    [openItems],
+  );
+  const clearedUtilityCount = useMemo(
+    () => clearedItems.filter((item) => isOpenAlert(item.alert)).length,
+    [clearedItems],
+  );
 
-  const openGroups = useMemo(() => groupAlerts(openItems), [openItems]);
+  const openGroups = useMemo(() => groupAlerts(openUtilityItems), [openUtilityItems]);
+  const infoGroups = useMemo(() => groupAlerts(openInfoItems), [openInfoItems]);
   const clearedGroups = useMemo(() => groupAlerts(clearedItems), [clearedItems]);
 
   const showOpen = status === "All" || status === "Open";
@@ -87,12 +101,22 @@ export default function AlertsView({
       <Card className="p-4">
         <SectionTitle
           title="Alerts and exceptions"
-          subtitle="Open alerts stay actionable. Cleared alerts keep a timestamp so you can reopen them later."
+          subtitle="Open counts High and Medium alerts, matching the Overview KPI. Info notes stay listed separately. Cleared alerts keep a timestamp so you can reopen them later."
         />
         <div className="mb-4 flex flex-wrap gap-2">
           {STATUS_PILLS.map((item) => {
             const count =
-              item === "Open" ? openItems.length : item === "Cleared" ? clearedItems.length : scoped.length;
+              item === "Open"
+                ? severity === "Info"
+                  ? openInfoItems.length
+                  : openUtilityItems.length
+                : item === "Cleared"
+                  ? severity === "Info"
+                    ? clearedItems.filter((entry) => !isOpenAlert(entry.alert)).length
+                    : severity === "All"
+                      ? clearedItems.length
+                      : clearedUtilityCount
+                  : scoped.length;
             return (
               <button
                 key={item}
@@ -138,18 +162,20 @@ export default function AlertsView({
       {showOpen ? (
         <section className="space-y-3">
           {status === "All" ? (
-            <h2 className="text-base font-semibold text-[#1C252C]">Open alerts ({openItems.length})</h2>
+            <h2 className="text-base font-semibold text-[#1C252C]">
+              Open alerts ({severity === "Info" ? openInfoItems.length : openUtilityItems.length})
+            </h2>
           ) : null}
-          {openGroups.length === 0 ? (
+          {(severity === "Info" ? infoGroups : openGroups).length === 0 ? (
             <Card className="p-4">
               <p className="text-sm text-[#5C5C5C]">No open alerts match the current filters.</p>
             </Card>
           ) : (
-            openGroups.map((group) => (
+            (severity === "Info" ? infoGroups : openGroups).map((group) => (
               <AlertGroupCard
                 key={`open-${group.key}`}
                 group={group}
-                expanded={Boolean(expanded[`open-${group.key}`]) || group.alerts.length === 1}
+                expanded={Boolean(expanded[`open-${group.key}`])}
                 onToggle={() =>
                   setExpanded((current) => ({
                     ...current,
@@ -162,6 +188,29 @@ export default function AlertsView({
               />
             ))
           )}
+          {severity === "All" && openInfoItems.length > 0 ? (
+            <div className="space-y-3 pt-2">
+              <h2 className="text-base font-semibold text-[#1C252C]">
+                Info ({openInfoItems.length})
+              </h2>
+              {infoGroups.map((group) => (
+                <AlertGroupCard
+                  key={`info-${group.key}`}
+                  group={group}
+                  expanded={Boolean(expanded[`info-${group.key}`])}
+                  onToggle={() =>
+                    setExpanded((current) => ({
+                      ...current,
+                      [`info-${group.key}`]: !current[`info-${group.key}`],
+                    }))
+                  }
+                  cleared={cleared}
+                  onClear={onClear}
+                  onReopen={onReopen}
+                />
+              ))}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -179,7 +228,7 @@ export default function AlertsView({
               <AlertGroupCard
                 key={`cleared-${group.key}`}
                 group={group}
-                expanded={Boolean(expanded[`cleared-${group.key}`]) || group.alerts.length === 1}
+                expanded={Boolean(expanded[`cleared-${group.key}`])}
                 onToggle={() =>
                   setExpanded((current) => ({
                     ...current,
@@ -215,6 +264,20 @@ function AlertGroupCard({
 }) {
   const grouped = group.alerts.length > 1;
   const allCleared = group.alerts.every((item) => Boolean(cleared[item.key]));
+  if (!grouped) {
+    const item = group.alerts[0];
+    return (
+      <Card className="p-4">
+        <AlertRow
+          item={item}
+          clearedAt={cleared[item.key]?.clearedAt}
+          onClear={onClear}
+          onReopen={onReopen}
+          plain
+        />
+      </Card>
+    );
+  }
   return (
     <Card className="p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -275,15 +338,21 @@ function AlertRow({
   clearedAt,
   onClear,
   onReopen,
+  plain = false,
 }: {
   item: KeyedAlert;
   clearedAt?: string;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  plain?: boolean;
 }) {
   const context = alertContext(item.alert);
   return (
-    <div className="mt-3 flex flex-col gap-3 border-t border-[#D8E8F0] pt-3 sm:flex-row sm:items-start sm:justify-between">
+    <div
+      className={`flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
+        plain ? "" : "mt-3 border-t border-[#D8E8F0] pt-3"
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           {clearedAt ? <ClearedBadge /> : <SeverityBadge value={item.alert.severity} />}

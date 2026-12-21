@@ -22,6 +22,7 @@ import {
 } from "@/lib/filters";
 import { formatCompactDateRange, freshnessLabel, money, pct } from "@/lib/format";
 import type { DashboardPayload } from "@/lib/types";
+import { currentlyVacantSummary } from "@/lib/vacancy";
 
 const TABS = [
   { id: "overview", label: "Overview & Comparisons", hash: "overview" },
@@ -65,7 +66,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const [tab, setTab] = useState<TabId>("overview");
   const [aiOpen, setAiOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const { data, derived } = payload;
+  const { data } = payload;
   const k = data.kpis;
   const meta = data.metadata;
   const defaults = useMemo(() => defaultFilters(data.bills), [data.bills]);
@@ -82,6 +83,10 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const commodities = useMemo(
     () => [...new Set(data.bills.map((bill) => bill.commodity))].sort(),
     [data.bills],
+  );
+  const vacantKpi = useMemo(
+    () => currentlyVacantSummary(data.vacant_units, filters.property),
+    [data.vacant_units, filters.property],
   );
 
   const mom = k.mom_comparison;
@@ -299,8 +304,8 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             />
             <KpiCard
               label="Vacant"
-              value={String(derived.currently_vacant_with_burn)}
-              comparison={`of ${k.vacant_units_currently_vacant} currently vacant units`}
+              value={String(vacantKpi.totalVacant)}
+              comparison={`${vacantKpi.withBills} out of ${vacantKpi.totalVacant} currently with bills`}
               onClick={() => selectTab("vacant")}
             />
             <KpiCard
@@ -361,7 +366,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
       </footer>
 
       {toast ? (
-        <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#D8E8F0] bg-white px-4 py-3 shadow-lg">
+        <div className="fixed top-24 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#D8E8F0] bg-white px-4 py-3 shadow-lg sm:top-auto sm:bottom-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium text-[#1C252C]">{toast.message}</p>
             <button
