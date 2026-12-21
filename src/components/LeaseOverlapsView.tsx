@@ -32,6 +32,7 @@ import type {
   DashboardPayload,
   LeaseOverlapItem,
   LeaseOverlapSummary,
+  LeaseOverlapTenant,
   SortDir,
 } from "@/lib/types";
 
@@ -62,7 +63,7 @@ const TENANT_NUMERIC = new Set<TenantSortKey>(["prorated", "days", "bills"]);
 
 const TENANT_SORTS: Array<[TenantSortKey, string]> = [
   ["prorated", "Prorated Overlap $"],
-  ["days", "Overlap Days"],
+  ["days", "Unique Overlap Days"],
   ["bills", "Bills"],
   ["tenant", "Tenant"],
   ["property", "Property/Unit"],
@@ -81,6 +82,8 @@ interface TenantOverlapGroup {
   commodities: string[];
   bills: number;
   overlapDays: number;
+  uniqueOverlapDays: number;
+  billLines: number;
   prorated: number;
   items: LeaseOverlapItem[];
 }
@@ -127,6 +130,21 @@ function leaseDates(row: LeaseOverlapItem): string {
   return `Move-in ${moveIn} · ${leaseFrom} – ${leaseTo} · Move-out ${moveOut}`;
 }
 
+function uniqueCalendarDays(rows: LeaseOverlapItem[]): number {
+  const days = new Set<string>();
+  for (const row of rows) {
+    const start = isoDate(row.overlap_start);
+    const end = isoDate(row.overlap_end);
+    if (!start || !end) continue;
+    let cursor = start;
+    while (cursor <= end) {
+      days.add(cursor);
+      cursor = addDaysIso(cursor, 1);
+    }
+  }
+  return days.size;
+}
+
 function overlapLookbackStart(summary: LeaseOverlapSummary | undefined): string | null {
   if (!summary) return null;
   if (summary.lookback_start) return isoDate(summary.lookback_start);
@@ -137,6 +155,7 @@ function overlapLookbackStart(summary: LeaseOverlapSummary | undefined): string 
 }
 
 function overlapLookbackLabel(summary: LeaseOverlapSummary | undefined): string {
+  if (summary?.method) return "Deduplicated lease-overlap charges";
   const days = summary?.lookback_days ?? 90;
   const minOverlapDays = summary?.min_overlap_days ?? 2;
   const overlapNote = minOverlapDays > 1 ? ` · ${minOverlapDays}+ Day Overlaps` : "";
@@ -185,6 +204,8 @@ function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
       commodities: row.commodity ? [row.commodity] : [],
       bills: 0,
       overlapDays: row.overlap_days,
+      uniqueOverlapDays: row.tenant_unique_overlap_days ?? row.overlap_days,
+      billLines: 1,
       prorated: row.estimated_overlap_amount,
       items: [row],
     });
@@ -192,7 +213,32 @@ function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
   return [...groups.values()].map((group) => ({
     ...group,
     bills: new Set(group.items.map((item) => item.bill_id)).size,
+    billLines: group.items.length,
+    uniqueOverlapDays: uniqueCalendarDays(group.items),
     items: [...group.items].sort((a, b) =>
+      compareValues(a.estimated_overlap_amount, b.estimated_overlap_amount, "desc"),
+    ),
+  }));
+}
+
+function groupsFromTenants(tenants: LeaseOverlapTenant[]): TenantOverlapGroup[] {
+  return tenants.map((tenant) => ({
+    key: `${tenant.property}\u0000${tenant.unit}\u0000${tenant.tenant}`,
+    property: tenant.property,
+    unit: tenant.unit,
+    tenant: tenant.tenant,
+    lease_status: tenant.lease_status ?? "",
+    lease_from: tenant.lease_from,
+    lease_to: tenant.lease_to,
+    move_in: tenant.move_in,
+    move_out: tenant.move_out,
+    commodities: [...new Set(tenant.items.map((item) => item.commodity).filter(Boolean))],
+    bills: tenant.unique_bills,
+    billLines: tenant.bill_lines,
+    overlapDays: tenant.unique_overlap_days,
+    uniqueOverlapDays: tenant.unique_overlap_days,
+    prorated: tenant.estimated_overlap_amount,
+    items: [...tenant.items].sort((a, b) =>
       compareValues(a.estimated_overlap_amount, b.estimated_overlap_amount, "desc"),
     ),
   }));
@@ -200,7 +246,7 @@ function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
 
 function compareTenants(a: TenantOverlapGroup, b: TenantOverlapGroup, key: TenantSortKey, dir: SortDir): number {
   if (key === "prorated") return compareValues(a.prorated, b.prorated, dir);
-  if (key === "days") return compareValues(a.overlapDays, b.overlapDays, dir);
+  if (key === "days") return compareValues(a.uniqueOverlapDays, b.uniqueOverlapDays, dir);
   if (key === "bills") return compareValues(a.bills, b.bills, dir);
   if (key === "tenant") return compareValues(a.tenant, b.tenant, dir);
   const propertyCmp = compareValues(a.property, b.property, dir);
@@ -231,6 +277,10 @@ export default function LeaseOverlapsView({
 
   const overlapItems = useMemo(
     () => payload.data.lease_overlaps?.items ?? [],
+    [payload.data.lease_overlaps],
+  );
+  const overlapTenants = useMemo(
+    () => payload.data.lease_overlaps?.by_tenant ?? [],
     [payload.data.lease_overlaps],
   );
   const overlapSummary = payload.data.lease_overlaps?.summary;
@@ -282,16 +332,55 @@ export default function LeaseOverlapsView({
       bills: bills.size,
       units: unitKeys.size,
       tenants: tenantKeys.size,
-      days: filteredOverlaps.reduce((sum, row) => sum + row.overlap_days, 0),
+      days: tenantKeys.size
+        ? [...tenantKeys].reduce((sum, key) => {
+            const rows = filteredOverlaps.filter((row) => tenantKey(row) === key);
+            return sum + uniqueCalendarDays(rows);
+          }, 0)
+        : 0,
       prorated: filteredOverlaps.reduce((sum, row) => sum + row.estimated_overlap_amount, 0),
     };
   }, [filteredOverlaps]);
 
   const tenantGroups = useMemo(() => {
-    return groupByTenant(filteredOverlaps).sort((a, b) =>
-      compareTenants(a, b, tenantSortKey, tenantSortDir),
-    );
-  }, [filteredOverlaps, tenantSortKey, tenantSortDir]);
+    const unfiltered =
+      !overlapSearch.trim() &&
+      filters.property === "All" &&
+      filters.commodity === "All" &&
+      filters.cv !== "Common" &&
+      filters.preset === "all";
+    const groups =
+      unfiltered && overlapTenants.length > 0
+        ? groupsFromTenants(overlapTenants)
+        : groupByTenant(filteredOverlaps);
+    const visibleKeys = new Set(filteredOverlaps.map((row) => tenantKey(row)));
+    return groups
+      .filter((group) => visibleKeys.has(group.key) || filteredOverlaps.length === 0)
+      .map((group) => {
+        const items = filteredOverlaps.filter((row) => tenantKey(row) === group.key);
+        if (items.length === group.items.length) return group;
+        return {
+          ...group,
+          items,
+          bills: new Set(items.map((item) => item.bill_id)).size,
+          billLines: items.length,
+          uniqueOverlapDays: uniqueCalendarDays(items),
+          prorated: items.reduce((sum, row) => sum + row.estimated_overlap_amount, 0),
+        };
+      })
+      .filter((group) => group.items.length > 0)
+      .sort((a, b) => compareTenants(a, b, tenantSortKey, tenantSortDir));
+  }, [
+    filteredOverlaps,
+    overlapTenants,
+    overlapSearch,
+    filters.property,
+    filters.commodity,
+    filters.cv,
+    filters.preset,
+    tenantSortKey,
+    tenantSortDir,
+  ]);
 
   const sortedOverlaps = useMemo(
     () =>
@@ -348,8 +437,9 @@ export default function LeaseOverlapsView({
             <Badge tone="blue">{overlapWindowLabel}</Badge>
           </div>
           <p className="mt-1 text-sm text-[#5C5C5C]">
-            {overlapWindowLabel}. Vacant-coded bills whose service period overlaps an active AppFolio
-            lease. Rent Roll as of {overlapSummary?.rent_roll_as_of ?? "—"}.
+            Vacant-coded bills whose service period overlaps an active AppFolio lease. Unique
+            overlap days count each calendar day once per tenant.
+            {overlapSummary?.method ? ` ${overlapSummary.method}` : ""}
           </p>
         </div>
         <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -362,7 +452,19 @@ export default function LeaseOverlapsView({
             }
           />
           <KpiTile label="Bills" value={String(overlapTotals.bills)} />
-          <KpiTile label="Overlap Days" value={num(overlapTotals.days)} />
+          <KpiTile
+            label="Unique Overlap Days"
+            value={num(
+              overlapSummary?.total_unique_overlap_days &&
+                !overlapSearch.trim() &&
+                filters.property === "All" &&
+                filters.commodity === "All" &&
+                filters.cv !== "Common" &&
+                filters.preset === "all"
+                ? overlapSummary.total_unique_overlap_days
+                : overlapTotals.days,
+            )}
+          />
           <KpiTile label="Prorated Overlap" value={money(overlapTotals.prorated)} emphasize />
         </div>
         <div className="mb-4">
@@ -565,7 +667,7 @@ function TenantCard({
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
             <MetricChip label="Bills" value={String(group.bills)} />
-            <MetricChip label="Overlap Days" value={num(group.overlapDays)} />
+            <MetricChip label="Unique Overlap Days" value={num(group.uniqueOverlapDays)} />
             <MetricChip label="Prorated Overlap" value={money(group.prorated)} emphasize />
           </div>
         </div>
@@ -714,7 +816,7 @@ function AllBillsTable({
                 ["tenant", "Tenant"],
                 ["lease_from", "Lease Dates"],
                 ["service_start", "Bill Service Period"],
-                ["overlap_days", "Overlap Days"],
+                ["overlap_days", "Line Overlap Days"],
                 ["estimated_overlap_amount", "Prorated Overlap ($)"],
                 ["bill_amount", "Bill Total ($)"],
                 ["vendor", "Vendor / Commodity"],

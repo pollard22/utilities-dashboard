@@ -80,6 +80,23 @@ function compareAlertDatesDesc(a: Alert, b: Alert): number {
   return alertDate(b).localeCompare(alertDate(a));
 }
 
+export function compareAlertsByRank(a: Alert, b: Alert): number {
+  const rankA = a.rank ?? Number.POSITIVE_INFINITY;
+  const rankB = b.rank ?? Number.POSITIVE_INFINITY;
+  if (rankA !== rankB) return rankA - rankB;
+  const impactA = a.dollar_impact ?? -1;
+  const impactB = b.dollar_impact ?? -1;
+  if (impactA !== impactB) return impactB - impactA;
+  return compareAlertDatesDesc(a, b);
+}
+
+export function alertActionLabel(alert: Alert): string {
+  if (alert.pdf_label) return alert.pdf_label;
+  if (alert.action_label) return alert.action_label;
+  if (alert.tab_target === "accounting") return "View in Accounting";
+  return "";
+}
+
 export function alertKey(alert: Alert): string {
   if (alert.id) return `id:${alert.id}`;
   return [
@@ -140,7 +157,6 @@ export function alertMatchesFilters(
 
 export function alertContext(alert: Alert): string {
   const parts: string[] = [];
-  if (alert.unit) parts.push(`Unit ${alert.unit}`);
   if (alert.category === "Low Submetering Recovery") {
     parts.push(pct(alert.metric));
   } else if (MONEY_CATEGORIES.has(alert.category)) {
@@ -168,16 +184,16 @@ export function groupAlerts(items: KeyedAlert[]): AlertGroup[] {
   return [...map.values()]
     .map((group) => ({
       ...group,
-      alerts: [...group.alerts].sort((a, b) => compareAlertDatesDesc(a.alert, b.alert)),
+      alerts: [...group.alerts].sort((a, b) => compareAlertsByRank(a.alert, b.alert)),
     }))
     .sort((a, b) => {
-      const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
-      if (sev !== 0) return sev;
-      const newestA = a.alerts[0] ? alertDate(a.alerts[0].alert) : "";
-      const newestB = b.alerts[0] ? alertDate(b.alerts[0].alert) : "";
-      const dateCmp = newestB.localeCompare(newestA);
-      if (dateCmp !== 0) return dateCmp;
-      return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
+      const rankA = Math.min(...a.alerts.map((item) => item.alert.rank ?? Number.POSITIVE_INFINITY));
+      const rankB = Math.min(...b.alerts.map((item) => item.alert.rank ?? Number.POSITIVE_INFINITY));
+      if (rankA !== rankB) return rankA - rankB;
+      const impactA = Math.max(...a.alerts.map((item) => item.alert.dollar_impact ?? -1));
+      const impactB = Math.max(...b.alerts.map((item) => item.alert.dollar_impact ?? -1));
+      if (impactA !== impactB) return impactB - impactA;
+      return a.property.localeCompare(b.property);
     });
 }
 
@@ -207,14 +223,5 @@ export function groupTitle(group: AlertGroup): string {
 }
 
 export function sortKeyedAlerts(items: KeyedAlert[]): KeyedAlert[] {
-  return [...items].sort((a, b) => {
-    const sev =
-      (SEVERITY_ORDER[a.alert.severity] ?? 9) - (SEVERITY_ORDER[b.alert.severity] ?? 9);
-    if (sev !== 0) return sev;
-    const dateCmp = compareAlertDatesDesc(a.alert, b.alert);
-    if (dateCmp !== 0) return dateCmp;
-    const cat = a.alert.category.localeCompare(b.alert.category);
-    if (cat !== 0) return cat;
-    return a.alert.property.localeCompare(b.alert.property);
-  });
+  return [...items].sort((a, b) => compareAlertsByRank(a.alert, b.alert));
 }

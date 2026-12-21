@@ -37,6 +37,10 @@ export const BILL_CSV_HEADERS = [
   "cost_per_unit",
   "source_file",
   "bill_image_url",
+  "is_netted_reversal",
+  "reversal_pair_id",
+  "is_odd_short_bill",
+  "odd_short_bill_reason",
 ] as const;
 
 export const SUBMETERED_CSV_HEADERS = [

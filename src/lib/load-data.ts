@@ -25,8 +25,12 @@ export function realMeterHealthAdjustments(
 }
 
 export function latestConserviceRolling3m(data: UtilitiesData): number | null {
-  const last = data.submetered_bmm.monthly.at(-1);
-  return last?.rolling_3m_conservice_rec_pct ?? null;
+  return (
+    data.kpis.bmm_recovery?.rolling_3m_recovery_pct ??
+    data.submetered_bmm.summary.unified?.rolling_3m_recovery_pct ??
+    data.submetered_bmm.monthly.at(-1)?.rolling_3m_recovery_pct ??
+    null
+  );
 }
 
 export function glSpendByAccount(data: UtilitiesData): GlSpendByAccount[] {
@@ -101,12 +105,12 @@ function sanitizeUiData(data: UtilitiesData): UtilitiesData {
 
   const leaseOverlaps = data.lease_overlaps
     ? {
-        summary: {
-          ...data.lease_overlaps.summary,
-          method:
-            "Vacant-coded Arcadia bill lines whose service period overlaps the current AppFolio lease occupancy of a tenant at the same property and unit. Overlap days are inclusive; estimated overlap amount = line amount x overlap days / bill days.",
-        },
+        summary: { ...data.lease_overlaps.summary },
         items: data.lease_overlaps.items.map((item) => ({ ...item })),
+        by_tenant: data.lease_overlaps.by_tenant?.map((tenant) => ({
+          ...tenant,
+          items: tenant.items.map((item) => ({ ...item })),
+        })),
       }
     : undefined;
 

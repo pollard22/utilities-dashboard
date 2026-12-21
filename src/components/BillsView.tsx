@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  Badge,
   BillImageLink,
   Card,
   CvBadge,
@@ -23,6 +24,7 @@ import {
   type GlobalFilters,
 } from "@/lib/filters";
 import {
+  billsAndLines,
   dash,
   downloadCsv,
   formatLongDateRange,
@@ -81,6 +83,7 @@ export default function BillsView({
   );
   const [search, setSearch] = useState("");
   const [vendor, setVendor] = useState("All");
+  const [oddOnly, setOddOnly] = useState(false);
   const [sortKey, setSortKey] = useState<BillSortKey>("amount");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -95,10 +98,30 @@ export default function BillsView({
   const exportName =
     category === "VACANT" ? "pollard-vacant-bills.csv" : "pollard-common-bills.csv";
 
+  const oddShort = useMemo(
+    () =>
+      (payload.data.odd_short_bills ?? []).filter(
+        (row) =>
+          row.common_vacant === category &&
+          bills.some((bill) => bill.bill_id === row.bill_id),
+      ),
+    [payload.data.odd_short_bills, category, bills],
+  );
+  const netted = (payload.data.netted_reversals ?? []).filter((row) =>
+    bills.some(
+      (bill) => bill.bill_id === row.charge_bill_id || bill.bill_id === row.reversal_bill_id,
+    ),
+  );
+  const cleanAvg =
+    category === "VACANT"
+      ? payload.data.kpis.clean_vacant_avg_cost_per_day
+      : payload.data.kpis.clean_common_avg_cost_per_day;
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bills.filter((bill) => {
       if (vendor !== "All" && bill.vendor !== vendor) return false;
+      if (oddOnly && !bill.is_odd_short_bill) return false;
       if (!q) return true;
       const haystack = [
         bill.property,
@@ -116,7 +139,7 @@ export default function BillsView({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [bills, search, vendor]);
+  }, [bills, search, vendor, oddOnly]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir));
@@ -135,12 +158,52 @@ export default function BillsView({
 
   return (
     <div className="space-y-4">
+      {netted.length > 0 ? (
+        <Card className="border-[#0F766E] bg-[#F3FBFA] p-4">
+          <p className="text-sm font-semibold text-[#0F766E]">Netted / Cleared Reversals ($0.00 net)</p>
+          <div className="mt-2 space-y-1 text-sm text-[#5C5C5C]">
+            {netted.map((row) => (
+              <p key={row.pair_id}>
+                {row.property} · {row.vendor} · {money(row.amount)} / {money(-row.amount)} · bills{" "}
+                <span className="mono">{row.charge_bill_id}</span> /{" "}
+                <span className="mono">{row.reversal_bill_id}</span>
+              </p>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
+      {oddShort.length > 0 ? (
+        <Card className="border-[#C47B2B] bg-[#FBF6EE] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#9A5B12]">
+                {oddShort.length} odd short bills excluded from clean cost-per-day averages
+              </p>
+              <p className="mt-1 text-sm text-[#5C5C5C]">
+                Clean {category === "VACANT" ? "vacant" : "common"} average:{" "}
+                {cleanAvg == null ? "—" : `${money(cleanAvg)}/day`}
+              </p>
+            </div>
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              onClick={() => setOddOnly((value) => !value)}
+            >
+              {oddOnly ? "Show all bills" : "Show odd short bills"}
+            </button>
+          </div>
+        </Card>
+      ) : null}
+
       {showKpis ? (
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="p-4">
             <p className="text-sm text-[#5C5C5C]">{title} count</p>
-            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{categoryBillCount}</p>
-            <p className="mt-2 text-xs text-[#5C5C5C]">{bills.length} bill lines</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+              {billsAndLines(categoryBillCount, bills.length)}
+            </p>
+            <p className="mt-2 text-xs text-[#5C5C5C]">Unique bills and bill lines in the active filters</p>
           </Card>
           <Card className="p-4">
             <p className="text-sm text-[#5C5C5C]">{title} spend</p>
@@ -188,7 +251,7 @@ export default function BillsView({
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-sm text-[#5C5C5C]">
-            Showing {filtered.length} bill lines totaling {money(total)}
+            Showing {billsAndLines(new Set(filtered.map((bill) => bill.bill_id)).size, filtered.length)} totaling {money(total)}
           </p>
           <button
             type="button"
@@ -248,7 +311,19 @@ export default function BillsView({
                 {sorted.map((bill: Bill, index) => (
                   <tr key={`${bill.bill_id}-${bill.commodity}-${bill.service_start}-${index}`}>
                     <td>{bill.property}</td>
-                    <td>{bill.unit}</td>
+                    <td>
+                      {bill.unit}
+                      {bill.is_netted_reversal ? (
+                        <div className="mt-1">
+                          <Badge tone="teal">Netted reversal</Badge>
+                        </div>
+                      ) : null}
+                      {bill.is_odd_short_bill ? (
+                        <div className="mt-1" title={bill.odd_short_bill_reason ?? "Odd short bill"}>
+                          <Badge tone="amber">Odd short bill</Badge>
+                        </div>
+                      ) : null}
+                    </td>
                     <td className="mono">{bill.account_number}</td>
                     <td className="mono">{dash(bill.meter_number)}</td>
                     <td>{bill.vendor}</td>

@@ -22,6 +22,7 @@ import {
   type GlobalFilters,
 } from "@/lib/filters";
 import { formatCompactDateRange, freshnessLabel, money, pct } from "@/lib/format";
+import { unifiedBmmRecovery } from "@/lib/recovery";
 import type { DashboardPayload } from "@/lib/types";
 import { currentlyVacantSummary } from "@/lib/vacancy";
 
@@ -108,10 +109,11 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
       ? "Same-window November comparison unavailable"
       : `${mom.mom_delta_pct >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom.mom_delta_pct))} vs Nov 1–18`;
   const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
-  const accountingTotal = accounting?.total_accounting_alerts ?? 0;
+  const accountingTotal = accounting?.total_accounting_alerts ?? data.kpis.accounting_alerts_count ?? 0;
   const accountingSummary = accounting
-    ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched · ${accounting.duplicate_charges.count} duplicate · ${accounting.late_fee_flags.count} late fees`
+    ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched bills (${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}) + ${accounting.late_fee_flags.count} late fees + ${accounting.duplicate_charges.count} duplicate audit`
     : "Accounting alerts unavailable";
+  const recovery = unifiedBmmRecovery(data);
 
   const keyedAlerts = useMemo(() => keyAlerts(data.alerts), [data.alerts]);
   const remainingOpenAlerts = useMemo(
@@ -280,14 +282,16 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
           ))}
         </div>
 
-        <FilterBar
-          filters={filters}
-          defaults={defaults}
-          properties={properties}
-          commodities={commodities}
-          bounds={bounds}
-          onChange={setFilters}
-        />
+        {tab === "submetered" ? null : (
+          <FilterBar
+            filters={filters}
+            defaults={defaults}
+            properties={properties}
+            commodities={commodities}
+            bounds={bounds}
+            onChange={setFilters}
+          />
+        )}
 
         {tab === "overview" ? (
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -297,7 +301,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
               comparison={momLabel}
               note={
                 mom
-                  ? `${DATE_BASIS_LABEL} Dec 1–18 · same dates as Nov 1–18`
+                  ? "Zego paid · Dec 1–18 (timing-sensitive)"
                   : `${DATE_BASIS_LABEL} Dec 2026 · Zego paid`
               }
               detail={
@@ -309,9 +313,14 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             />
             <KpiCard
               label="Conservice Recovery Rate"
-              value={pct(k.bmm_ytd_jan_oct_recovery_pct)}
-              comparison={`12-month Conservice billed ${pct(k.bmm_12m_conservice_recovery_pct)}`}
-              note="Boulders at Moscow Mills water/sewer"
+              value={pct(recovery?.rolling_3m_recovery_pct)}
+              comparison={`Rolling 3-Month · ${recovery?.rolling_3m_label ?? "Oct–Dec 2026"}`}
+              note={`Full-Period (${recovery?.period_label ?? "Jan–Dec 2026"}): ${pct(recovery?.full_period_recovery_pct)}`}
+              detail={
+                recovery
+                  ? `${money(recovery.full_period_conservice_billed)} ÷ ${money(recovery.full_period_city_master_cost)} · uncollected ${money(recovery.full_period_uncollected)} · ${money(recovery.cost_per_unit)}/unit · ${money(recovery.cost_per_unit_per_month)}/unit/mo`
+                  : "Boulders at Moscow Mills water/sewer"
+              }
               onClick={() => selectTab("submetered")}
             />
             <KpiCard
@@ -323,8 +332,8 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             <KpiCard
               label="Accounting Alerts"
               value={String(accountingTotal)}
-              comparison={accountingSummary}
-              detail="Unmatched Arcadia bills, duplicate charges, and late-fee flags"
+              comparison={`${accountingTotal} consolidated alerts`}
+              detail={accountingSummary}
               tone="amber"
               onClick={() => selectTab("recon")}
             />
@@ -343,6 +352,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             onClear={handleClearAlerts}
             onOpenAlerts={openAlertsTab}
             onViewCleared={openAlertsTab}
+            onOpenAccounting={() => selectTab("recon")}
           />
         ) : null}
 
@@ -367,6 +377,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             }}
             onClear={handleClearAlerts}
             onReopen={handleReopenAlerts}
+            onOpenAccounting={() => selectTab("recon")}
           />
         ) : null}
       </main>
@@ -374,7 +385,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
       <footer className="border-t border-[#D8E8F0] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-[#5C5C5C]">
-            Pollard Properties Utility Intelligence · {DATE_BASIS_LABEL} filters apply across views
+            Pollard Properties Utility Intelligence · {DATE_BASIS_LABEL} filters apply across views except Submetered Recovery
           </p>
           <button
             type="button"

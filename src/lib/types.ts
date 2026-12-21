@@ -83,6 +83,49 @@ export interface Kpis {
   vacant_with_bills?: number;
   mom_comparison?: MomComparison;
   vacant_turn_metrics?: VacantTurnMetrics;
+  gltrn_common_bills?: number;
+  gltrn_common_lines?: number;
+  gltrn_vacant_bills?: number;
+  gltrn_vacant_lines?: number;
+  gltrn_missing_from_gl_dec1_17_amount?: number;
+  history_common_bills?: number;
+  history_common_lines?: number;
+  history_vacant_bills?: number;
+  history_vacant_lines?: number;
+  clean_vacant_avg_cost_per_day?: number;
+  clean_common_avg_cost_per_day?: number;
+  odd_short_bills_excluded_count?: number;
+  bmm_recovery?: BmmRecoveryUnified;
+  bmm_full_period_recovery_pct?: number;
+  bmm_total_city_master_cost?: number;
+  bmm_total_conservice_billed?: number;
+  bmm_total_uncollected?: number;
+  bmm_cost_per_unit?: number;
+  bmm_cost_per_unit_per_month?: number;
+  info_alerts_count?: number;
+  all_alerts_total?: number;
+  accounting_alerts_count?: number;
+  accounting_items_count?: number;
+}
+
+export interface BmmRecoveryUnified {
+  definition: string;
+  period_label: string;
+  months_range: string;
+  months_count: number;
+  units_total: number;
+  rolling_3m_label: string;
+  rolling_3m_range: string;
+  rolling_3m_city_master_cost: number;
+  rolling_3m_conservice_billed: number;
+  rolling_3m_uncollected: number;
+  rolling_3m_recovery_pct: number;
+  full_period_city_master_cost: number;
+  full_period_conservice_billed: number;
+  full_period_uncollected: number;
+  full_period_recovery_pct: number;
+  cost_per_unit: number;
+  cost_per_unit_per_month: number;
 }
 
 export interface MomComparison {
@@ -157,6 +200,10 @@ export interface Bill {
   cost_per_unit: number | null;
   source_file: string;
   bill_image_url?: string;
+  is_netted_reversal?: boolean;
+  reversal_pair_id?: string | null;
+  is_odd_short_bill?: boolean;
+  odd_short_bill_reason?: string | null;
 }
 
 export interface PropertySummaryRow {
@@ -208,6 +255,16 @@ export interface BmmSummary {
   latest_conservice_billed?: number;
   latest_uncollected?: number;
   latest_uncollected_per_unit?: number;
+  unified?: BmmRecoveryUnified;
+  period_label?: string;
+  rolling_3m_recovery_pct?: number;
+  rolling_3m_label?: string;
+  rolling_3m_city_master_cost?: number;
+  rolling_3m_conservice_billed?: number;
+  rolling_3m_uncollected?: number;
+  cost_per_unit?: number;
+  cost_per_unit_per_month?: number;
+  latest_recovery_pct?: number;
 }
 
 export interface BmmMonthly {
@@ -249,6 +306,8 @@ export interface BmmMonthly {
   uncollected_per_unit?: number | null;
   uncollected_per_occupied_unit?: number | null;
   recovery_pct?: number | null;
+  uncollected?: number | null;
+  rolling_3m_months?: string[] | null;
 }
 
 export interface CityBillMappingMonth {
@@ -393,13 +452,18 @@ export interface AccountingAlertBucket {
   count: number;
   total_amount: number;
   window?: string;
+  status?: string;
+  consolidated_in_alerts_as?: string;
 }
 
 export interface AccountingAlertsSummary {
+  label?: string;
   unmatched_arcadia_bills_not_in_appfolio: AccountingAlertBucket;
   duplicate_charges: AccountingAlertBucket;
   late_fee_flags: AccountingAlertBucket;
   total_accounting_alerts: number;
+  total_accounting_items?: number;
+  note?: string;
 }
 
 export interface AppfolioReconciliation {
@@ -428,8 +492,8 @@ export interface VacantUnit {
   unit_status: string;
   rent_ready?: string;
   days_vacant: number;
-  last_move_out: string;
-  next_move_in: string;
+  last_move_out: string | null;
+  next_move_in: string | null;
   gltrn_vacant_bills_count: number;
   gltrn_vacant_utility_cost: number;
   appfolio_gl_vacant_cost_nov_dec: number;
@@ -437,6 +501,11 @@ export interface VacantUnit {
   past_bills_paid: number;
   vendors: string;
   account_numbers: string;
+  sub_property?: string | null;
+  property_raw?: string | null;
+  available_date?: string | null;
+  is_new_lease_up?: boolean;
+  vacancy_label?: string | null;
 }
 
 export interface Alert {
@@ -450,6 +519,12 @@ export interface Alert {
   detail: string;
   metric: number;
   source: string;
+  pdf_url?: string | null;
+  pdf_label?: string | null;
+  tab_target?: string | null;
+  action_label?: string | null;
+  dollar_impact?: number | null;
+  rank?: number | null;
 }
 
 export interface LeaseOverlapItem {
@@ -476,25 +551,195 @@ export interface LeaseOverlapItem {
   estimated_overlap_amount: number;
   consolidation_date: string;
   bill_image_url?: string;
+  tenant_unique_overlap_days?: number;
 }
 
 export interface LeaseOverlapSummary {
-  total_overlap_lines: number;
-  distinct_bills: number;
-  distinct_units: number;
-  total_overlap_days: number;
-  total_bill_amount: number;
+  total_overlap_items?: number;
+  total_overlap_lines?: number;
+  unique_bills?: number;
+  unique_units?: number;
+  unique_tenants?: number;
+  distinct_bills?: number;
+  distinct_units?: number;
+  total_overlap_days?: number;
+  total_unique_overlap_days?: number;
+  total_line_overlap_days_raw?: number;
+  total_bill_amount?: number;
   total_estimated_overlap_amount: number;
-  rent_roll_as_of: string;
+  rent_roll_as_of?: string;
   lookback_days?: number;
   lookback_start?: string;
   min_overlap_days?: number;
   method?: string;
 }
 
+export interface LeaseOverlapTenant {
+  property: string;
+  unit: string;
+  tenant: string;
+  lease_status?: string;
+  lease_from: string;
+  lease_to: string;
+  move_in: string;
+  move_out: string;
+  unique_overlap_days: number;
+  unique_bills: number;
+  bill_lines: number;
+  total_bill_amount: number;
+  estimated_overlap_amount: number;
+  overlap_start: string;
+  overlap_end: string;
+  items: LeaseOverlapItem[];
+}
+
 export interface LeaseOverlaps {
   summary: LeaseOverlapSummary;
   items: LeaseOverlapItem[];
+  by_tenant?: LeaseOverlapTenant[];
+}
+
+export interface MonthlySpendRow {
+  month: string;
+  total_spend: number;
+  common_spend: number;
+  vacant_spend: number;
+  unique_bills: number;
+  bill_lines: number;
+  is_partial: boolean;
+  partial_note: string | null;
+}
+
+export interface CommodityTotal {
+  commodity: string;
+  total_spend: number;
+  common_spend: number;
+  vacant_spend: number;
+  share_pct: number;
+  unique_bills: number;
+  bill_lines: number;
+}
+
+export interface PropertyComparisonRow {
+  property: string;
+  total_units: number;
+  occupied_units: number;
+  vacant_units: number;
+  total_spend: number;
+  common_spend: number;
+  vacant_spend: number;
+  months_covered: number;
+  span_days: number;
+  spend_per_unit_per_month: number | null;
+  spend_per_unit_day: number | null;
+  common_per_occupied_unit_day: number | null;
+  vacant_per_vacant_unit_day: number | null;
+  bill_count: number;
+  line_count: number;
+}
+
+export interface PaymentLagVendor {
+  vendor: string;
+  bill_count: number;
+  avg_days: number;
+  median_days: number;
+  p90_days: number;
+  max_days: number;
+  bills_over_30_days: number;
+  late_fee_count: number;
+  late_fee_total: number;
+  sample_slowest?: unknown;
+}
+
+export interface PaymentLag {
+  basis: string;
+  bill_count: number;
+  avg_days: number;
+  median_days: number;
+  p90_days: number;
+  max_days: number;
+  bills_over_30_days: number;
+  bills_over_45_days: number;
+  by_vendor: PaymentLagVendor[];
+}
+
+export interface NettedReversal {
+  pair_id: string;
+  type: string;
+  property: string;
+  unit: string;
+  vendor: string;
+  account_number: string;
+  amount: number;
+  charge_bill_id: string;
+  charge_date: string;
+  charge_paid_date: string;
+  reversal_bill_id: string;
+  reversal_date: string;
+  reversal_paid_date: string;
+  net_amount: number;
+  status: string;
+}
+
+export interface OddShortBill {
+  bill_id: string;
+  property: string;
+  unit: string;
+  common_vacant: CommonVacant;
+  vendor: string;
+  account_number: string;
+  commodity: string;
+  service_start: string;
+  service_end: string;
+  days: number;
+  usage: number;
+  uom: string;
+  amount: number;
+  cost_per_day: number;
+  bill_date: string;
+  consolidation_date: string;
+  reason: string;
+  pdf_url?: string | null;
+}
+
+export interface TransferDue {
+  property: string;
+  sub_property?: string | null;
+  unit: string;
+  move_in_date: string;
+  days_until_move_in: number;
+  urgency: string;
+  tenant_name: string | null;
+  active_utility_accounts: string[];
+  vendors: string | string[];
+  recent_vacant_spend: number;
+  is_new_lease_up?: boolean;
+}
+
+export interface ExcessUsageAlert {
+  property: string;
+  unit: string;
+  commodity: string;
+  usage: number;
+  usage_unit: string;
+  amount: number;
+  bill_id: string;
+  bill_date: string;
+  service_start: string;
+  service_end: string;
+  days: number;
+  vendor: string;
+  account_number: string;
+  pdf_url?: string | null;
+  reason: string;
+}
+
+export interface VacantActionLists {
+  as_of_date: string;
+  transfers_due_window: string;
+  transfers_due: TransferDue[];
+  excess_usage_threshold: string;
+  excess_usage: ExcessUsageAlert[];
 }
 
 export interface UtilitiesData {
@@ -508,6 +753,14 @@ export interface UtilitiesData {
   alerts: Alert[];
   historical_backfill?: HistoricalBackfill;
   lease_overlaps?: LeaseOverlaps;
+  commodity_totals?: CommodityTotal[];
+  property_comparison?: PropertyComparisonRow[];
+  monthly_spend_by_paid_date?: MonthlySpendRow[];
+  monthly_spend_by_service_period?: MonthlySpendRow[];
+  payment_lag?: PaymentLag;
+  netted_reversals?: NettedReversal[];
+  odd_short_bills?: OddShortBill[];
+  vacant_action_lists?: VacantActionLists;
 }
 
 export interface PropertyRollup {

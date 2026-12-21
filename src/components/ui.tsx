@@ -167,6 +167,44 @@ export function SortHeader({
   );
 }
 
+export function AlertActionLink({
+  href,
+  label,
+  onTabTarget,
+}: {
+  href?: string | null;
+  label: string;
+  onTabTarget?: () => void;
+}) {
+  if (!label) return null;
+  if (onTabTarget) {
+    return (
+      <button
+        type="button"
+        className="text-sm font-semibold text-[#0074A4] underline"
+        onClick={(event) => {
+          event.stopPropagation();
+          onTabTarget();
+        }}
+      >
+        {label}
+      </button>
+    );
+  }
+  if (!href) return null;
+  return (
+    <a
+      className="bill-link text-sm"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {label} ↗
+    </a>
+  );
+}
+
 export function BillImageLink({
   url,
   children,

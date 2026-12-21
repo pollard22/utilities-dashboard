@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertActionLink,
   Card,
   ClearedBadge,
   Field,
@@ -11,6 +12,7 @@ import {
   inputClass,
 } from "@/components/ui";
 import {
+  alertActionLabel,
   alertContext,
   alertMatchesFilters,
   formatAlertDate,
@@ -23,6 +25,7 @@ import {
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
+import { money } from "@/lib/format";
 import type { ClearedAlertsMap, SyncStatus } from "@/lib/cleared-alerts";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
 import { formatClearedAt } from "@/lib/format";
@@ -41,6 +44,7 @@ export default function AlertsView({
   onRefresh,
   onClear,
   onReopen,
+  onOpenAccounting,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
@@ -49,6 +53,7 @@ export default function AlertsView({
   onRefresh: () => void;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
 }) {
   const keyed = useMemo(() => keyAlerts(payload.data.alerts), [payload.data.alerts]);
   const [search, setSearch] = useState("");
@@ -118,7 +123,7 @@ export default function AlertsView({
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <SectionTitle
             title="Alerts and exceptions"
-            subtitle="Open counts High and Medium alerts. Info notes stay listed separately. Cleared alerts keep a timestamp so you can reopen them later."
+            subtitle="Ranked by dollar impact. Open counts High and Medium alerts (28 active; 29 total including 1 Info). Cleared alerts keep a timestamp so you can reopen them later."
           />
           <SyncStatusPill status={syncStatus} onRefresh={onRefresh} />
         </div>
@@ -194,20 +199,21 @@ export default function AlertsView({
               <AlertGroupCard
                 key={`open-${group.key}`}
                 group={group}
-                expanded={Boolean(expanded[`open-${group.key}`])}
+                expanded={expanded[`open-${group.key}`] !== false}
                 onToggle={() =>
                   setExpanded((current) => ({
                     ...current,
-                    [`open-${group.key}`]: !current[`open-${group.key}`],
+                    [`open-${group.key}`]: current[`open-${group.key}`] === false,
                   }))
                 }
                 cleared={cleared}
                 onClear={onClear}
                 onReopen={onReopen}
+                onOpenAccounting={onOpenAccounting}
               />
             ))
           )}
-          {severity === "All" && openInfoItems.length > 0 ? (
+          {status === "All" && severity === "All" && openInfoItems.length > 0 ? (
             <div className="space-y-3 pt-2">
               <h2 className="text-base font-semibold text-[#1C252C]">
                 Info ({openInfoItems.length})
@@ -216,16 +222,17 @@ export default function AlertsView({
                 <AlertGroupCard
                   key={`info-${group.key}`}
                   group={group}
-                  expanded={Boolean(expanded[`info-${group.key}`])}
+                  expanded={expanded[`info-${group.key}`] !== false}
                   onToggle={() =>
                     setExpanded((current) => ({
                       ...current,
-                      [`info-${group.key}`]: !current[`info-${group.key}`],
+                      [`info-${group.key}`]: current[`info-${group.key}`] === false,
                     }))
                   }
                   cleared={cleared}
                   onClear={onClear}
                   onReopen={onReopen}
+                  onOpenAccounting={onOpenAccounting}
                 />
               ))}
             </div>
@@ -247,16 +254,17 @@ export default function AlertsView({
               <AlertGroupCard
                 key={`cleared-${group.key}`}
                 group={group}
-                expanded={Boolean(expanded[`cleared-${group.key}`])}
+                expanded={expanded[`cleared-${group.key}`] !== false}
                 onToggle={() =>
                   setExpanded((current) => ({
                     ...current,
-                    [`cleared-${group.key}`]: !current[`cleared-${group.key}`],
+                    [`cleared-${group.key}`]: current[`cleared-${group.key}`] === false,
                   }))
                 }
                 cleared={cleared}
                 onClear={onClear}
                 onReopen={onReopen}
+                onOpenAccounting={onOpenAccounting}
               />
             ))
           )}
@@ -273,6 +281,7 @@ function AlertGroupCard({
   cleared,
   onClear,
   onReopen,
+  onOpenAccounting,
 }: {
   group: AlertGroup;
   expanded: boolean;
@@ -280,6 +289,7 @@ function AlertGroupCard({
   cleared: ClearedAlertsMap;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
 }) {
   const grouped = group.alerts.length > 1;
   const allCleared = group.alerts.every((item) => Boolean(cleared[item.key]));
@@ -293,6 +303,7 @@ function AlertGroupCard({
           clearedAt={cleared[item.key]?.clearedAt}
           onClear={onClear}
           onReopen={onReopen}
+          onOpenAccounting={onOpenAccounting}
           plain
         />
       </Card>
@@ -347,6 +358,7 @@ function AlertGroupCard({
               clearedAt={cleared[item.key]?.clearedAt}
               onClear={onClear}
               onReopen={onReopen}
+              onOpenAccounting={onOpenAccounting}
             />
           ))
         : null}
@@ -359,16 +371,19 @@ function AlertRow({
   clearedAt,
   onClear,
   onReopen,
+  onOpenAccounting,
   plain = false,
 }: {
   item: KeyedAlert;
   clearedAt?: string;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
   plain?: boolean;
 }) {
   const context = alertContext(item.alert);
   const date = formatAlertDate(item.alert);
+  const actionLabel = alertActionLabel(item.alert);
   return (
     <div
       className={`flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
@@ -378,6 +393,14 @@ function AlertRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           {clearedAt ? <ClearedBadge /> : <SeverityBadge value={item.alert.severity} />}
+          {item.alert.rank != null ? (
+            <span className="text-xs font-semibold text-[#5C5C5C]">#{item.alert.rank}</span>
+          ) : null}
+          {item.alert.dollar_impact != null ? (
+            <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
+              {money(item.alert.dollar_impact)}
+            </span>
+          ) : null}
           <p className="text-sm text-[#5C5C5C]">
             {item.alert.property}
             {item.alert.unit ? ` · ${item.alert.unit}` : ""}
@@ -387,6 +410,15 @@ function AlertRow({
         </div>
         <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>
         <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
+        {actionLabel ? (
+          <div className="mt-2">
+            <AlertActionLink
+              href={item.alert.pdf_url}
+              label={actionLabel}
+              onTabTarget={item.alert.tab_target === "accounting" ? onOpenAccounting : undefined}
+            />
+          </div>
+        ) : null}
         <p className="mt-2 text-xs text-[#5C5C5C]">
           Metric: {item.alert.metric} · Source: {item.alert.source}
           {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
