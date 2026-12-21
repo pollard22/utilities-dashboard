@@ -64,7 +64,7 @@ After this branch is merged to `main`:
 
 ## Accuracy notes
 
-- December meter-health adjustments stay in the dataset and `/llms.txt`. The Submetered Recovery tab no longer shows that table.
+- Flagged Conservice meters and December meter-health adjustments stay in the dataset and `/llms.txt`. The Submetered Recovery tab no longer shows those tables.
 - The Conservice Recovery Rate KPI, Submetered Recovery tab, and `/llms.txt` use one definition from `kpis.bmm_recovery` / `submetered_bmm.summary.unified`: Conservice resident billed ÷ City of Moscow Mills actual master bills. The homepage KPI and Submetered Recovery top card show the rolling 3-month rate with a short period label and the full-period Jan–Dec 2026 rate underneath, without formula or division breakdowns.
 - Current Utility Spend uses the same-window comparison in `kpis.mom_comparison` (Dec 1–18 vs Nov 1–18) on a Zego paid-date basis. The homepage KPI shows the dollar figure, a short period label, and a MoM percentage badge. The Overview charts can switch to service-period spend. Total Utility Expense Over Time shows the latest 6 months; 12-Month Utility Expense Trend shows up to the latest 12 months of available history.
 - Bill counts are labeled as bills and lines together, for example `796 bills · 1,087 lines`.

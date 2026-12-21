@@ -252,40 +252,6 @@ export default function SubmeteredView({
           </table>
         </div>
       </Card>
-
-      <Card className="p-4">
-        <SectionTitle
-          title="Flagged Conservice meters"
-          subtitle={`${bmm.flagged_meters.length} meters · transponder IDs shown in full`}
-        />
-        <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Unit</th>
-                <th>Utility</th>
-                <th>Issue</th>
-                <th>Transponder</th>
-                <th className="wrap">Notes</th>
-                <th>Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bmm.flagged_meters.map((row) => (
-                <tr key={`${row.unit}-${row.transponder}`}>
-                  <td>{row.unit}</td>
-                  <td>{row.utility}</td>
-                  <td>{row.issue}</td>
-                  <td className="mono">{row.transponder}</td>
-                  <td className="wrap">{row.notes || "—"}</td>
-                  <td>{row.source}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
     </div>
   );
 }
