@@ -450,6 +450,11 @@ export interface Alert {
   detail: string;
   metric: number;
   source: string;
+  bill_id?: string;
+  pdf_url?: string;
+  pdf_label?: string;
+  tab_target?: string;
+  action_label?: string;
 }
 
 export interface LeaseOverlapItem {

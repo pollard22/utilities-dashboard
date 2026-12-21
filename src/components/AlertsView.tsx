@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import {
   Card,
   ClearedBadge,
@@ -41,6 +42,7 @@ export default function AlertsView({
   onRefresh,
   onClear,
   onReopen,
+  onOpenAccounting,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
@@ -49,6 +51,7 @@ export default function AlertsView({
   onRefresh: () => void;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
 }) {
   const keyed = useMemo(() => keyAlerts(payload.data.alerts), [payload.data.alerts]);
   const [search, setSearch] = useState("");
@@ -204,6 +207,7 @@ export default function AlertsView({
                 cleared={cleared}
                 onClear={onClear}
                 onReopen={onReopen}
+                onOpenAccounting={onOpenAccounting}
               />
             ))
           )}
@@ -226,6 +230,7 @@ export default function AlertsView({
                   cleared={cleared}
                   onClear={onClear}
                   onReopen={onReopen}
+                  onOpenAccounting={onOpenAccounting}
                 />
               ))}
             </div>
@@ -257,6 +262,7 @@ export default function AlertsView({
                 cleared={cleared}
                 onClear={onClear}
                 onReopen={onReopen}
+                onOpenAccounting={onOpenAccounting}
               />
             ))
           )}
@@ -273,6 +279,7 @@ function AlertGroupCard({
   cleared,
   onClear,
   onReopen,
+  onOpenAccounting,
 }: {
   group: AlertGroup;
   expanded: boolean;
@@ -280,6 +287,7 @@ function AlertGroupCard({
   cleared: ClearedAlertsMap;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
 }) {
   const grouped = group.alerts.length > 1;
   const allCleared = group.alerts.every((item) => Boolean(cleared[item.key]));
@@ -293,6 +301,7 @@ function AlertGroupCard({
           clearedAt={cleared[item.key]?.clearedAt}
           onClear={onClear}
           onReopen={onReopen}
+          onOpenAccounting={onOpenAccounting}
           plain
         />
       </Card>
@@ -304,8 +313,7 @@ function AlertGroupCard({
         <button
           type="button"
           className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
-          onClick={grouped ? onToggle : undefined}
-          disabled={!grouped}
+          onClick={onToggle}
         >
           <SeverityBadge value={group.severity} />
           {allCleared ? <ClearedBadge /> : null}
@@ -322,20 +330,15 @@ function AlertGroupCard({
             className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
             onClick={() => onReopen(group.alerts.map((item) => item.key))}
           >
-            {grouped ? "Reopen Group" : "Reopen"}
+            Reopen Group
           </button>
         ) : (
           <button
             type="button"
             className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-            onClick={() =>
-              onClear(
-                group.alerts.map((item) => item.key),
-                grouped ? "Group cleared" : "Alert cleared",
-              )
-            }
+            onClick={() => onClear(group.alerts.map((item) => item.key), "Group cleared")}
           >
-            {grouped ? "Clear Group" : "Clear"}
+            Clear Group
           </button>
         )}
       </div>
@@ -347,6 +350,7 @@ function AlertGroupCard({
               clearedAt={cleared[item.key]?.clearedAt}
               onClear={onClear}
               onReopen={onReopen}
+              onOpenAccounting={onOpenAccounting}
             />
           ))
         : null}
@@ -359,12 +363,14 @@ function AlertRow({
   clearedAt,
   onClear,
   onReopen,
+  onOpenAccounting,
   plain = false,
 }: {
   item: KeyedAlert;
   clearedAt?: string;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
+  onOpenAccounting: () => void;
   plain?: boolean;
 }) {
   const context = alertContext(item.alert);
@@ -385,30 +391,37 @@ function AlertRow({
             {date ? ` · ${date}` : ""}
           </p>
         </div>
-        <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>
+        <h3 className="mt-1 text-base font-semibold text-[#1C252C]">
+          <AlertTitle alert={item.alert} onOpenAccounting={onOpenAccounting}>
+            {item.alert.title}
+          </AlertTitle>
+        </h3>
         <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
         <p className="mt-2 text-xs text-[#5C5C5C]">
           Metric: {item.alert.metric} · Source: {item.alert.source}
           {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
         </p>
       </div>
-      {clearedAt ? (
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
-          onClick={() => onReopen([item.key])}
-        >
-          Reopen
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-          onClick={() => onClear([item.key], "Alert cleared")}
-        >
-          Clear
-        </button>
-      )}
+      <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+        <AlertActionChip alert={item.alert} onOpenAccounting={onOpenAccounting} />
+        {clearedAt ? (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+            onClick={() => onReopen([item.key])}
+          >
+            Reopen
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+            onClick={() => onClear([item.key], "Alert cleared")}
+          >
+            Clear
+          </button>
+        )}
+      </div>
     </div>
   );
 }

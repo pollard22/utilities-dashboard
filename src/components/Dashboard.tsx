@@ -343,6 +343,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             onClear={handleClearAlerts}
             onOpenAlerts={openAlertsTab}
             onViewCleared={openAlertsTab}
+            onOpenAccounting={() => selectTab("recon")}
           />
         ) : null}
 
@@ -367,6 +368,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             }}
             onClear={handleClearAlerts}
             onReopen={handleReopenAlerts}
+            onOpenAccounting={() => selectTab("recon")}
           />
         ) : null}
       </main>
