@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import BillsView from "@/components/BillsView";
 import {
+  Badge,
   Card,
   Empty,
   Field,
@@ -12,12 +13,27 @@ import {
   inputClass,
 } from "@/components/ui";
 import {
+  addDaysIso,
   filterBills,
   propertyMatchesFilter,
   type GlobalFilters,
 } from "@/lib/filters";
-import { dash, formatLongDateRange, inInclusiveDateRange, money, num } from "@/lib/format";
-import type { DashboardPayload, LeaseOverlapItem, SortDir, VacantUnit } from "@/lib/types";
+import {
+  dash,
+  formatCompactDateRange,
+  formatLongDateRange,
+  inInclusiveDateRange,
+  isoDate,
+  money,
+  num,
+} from "@/lib/format";
+import type {
+  DashboardPayload,
+  LeaseOverlapItem,
+  LeaseOverlapSummary,
+  SortDir,
+  VacantUnit,
+} from "@/lib/types";
 import { computeVacantTurnMetrics, isCurrentlyVacant } from "@/lib/vacancy";
 
 type VacantSortKey =
@@ -76,6 +92,31 @@ function leaseDates(row: LeaseOverlapItem): string {
   return `Move-in ${moveIn} · ${leaseFrom} – ${leaseTo} · Move-out ${moveOut}`;
 }
 
+function overlapLookbackStart(summary: LeaseOverlapSummary | undefined): string | null {
+  if (!summary) return null;
+  if (summary.lookback_start) return isoDate(summary.lookback_start);
+  if (summary.rent_roll_as_of && summary.lookback_days) {
+    return addDaysIso(summary.rent_roll_as_of, -summary.lookback_days);
+  }
+  return null;
+}
+
+function overlapLookbackLabel(summary: LeaseOverlapSummary | undefined): string {
+  const days = summary?.lookback_days ?? 90;
+  const start = overlapLookbackStart(summary);
+  const end = isoDate(summary?.rent_roll_as_of);
+  if (start && end) {
+    return `Last ${days} Days (${formatCompactDateRange(start, end)})`;
+  }
+  return `Last ${days} Days`;
+}
+
+function overlapWithinLookback(row: LeaseOverlapItem, lookbackStart: string | null): boolean {
+  if (!lookbackStart) return true;
+  const overlapEnd = isoDate(row.overlap_end);
+  return Boolean(overlapEnd && overlapEnd >= lookbackStart);
+}
+
 export default function VacantView({
   payload,
   filters,
@@ -130,12 +171,15 @@ export default function VacantView({
     [payload.data.lease_overlaps],
   );
   const overlapSummary = payload.data.lease_overlaps?.summary;
+  const overlapLookback = overlapLookbackStart(overlapSummary);
+  const overlapWindowLabel = overlapLookbackLabel(overlapSummary);
   const filteredOverlaps = useMemo(() => {
     const q = overlapSearch.trim().toLowerCase();
     return overlapItems.filter((row) => {
       if (filters.cv === "Common") return false;
       if (!propertyMatchesFilter(row.property, filters.property)) return false;
       if (filters.commodity !== "All" && row.commodity !== filters.commodity) return false;
+      if (!overlapWithinLookback(row, overlapLookback)) return false;
       if (!inInclusiveDateRange(row.consolidation_date, filters.startDate, filters.endDate)) {
         return false;
       }
@@ -156,6 +200,7 @@ export default function VacantView({
   }, [
     overlapItems,
     overlapSearch,
+    overlapLookback,
     filters.cv,
     filters.property,
     filters.commodity,
@@ -247,10 +292,16 @@ export default function VacantView({
       </div>
 
       <Card className="p-4">
-        <SectionTitle
-          title="Lease-Overlap Utility Charges"
-          subtitle={`Vacant-coded bills whose service period overlaps an active AppFolio lease. Rent Roll as of ${overlapSummary?.rent_roll_as_of ?? "—"}.`}
-        />
+        <div className="mb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold text-[#1C252C]">Lease-Overlap Utility Charges</h2>
+            <Badge tone="blue">{overlapWindowLabel}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-[#5C5C5C]">
+            {overlapWindowLabel}. Vacant-coded bills whose service period overlaps an active AppFolio
+            lease. Rent Roll as of {overlapSummary?.rent_roll_as_of ?? "—"}.
+          </p>
+        </div>
         <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div>
             <p className="text-xs font-medium text-[#5C5C5C]">Overlapping bills / units</p>

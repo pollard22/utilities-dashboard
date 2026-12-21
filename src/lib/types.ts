@@ -482,7 +482,9 @@ export interface LeaseOverlapSummary {
   total_bill_amount: number;
   total_estimated_overlap_amount: number;
   rent_roll_as_of: string;
-  method: string;
+  lookback_days?: number;
+  lookback_start?: string;
+  method?: string;
 }
 
 export interface LeaseOverlaps {
