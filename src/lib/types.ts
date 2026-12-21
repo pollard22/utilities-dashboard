@@ -519,6 +519,7 @@ export interface Alert {
   detail: string;
   metric: number;
   source: string;
+  bill_id?: string;
   pdf_url?: string | null;
   pdf_label?: string | null;
   tab_target?: string | null;

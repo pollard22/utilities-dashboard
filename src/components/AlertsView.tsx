@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import {
-  AlertActionLink,
   Card,
   ClearedBadge,
   Field,
@@ -315,8 +315,7 @@ function AlertGroupCard({
         <button
           type="button"
           className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
-          onClick={grouped ? onToggle : undefined}
-          disabled={!grouped}
+          onClick={onToggle}
         >
           <SeverityBadge value={group.severity} />
           {allCleared ? <ClearedBadge /> : null}
@@ -333,20 +332,15 @@ function AlertGroupCard({
             className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
             onClick={() => onReopen(group.alerts.map((item) => item.key))}
           >
-            {grouped ? "Reopen Group" : "Reopen"}
+            Reopen Group
           </button>
         ) : (
           <button
             type="button"
             className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-            onClick={() =>
-              onClear(
-                group.alerts.map((item) => item.key),
-                grouped ? "Group cleared" : "Alert cleared",
-              )
-            }
+            onClick={() => onClear(group.alerts.map((item) => item.key), "Group cleared")}
           >
-            {grouped ? "Clear Group" : "Clear"}
+            Clear Group
           </button>
         )}
       </div>
@@ -408,15 +402,15 @@ function AlertRow({
             {date ? ` · ${date}` : ""}
           </p>
         </div>
-        <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>
+        <h3 className="mt-1 text-base font-semibold text-[#1C252C]">
+          <AlertTitle alert={item.alert} onOpenAccounting={onOpenAccounting}>
+            {item.alert.title}
+          </AlertTitle>
+        </h3>
         <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
         {actionLabel ? (
           <div className="mt-2">
-            <AlertActionLink
-              href={item.alert.pdf_url}
-              label={actionLabel}
-              onTabTarget={item.alert.tab_target === "accounting" ? onOpenAccounting : undefined}
-            />
+            <AlertActionChip alert={item.alert} onOpenAccounting={onOpenAccounting} />
           </div>
         ) : null}
         <p className="mt-2 text-xs text-[#5C5C5C]">
@@ -424,23 +418,25 @@ function AlertRow({
           {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
         </p>
       </div>
-      {clearedAt ? (
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
-          onClick={() => onReopen([item.key])}
-        >
-          Reopen
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-          onClick={() => onClear([item.key], "Alert cleared")}
-        >
-          Clear
-        </button>
-      )}
+      <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+        {clearedAt ? (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+            onClick={() => onReopen([item.key])}
+          >
+            Reopen
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+            onClick={() => onClear([item.key], "Alert cleared")}
+          >
+            Clear
+          </button>
+        )}
+      </div>
     </div>
   );
 }

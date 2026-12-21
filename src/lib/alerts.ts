@@ -1,5 +1,12 @@
 import { propertyMatchesFilter, type GlobalFilters } from "./filters";
-import { formatCompactDateRange, formatLongDate, isoDate, money, pct } from "./format";
+import {
+  billImageHref,
+  formatCompactDateRange,
+  formatLongDate,
+  isoDate,
+  money,
+  pct,
+} from "./format";
 import type { Alert, Bill } from "./types";
 
 export const SEVERITY_ORDER: Record<string, number> = { High: 0, Medium: 1, Info: 2 };
@@ -50,6 +57,25 @@ export function alertGroupIssue(alert: Alert): string {
 export function extractAlertBillId(alert: Alert): string {
   const match = /Bill\s+(\d+)/i.exec(`${alert.detail} ${alert.title}`);
   return match?.[1] ?? "";
+}
+
+export function alertPdfHref(alert: Alert): string | null {
+  const url = alert.pdf_url?.trim();
+  if (!url) return null;
+  if (url.startsWith("https://")) return url;
+  return billImageHref(url);
+}
+
+export function isAccountingAlert(alert: Alert): boolean {
+  return alert.tab_target === "accounting";
+}
+
+export function alertPdfLabel(alert: Alert): string {
+  return alert.pdf_label?.trim() || "View Bill PDF";
+}
+
+export function alertAccountingLabel(alert: Alert): string {
+  return alert.action_label?.trim() || alert.pdf_label?.trim() || "View in Accounting";
 }
 
 export function extractAlertDate(alert: Alert): string {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import {
-  AlertActionLink,
   Card,
   Empty,
   SectionTitle,
@@ -10,7 +10,6 @@ import {
   SyncStatusPill,
 } from "@/components/ui";
 import {
-  alertActionLabel,
   alertContext,
   alertMatchesFilters,
   formatAlertDate,
@@ -165,6 +164,7 @@ function AlertGroupCard({
 }) {
   const grouped = group.alerts.length > 1;
   const dates = groupDateLabel(group);
+  const single = grouped ? null : group.alerts[0];
   return (
     <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3 sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -191,23 +191,36 @@ function AlertGroupCard({
                 <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
                 {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
               </div>
-              <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
-              <AlertSummary item={group.alerts[0]} onOpenAccounting={onOpenAccounting} />
+              <p className="mt-2 text-sm font-semibold text-[#1C252C]">
+                {single ? (
+                  <AlertTitle alert={single.alert} onOpenAccounting={onOpenAccounting}>
+                    {groupTitle(group)}
+                  </AlertTitle>
+                ) : (
+                  groupTitle(group)
+                )}
+              </p>
+              <AlertSummary item={group.alerts[0]} />
             </>
           )}
         </div>
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-          onClick={() =>
-            onClear(
-              group.alerts.map((item) => item.key),
-              grouped ? "Group cleared" : "Alert cleared",
-            )
-          }
-        >
-          {grouped ? "Clear Group" : "Clear"}
-        </button>
+        <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+          {single ? (
+            <AlertActionChip alert={single.alert} onOpenAccounting={onOpenAccounting} />
+          ) : null}
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+            onClick={() =>
+              onClear(
+                group.alerts.map((item) => item.key),
+                grouped ? "Group cleared" : "Alert cleared",
+              )
+            }
+          >
+            {grouped ? "Clear Group" : "Clear"}
+          </button>
+        </div>
       </div>
 
       {grouped && expanded
@@ -226,16 +239,23 @@ function AlertGroupCard({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-sm font-semibold text-[#1C252C]">{item.alert.title}</p>
-                <AlertSummary item={item} onOpenAccounting={onOpenAccounting} />
+                <p className="mt-1 text-sm font-semibold text-[#1C252C]">
+                  <AlertTitle alert={item.alert} onOpenAccounting={onOpenAccounting}>
+                    {item.alert.title}
+                  </AlertTitle>
+                </p>
+                <AlertSummary item={item} />
               </div>
-              <button
-                type="button"
-                className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
-                onClick={() => onClear([item.key], "Alert cleared")}
-              >
-                Clear
-              </button>
+              <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+                <AlertActionChip alert={item.alert} onOpenAccounting={onOpenAccounting} />
+                <button
+                  type="button"
+                  className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+                  onClick={() => onClear([item.key], "Alert cleared")}
+                >
+                  Clear
+                </button>
+              </div>
             </div>
           ))
         : null}
@@ -243,15 +263,8 @@ function AlertGroupCard({
   );
 }
 
-function AlertSummary({
-  item,
-  onOpenAccounting,
-}: {
-  item: KeyedAlert;
-  onOpenAccounting: () => void;
-}) {
+function AlertSummary({ item }: { item: KeyedAlert }) {
   const context = alertContext(item.alert);
-  const label = alertActionLabel(item.alert);
   return (
     <>
       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -269,15 +282,6 @@ function AlertSummary({
         {context ? ` · ${context}` : ""}
       </p>
       <p className="mt-1 text-sm leading-5 text-[#5C5C5C]">{item.alert.detail}</p>
-      {label ? (
-        <div className="mt-2">
-          <AlertActionLink
-            href={item.alert.pdf_url}
-            label={label}
-            onTabTarget={item.alert.tab_target === "accounting" ? onOpenAccounting : undefined}
-          />
-        </div>
-      ) : null}
     </>
   );
 }
