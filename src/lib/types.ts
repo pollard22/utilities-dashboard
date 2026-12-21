@@ -156,6 +156,7 @@ export interface Bill {
   cost_per_day: number;
   cost_per_unit: number | null;
   source_file: string;
+  bill_image_url?: string;
 }
 
 export interface PropertySummaryRow {
@@ -472,6 +473,7 @@ export interface LeaseOverlapItem {
   overlap_pct: number;
   estimated_overlap_amount: number;
   consolidation_date: string;
+  bill_image_url?: string;
 }
 
 export interface LeaseOverlapSummary {

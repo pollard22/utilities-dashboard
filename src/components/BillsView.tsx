@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  BillImageLink,
   Card,
   CvBadge,
   Empty,
@@ -263,7 +264,9 @@ export default function BillsView({
                     <td>{money(bill.amount)}</td>
                     <td>{money(bill.cost_per_day)}</td>
                     <td>{bill.cost_per_unit === null ? "—" : rate(bill.cost_per_unit)}</td>
-                    <td className="mono">{bill.bill_id}</td>
+                    <td className="mono">
+                      <BillImageLink url={bill.bill_image_url}>{bill.bill_id}</BillImageLink>
+                    </td>
                     <td>{bill.bill_date}</td>
                     <td>{bill.consolidation_date}</td>
                     <td>{money(bill.late_fee)}</td>

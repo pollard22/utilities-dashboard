@@ -36,6 +36,7 @@ export const BILL_CSV_HEADERS = [
   "cost_per_day",
   "cost_per_unit",
   "source_file",
+  "bill_image_url",
 ] as const;
 
 export const SUBMETERED_CSV_HEADERS = [
