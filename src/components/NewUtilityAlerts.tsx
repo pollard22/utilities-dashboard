@@ -2,7 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
-import { Card, Empty, SectionTitle, SeverityBadge, SyncStatusPill } from "@/components/ui";
+import {
+  Card,
+  Empty,
+  SectionTitle,
+  SeverityBadge,
+  SyncStatusPill,
+} from "@/components/ui";
 import {
   alertContext,
   alertMatchesFilters,
@@ -15,6 +21,7 @@ import {
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
+import { money } from "@/lib/format";
 import type { ClearedAlertsMap, SyncStatus } from "@/lib/cleared-alerts";
 import type { GlobalFilters } from "@/lib/filters";
 import type { DashboardPayload } from "@/lib/types";
@@ -125,9 +132,12 @@ export default function NewUtilityAlerts({
             <AlertGroupCard
               key={group.key}
               group={group}
-              expanded={Boolean(expanded[group.key]) || group.alerts.length === 1}
+              expanded={expanded[group.key] !== false}
               onToggle={() =>
-                setExpanded((current) => ({ ...current, [group.key]: !current[group.key] }))
+                setExpanded((current) => ({
+                  ...current,
+                  [group.key]: current[group.key] === false,
+                }))
               }
               onClear={onClear}
               onOpenAccounting={onOpenAccounting}
@@ -158,47 +168,42 @@ function AlertGroupCard({
   return (
     <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3 sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        {grouped ? (
-          <button
-            type="button"
-            className="min-w-0 flex-1 text-left"
-            onClick={onToggle}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <SeverityBadge value={group.severity} />
-              <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
-              <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
-                {group.alerts.length}
-              </span>
-              {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
-            </div>
-            <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
-            <p className="mt-1 text-xs text-[#5C5C5C]">
-              {expanded ? "Hide individual alerts" : "Expand to clear one alert at a time"}
-            </p>
-          </button>
-        ) : (
-          <div className="min-w-0 flex-1 text-left">
-            <div className="flex flex-wrap items-center gap-2">
-              <SeverityBadge value={group.severity} />
-              <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
-              {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
-            </div>
-            <p className="mt-2 text-sm font-semibold text-[#1C252C]">
-              {single ? (
-                <>
-                  {single.alert.property}:{" "}
+        <div className="min-w-0 flex-1 text-left">
+          {grouped ? (
+            <button type="button" className="w-full text-left" onClick={onToggle}>
+              <div className="flex flex-wrap items-center gap-2">
+                <SeverityBadge value={group.severity} />
+                <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
+                <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
+                  {group.alerts.length}
+                </span>
+                {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
+              </div>
+              <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
+              <p className="mt-1 text-xs text-[#5C5C5C]">
+                {expanded ? "Hide individual alerts" : "Expand to clear one alert at a time"}
+              </p>
+            </button>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <SeverityBadge value={group.severity} />
+                <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
+                {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
+              </div>
+              <p className="mt-2 text-sm font-semibold text-[#1C252C]">
+                {single ? (
                   <AlertTitle alert={single.alert} onOpenAccounting={onOpenAccounting}>
-                    {single.alert.title}
+                    {groupTitle(group)}
                   </AlertTitle>
-                </>
-              ) : (
-                groupTitle(group)
-              )}
-            </p>
-            {single ? <AlertSummary item={single} /> : null}
-          </div>
-        )}
+                ) : (
+                  groupTitle(group)
+                )}
+              </p>
+              <AlertSummary item={group.alerts[0]} />
+            </>
+          )}
+        </div>
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
           {single ? (
             <AlertActionChip alert={single.alert} onOpenAccounting={onOpenAccounting} />
@@ -262,6 +267,16 @@ function AlertSummary({ item }: { item: KeyedAlert }) {
   const context = alertContext(item.alert);
   return (
     <>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        {item.alert.rank != null ? (
+          <span className="text-xs font-semibold text-[#5C5C5C]">#{item.alert.rank}</span>
+        ) : null}
+        {item.alert.dollar_impact != null ? (
+          <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
+            {money(item.alert.dollar_impact)}
+          </span>
+        ) : null}
+      </div>
       <p className="mt-1 text-sm text-[#5C5C5C]">
         {item.alert.property}
         {context ? ` · ${context}` : ""}

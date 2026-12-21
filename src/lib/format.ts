@@ -1,3 +1,45 @@
+export function billsAndLines(bills: number, lines: number): string {
+  return `${bills.toLocaleString("en-US")} bills · ${lines.toLocaleString("en-US")} lines`;
+}
+
+export function dollarTick(value: number): string {
+  if (!Number.isFinite(value)) return "";
+  const abs = Math.abs(value);
+  if (abs >= 1000) {
+    const thousands = value / 1000;
+    const rounded = Number.isInteger(thousands) ? thousands.toFixed(0) : thousands.toFixed(1);
+    return `$${rounded}k`;
+  }
+  return `$${Math.round(value)}`;
+}
+
+export function niceDollarTicks(maxValue: number): number[] {
+  const max = Math.max(0, maxValue);
+  if (max <= 0) return [0, 1000];
+  const padded = max * 1.12;
+  const magnitude = 10 ** Math.floor(Math.log10(padded));
+  const steps = [0.5, 1, 2, 2.5, 5, 10].map((factor) => factor * magnitude);
+  const step = steps.find((candidate) => padded / candidate <= 5) ?? magnitude * 10;
+  const top = Math.ceil(padded / step) * step;
+  const ticks: number[] = [];
+  for (let tick = 0; tick <= top + step / 1000; tick += step) {
+    ticks.push(Math.round(tick));
+  }
+  return ticks;
+}
+
+export function shortMonthDay(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function money(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   const abs = Math.abs(value).toLocaleString("en-US", {

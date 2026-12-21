@@ -31,7 +31,6 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
     data.submetered_bmm.dec_meter_health_adjustments,
   );
   const accounts = uniqueAccountNumbers(data);
-  const latest = data.submetered_bmm.monthly.at(-1);
   const k = data.kpis;
   const m = data.metadata;
   const bmm = data.submetered_bmm.summary;
@@ -101,10 +100,16 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push(`- GL matched / unmatched Dec / pre-window / duplicates: ${k.appfolio_gl_matched_count} / ${k.appfolio_gl_unmatched_dec_count} / ${k.appfolio_gl_pre_window_count} / ${k.appfolio_gl_duplicate_count}`);
   lines.push(`- Arcadia bills not in AppFolio: ${derived.arcadia_bills_missing_from_appfolio_count} bills totaling ${money(derived.arcadia_bills_missing_from_appfolio_amount)}. Shown as paid in Arcadia, not yet posted in AppFolio.`);
   lines.push(`- GLTRN bills missing from cash GL (Dec 1–17): ${k.gltrn_missing_from_gl_dec1_17_count}; post-export Dec 18–19: ${k.gltrn_post_export_dec18_19_count}`);
-  lines.push(`- Conservice Recovery Rate (Boulders at Moscow Mills water/sewer): Jan–Oct actual collected ${pct(k.bmm_ytd_jan_oct_recovery_pct)} (${money(k.bmm_ytd_jan_oct_collected)} collected of ${money(k.bmm_ytd_jan_oct_gross)} gross; net owner cost ${money(k.bmm_ytd_jan_oct_net_cost)})`);
-  lines.push(`- BMM 12-month Conservice billed recovery: ${pct(k.bmm_12m_conservice_recovery_pct)} (${money(k.bmm_12m_conservice_billed)} billed of ${money(k.bmm_12m_conservice_expense)} expense)`);
-  lines.push(`- BMM latest post-month Conservice recovery: ${pct(k.bmm_latest_post_month_recovery_pct)}`);
-  lines.push(`- BMM latest rolling 3-month Conservice billed recovery: ${pct(derived.latest_rolling_3m_conservice_rec_pct)} (${latest?.rolling_3m_conservice_rec_pct ?? "n/a"}). This billed-basis figure is the meaningful rolling recovery for Nov/Dec, when Drive-tracker collections are not yet available.`);
+  const recovery = k.bmm_recovery ?? data.submetered_bmm.summary.unified;
+  if (recovery) {
+    lines.push(
+      `- Conservice Recovery Rate (Boulders at Moscow Mills water/sewer): Rolling 3-Month ${pct(recovery.rolling_3m_recovery_pct)} (${recovery.rolling_3m_label}; ${money(recovery.rolling_3m_conservice_billed)} billed of ${money(recovery.rolling_3m_city_master_cost)} city master)`,
+    );
+    lines.push(
+      `- Full-Period (${recovery.period_label}): ${pct(recovery.full_period_recovery_pct)} (${money(recovery.full_period_conservice_billed)} ÷ ${money(recovery.full_period_city_master_cost)}; uncollected ${money(recovery.full_period_uncollected)}; ${money(recovery.cost_per_unit)}/unit; ${money(recovery.cost_per_unit_per_month)}/unit/mo across ${recovery.months_count} months / ${recovery.units_total} units)`,
+    );
+    lines.push(`- Recovery definition: ${recovery.definition}`);
+  }
   lines.push(`- Flagged Conservice meters: ${k.bmm_flagged_meters_count}`);
   lines.push(`- Vacancy brief units: ${k.vacant_units_total}; currently vacant: ${k.vacant_units_currently_vacant}; currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
   lines.push(`- Vacant units without bills: ${derived.currently_vacant_without_bills} of ${derived.currently_vacant_units} currently vacant units`);
@@ -199,27 +204,23 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Boulders at Moscow Mills submetered water/sewer recovery");
   lines.push("");
-  lines.push(`- Jan–Oct actual gross master cost: ${money(bmm.jan_oct_actual_gross)}`);
-  lines.push(`- Jan–Oct resident collected (4000-316): ${money(bmm.jan_oct_actual_collected)}`);
-  lines.push(`- Jan–Oct actual recovery: ${pct(bmm.jan_oct_actual_recovery_pct)}`);
-  lines.push(`- Jan–Oct net owner cost: ${money(bmm.jan_oct_actual_net_owner_cost)}`);
-  lines.push(`- 12-month Conservice expense: ${money(bmm.twelve_month_conservice_expense)}`);
-  lines.push(`- 12-month Conservice billed: ${money(bmm.twelve_month_conservice_billed)}`);
-  lines.push(`- 12-month Conservice recovery: ${pct(bmm.twelve_month_conservice_recovery_pct)}`);
-  lines.push(`- Latest gallons billed / total: ${bmm.latest_gallons_billed} / ${bmm.latest_gallons_total}`);
-  lines.push(`- Latest units billed / occupied / total: ${bmm.latest_units_billed} / ${bmm.latest_units_occupied} / ${bmm.latest_units_total}`);
-  if (bmm.total_city_master_cost != null) {
-    lines.push(`- City master cost (City of Moscow Mills water/sewer): ${money(bmm.total_city_master_cost)}`);
-    lines.push(`- Conservice billed vs city master: ${money(bmm.total_conservice_billed ?? bmm.twelve_month_conservice_billed)}`);
+  const unified = bmm.unified ?? k.bmm_recovery;
+  if (unified) {
+    lines.push(`- Rolling 3-Month Recovery (${unified.rolling_3m_label}): ${pct(unified.rolling_3m_recovery_pct)}`);
     lines.push(
-      `- Total uncollected: ${money(bmm.total_uncollected)} (${money(bmm.total_uncollected_per_unit)} / unit across ${bmm.units_total ?? bmm.latest_units_total} units; ${money(bmm.avg_monthly_uncollected_per_unit)} / unit / mo average)`,
+      `- Full-Period Recovery (${unified.period_label}): ${pct(unified.full_period_recovery_pct)} (${money(unified.full_period_conservice_billed)} ÷ ${money(unified.full_period_city_master_cost)})`,
+    );
+    lines.push(
+      `- Uncollected: ${money(unified.full_period_uncollected)} (${money(unified.cost_per_unit)} / unit; ${money(unified.cost_per_unit_per_month)} / unit / mo)`,
     );
   }
+  lines.push(`- Latest gallons billed / total: ${bmm.latest_gallons_billed} / ${bmm.latest_gallons_total}`);
+  lines.push(`- Latest units billed / occupied / total: ${bmm.latest_units_billed} / ${bmm.latest_units_occupied} / ${bmm.latest_units_total}`);
   lines.push(`- December meter-health adjustments: ${adjustments.length} real rows (export-footer rows with empty read_date are excluded)`);
   lines.push("");
   lines.push(
     mdTable(
-      ["Month", "Post", "City master cost", "Conservice billed", "Uncollected", "Uncollected / unit", "City master gallons", "Conservice billed gallons", "Recovery vs city", "Units billed", "Source"],
+      ["Month", "Post", "City master cost", "Conservice billed", "Uncollected", "Uncollected / unit", "City master gallons", "Conservice billed gallons", "Recovery vs city", "Rolling 3-Mo %", "Units billed", "Source"],
       data.submetered_bmm.monthly.map((row) => [
         row.month,
         row.post_month,
@@ -230,6 +231,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
         cell(row.city_master_gallons ?? row.gallons_total),
         cell(row.gallons_billed),
         pct(row.recovery_pct ?? row.conservice_recovery_pct),
+        pct(row.rolling_3m_recovery_pct),
         cell(row.units_billed),
         cell(row.source),
       ]),
@@ -355,7 +357,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   if (data.lease_overlaps) {
     const overlap = data.lease_overlaps.summary;
     lines.push(
-      `- Lease-overlap utility charges${overlap.lookback_days ? ` (last ${overlap.lookback_days} days${overlap.lookback_start ? `, ${overlap.lookback_start} to ${overlap.rent_roll_as_of}` : ""}${overlap.min_overlap_days && overlap.min_overlap_days > 1 ? `, ${overlap.min_overlap_days}+ day overlaps` : ""})` : ""}: ${overlap.distinct_bills} bills / ${overlap.distinct_units} units, ${overlap.total_overlap_days} overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap of ${money(overlap.total_bill_amount)} bill amount. Rent Roll as of ${overlap.rent_roll_as_of}.`,
+      `- Lease-overlap utility charges: ${overlap.unique_bills ?? overlap.distinct_bills} bills / ${overlap.unique_units ?? overlap.distinct_units} units, ${overlap.total_unique_overlap_days ?? overlap.total_overlap_days} unique overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap. ${overlap.method ?? ""}`,
     );
   }
   lines.push(`- Currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);
@@ -404,7 +406,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("## Open Utility Alerts and exceptions");
   lines.push("");
   for (const alert of data.alerts) {
-    lines.push(`- **${alert.severity}** · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}${alert.date ? ` · ${alert.date}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`);
+    lines.push(`- **${alert.severity}** · rank ${alert.rank ?? "—"} · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}${alert.date ? ` · ${alert.date}` : ""}${alert.dollar_impact != null ? ` · ${money(alert.dollar_impact)}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`);
   }
   lines.push("");
   lines.push("## Utility account numbers");
@@ -417,11 +419,11 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Notes for downstream models");
   lines.push("");
-  lines.push("- Percentages in the JSON are stored as fractions (0.8156 = 81.56%).");
+  lines.push("- Percentages in the JSON are stored as fractions (0.909 = 90.9%).");
   lines.push("- `cost_per_unit` is null when usage is 0.");
-  lines.push("- Property names differ between Arcadia bills and the AppFolio vacancy brief.");
+  lines.push("- Property names are canonical, including Boulders at Moscow Mills with Phase I / Phase II on vacant units.");
   lines.push("- Refresh by replacing `data/utilities-data.json` and rebuilding the static site.");
-  lines.push("- Nov/Dec collected-basis rolling 3-month recovery is not meaningful because missing collections were treated as $0; use `rolling_3m_conservice_rec_pct` instead.");
+  lines.push("- Conservice recovery uses `kpis.bmm_recovery` / `submetered_bmm.summary.unified`: Conservice resident billed ÷ City of Moscow Mills actual master bills.");
   lines.push("- Keep utility account numbers, meter numbers, and transponder IDs visible.");
   lines.push("- Current Utility Spend is the December GLTRN window. All-time history KPIs cover the Invoice Detail backfill plus December GLTRN bills.");
   lines.push("- Dashboard date filters use consolidation / paid date, labeled as Consolidation / paid date.");

@@ -15,7 +15,31 @@ import {
 import { inInclusiveDateRange } from "@/lib/format";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
 import { dash, formatLongDateRange, money } from "@/lib/format";
-import type { DashboardPayload, DuplicateCharge, GlEntry, SortDir } from "@/lib/types";
+import type {
+  DashboardPayload,
+  DuplicateCharge,
+  GlEntry,
+  PaymentLagVendor,
+  SortDir,
+} from "@/lib/types";
+
+type VendorSortKey =
+  | "vendor"
+  | "bill_count"
+  | "avg_days"
+  | "median_days"
+  | "max_days"
+  | "late_fee_count"
+  | "late_fee_total";
+
+const VENDOR_NUMERIC = new Set<VendorSortKey>([
+  "bill_count",
+  "avg_days",
+  "median_days",
+  "max_days",
+  "late_fee_count",
+  "late_fee_total",
+]);
 
 type ReconSortKey =
   | "date"
@@ -50,6 +74,14 @@ export default function ReconciliationView({
   const [gl, setGl] = useState("All");
   const [sortKey, setSortKey] = useState<ReconSortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [vendorSortKey, setVendorSortKey] = useState<VendorSortKey>("avg_days");
+  const [vendorSortDir, setVendorSortDir] = useState<SortDir>("desc");
+  const paymentLag = payload.data.payment_lag;
+  const netted = payload.data.netted_reversals ?? [];
+  const sortedVendors = useMemo(() => {
+    const rows = paymentLag?.by_vendor ?? [];
+    return [...rows].sort((a, b) => compareValues(a[vendorSortKey], b[vendorSortKey], vendorSortDir));
+  }, [paymentLag, vendorSortKey, vendorSortDir]);
 
   const statuses = useMemo(
     () => [...new Set(recon.entries.map((entry) => entry.match_status))].sort(),
@@ -110,10 +142,118 @@ export default function ReconciliationView({
         </p>
         <p className="mt-2 text-sm text-[#9A5B12]">
           {accounting
-            ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched · ${accounting.duplicate_charges.count} duplicate · ${accounting.late_fee_flags.count} late fees`
+            ? `${accounting.total_accounting_alerts} consolidated alerts · ${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched bills (${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}) + ${accounting.late_fee_flags.count} late fees + ${accounting.duplicate_charges.count} duplicate audit`
             : "Accounting alert summary unavailable"}
         </p>
+        {accounting?.note ? <p className="mt-2 text-xs text-[#5C5C5C]">{accounting.note}</p> : null}
       </Card>
+
+      {paymentLag ? (
+        <Card className="p-4">
+          <SectionTitle
+            title="Payment Timing (Bill Date → Paid Date)"
+            subtitle={paymentLag.basis}
+          />
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <LagTile label="Average" value={`${paymentLag.avg_days.toFixed(1)}d`} />
+            <LagTile label="Median" value={`${paymentLag.median_days.toFixed(1)}d`} />
+            <LagTile label="P90" value={`${paymentLag.p90_days.toFixed(1)}d`} />
+            <LagTile label="Bills > 30 days" value={String(paymentLag.bills_over_30_days)} />
+            <LagTile label="Bills measured" value={String(paymentLag.bill_count)} />
+          </div>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  {(
+                    [
+                      ["vendor", "Vendor"],
+                      ["bill_count", "Bills"],
+                      ["avg_days", "Avg Days"],
+                      ["median_days", "Median"],
+                      ["max_days", "Max Days"],
+                      ["late_fee_count", "Late Fees"],
+                      ["late_fee_total", "Late Fee $"],
+                    ] as Array<[VendorSortKey, string]>
+                  ).map(([key, label]) => (
+                    <SortHeader
+                      key={key}
+                      label={label}
+                      active={vendorSortKey === key}
+                      dir={vendorSortDir}
+                      onClick={() => {
+                        if (vendorSortKey === key) {
+                          setVendorSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+                          return;
+                        }
+                        setVendorSortKey(key);
+                        setVendorSortDir(VENDOR_NUMERIC.has(key) ? "desc" : "asc");
+                      }}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sortedVendors.map((row: PaymentLagVendor) => {
+                  const slow = row.avg_days >= 19.8;
+                  return (
+                    <tr key={row.vendor} className={slow ? "bg-[#FBF6EE]" : undefined}>
+                      <td>{row.vendor}</td>
+                      <td>{row.bill_count}</td>
+                      <td>{row.avg_days.toFixed(1)}</td>
+                      <td>{row.median_days.toFixed(1)}</td>
+                      <td>{row.max_days}</td>
+                      <td>{row.late_fee_count}</td>
+                      <td>{money(row.late_fee_total)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {netted.length > 0 ? (
+        <Card className="border-[#0F766E] bg-[#F3FBFA] p-4">
+          <SectionTitle
+            title="Netted / Cleared Reversals ($0.00 net)"
+            subtitle="Late-fee charges that were later reversed. Net impact is $0.00."
+          />
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th>Vendor</th>
+                  <th>Account #</th>
+                  <th>Charge</th>
+                  <th>Reversal</th>
+                  <th>Net</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {netted.map((row) => (
+                  <tr key={row.pair_id}>
+                    <td>{row.property}</td>
+                    <td>{row.vendor}</td>
+                    <td className="mono">{row.account_number}</td>
+                    <td>
+                      {money(row.amount)} · <span className="mono">{row.charge_bill_id}</span>
+                    </td>
+                    <td>
+                      {money(-row.amount)} · <span className="mono">{row.reversal_bill_id}</span>
+                    </td>
+                    <td>{money(row.net_amount)}</td>
+                    <td>{row.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
 
       {duplicateCharges.map((charge) => (
         <DuplicateChargeCallout key={charge.bill_id} charge={charge} />
@@ -147,6 +287,9 @@ export default function ReconciliationView({
           </p>
           <p className="mt-1 text-sm font-medium text-[#0F766E]">
             {money(derived.arcadia_bills_missing_from_appfolio_amount)}
+          </p>
+          <p className="mt-1 text-xs text-[#5C5C5C]">
+            Reconciled GL gap: 30 unmatched Arcadia bills = $3,181.21
           </p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
             Shown as paid in Arcadia, not yet posted in AppFolio
@@ -365,6 +508,15 @@ export default function ReconciliationView({
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+function LagTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3">
+      <p className="text-xs font-medium text-[#5C5C5C]">{label}</p>
+      <p className="mt-1 text-lg font-semibold text-[#1C252C]">{value}</p>
     </div>
   );
 }

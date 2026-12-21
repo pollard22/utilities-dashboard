@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   LabelList,
   Legend,
   ResponsiveContainer,
@@ -27,19 +28,105 @@ import {
   filterBills,
   type GlobalFilters,
 } from "@/lib/filters";
-import { formatLongDateRange, money, num, pct, rate } from "@/lib/format";
-import { buildCommodityRollups, buildPropertyRollups } from "@/lib/rollups";
-import type { DashboardPayload, PropertyRollup, SortDir } from "@/lib/types";
+import {
+  billsAndLines,
+  dollarTick,
+  formatLongDateRange,
+  money,
+  niceDollarTicks,
+  num,
+  pct,
+  rate,
+} from "@/lib/format";
+import { buildCommodityRollups } from "@/lib/rollups";
+import type {
+  DashboardPayload,
+  MonthlySpendRow,
+  PropertyComparisonRow,
+  SortDir,
+} from "@/lib/types";
 
-type PropertySortKey = "property" | "bill_count" | "common_spend" | "vacant_spend" | "total_spend" | "share";
+type SpendBasis = "service" | "paid";
+
+type PropertySortKey =
+  | "property"
+  | "total_units"
+  | "bill_count"
+  | "common_spend"
+  | "vacant_spend"
+  | "total_spend"
+  | "spend_per_unit_per_month"
+  | "common_per_occupied_unit_day"
+  | "vacant_per_vacant_unit_day";
 
 const PROPERTY_NUMERIC = new Set<PropertySortKey>([
+  "total_units",
   "bill_count",
   "common_spend",
   "vacant_spend",
   "total_spend",
-  "share",
+  "spend_per_unit_per_month",
+  "common_per_occupied_unit_day",
+  "vacant_per_vacant_unit_day",
 ]);
+
+function filtersAreUnscoped(filters: GlobalFilters, billsLength: number, filteredLength: number): boolean {
+  return (
+    filters.property === "All" &&
+    filters.commodity === "All" &&
+    filters.cv === "All" &&
+    filters.preset === "all" &&
+    filteredLength === billsLength
+  );
+}
+
+function monthlyFromBills(
+  bills: DashboardPayload["data"]["bills"],
+  basis: SpendBasis,
+): Array<MonthlySpendRow & { Common: number; Vacant: number; Total: number; label: string }> {
+  const map = new Map<string, MonthlySpendRow>();
+  for (const bill of bills) {
+    const month = (basis === "paid" ? billPaidDate(bill) : bill.service_end || bill.service_start).slice(0, 7);
+    if (!month) continue;
+    const current = map.get(month) ?? {
+      month,
+      total_spend: 0,
+      common_spend: 0,
+      vacant_spend: 0,
+      unique_bills: 0,
+      bill_lines: 0,
+      is_partial: false,
+      partial_note: null,
+    };
+    if (bill.common_vacant === "COMMON") current.common_spend += bill.amount;
+    else current.vacant_spend += bill.amount;
+    current.total_spend += bill.amount;
+    current.bill_lines += 1;
+    map.set(month, current);
+  }
+  return [...map.values()]
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .map((row) => ({
+      ...row,
+      common_spend: Number(row.common_spend.toFixed(2)),
+      vacant_spend: Number(row.vacant_spend.toFixed(2)),
+      total_spend: Number(row.total_spend.toFixed(2)),
+      Common: Number(row.common_spend.toFixed(2)),
+      Vacant: Number(row.vacant_spend.toFixed(2)),
+      Total: Number(row.total_spend.toFixed(2)),
+      label: row.month,
+    }));
+}
+
+function decorateMonthly(rows: MonthlySpendRow[]) {
+  return rows.map((row) => ({
+    ...row,
+    Common: row.common_spend,
+    Vacant: row.vacant_spend,
+    Total: row.total_spend,
+    label: row.is_partial ? `${row.month}*` : row.month,
+  }));
+}
 
 export default function OverviewView({
   payload,
@@ -61,32 +148,25 @@ export default function OverviewView({
     filters.startDate && filters.endDate
       ? formatLongDateRange(filters.startDate, filters.endDate)
       : "No paid dates loaded";
+  const unscoped = filtersAreUnscoped(filters, payload.data.bills.length, filtered.length);
 
   const spendChartBills = useMemo(
     () => filtered.filter((bill) => bill.amount >= 0),
     [filtered],
   );
 
+  const [spendBasis, setSpendBasis] = useState<SpendBasis>("service");
+
   const monthlyExpense = useMemo(() => {
-    const map = new Map<string, { month: string; Common: number; Vacant: number; Total: number }>();
-    for (const bill of filtered) {
-      const month = billPaidDate(bill).slice(0, 7);
-      if (!month) continue;
-      const current = map.get(month) ?? { month, Common: 0, Vacant: 0, Total: 0 };
-      if (bill.common_vacant === "COMMON") current.Common += bill.amount;
-      else current.Vacant += bill.amount;
-      current.Total += bill.amount;
-      map.set(month, current);
+    if (unscoped) {
+      const source =
+        spendBasis === "service"
+          ? payload.data.monthly_spend_by_service_period
+          : payload.data.monthly_spend_by_paid_date;
+      if (source?.length) return decorateMonthly(source);
     }
-    return [...map.values()]
-      .sort((a, b) => a.month.localeCompare(b.month))
-      .map((row) => ({
-        ...row,
-        Common: Number(row.Common.toFixed(2)),
-        Vacant: Number(row.Vacant.toFixed(2)),
-        Total: Number(row.Total.toFixed(2)),
-      }));
-  }, [filtered]);
+    return monthlyFromBills(filtered, spendBasis);
+  }, [filtered, payload.data.monthly_spend_by_paid_date, payload.data.monthly_spend_by_service_period, spendBasis, unscoped]);
 
   const commodityChart = useMemo(() => {
     const map = new Map<string, { commodity: string; Common: number; Vacant: number }>();
@@ -109,37 +189,96 @@ export default function OverviewView({
       .sort((a, b) => b.Common + b.Vacant - (a.Common + a.Vacant));
   }, [spendChartBills]);
 
-  const propertyRollups = useMemo(() => buildPropertyRollups(filtered), [filtered]);
-  const commodityRollups = useMemo(() => buildCommodityRollups(filtered), [filtered]);
-  const commodities = useMemo(
-    () => [...new Set(filtered.map((bill) => bill.commodity))].sort(),
-    [filtered],
-  );
-  const heatmapMax = Math.max(
-    0,
-    ...propertyRollups.flatMap((row) =>
-      commodities.map((commodity) =>
-        filtered
-          .filter((bill) => bill.property === row.property && bill.commodity === commodity)
-          .reduce((sum, bill) => sum + bill.amount, 0),
-      ),
-    ),
-  );
+  const tinyCommodities = useMemo(() => {
+    if (unscoped && payload.data.commodity_totals?.length) {
+      return payload.data.commodity_totals.filter(
+        (row) => row.commodity === "Natural Gas" || row.commodity === "Solid Waste",
+      );
+    }
+    return ["Natural Gas", "Solid Waste"].map((commodity) => {
+      const rows = spendChartBills.filter((bill) => bill.commodity === commodity);
+      return {
+        commodity,
+        total_spend: Number(rows.reduce((sum, bill) => sum + bill.amount, 0).toFixed(2)),
+        common_spend: Number(
+          rows.filter((bill) => bill.common_vacant === "COMMON").reduce((sum, bill) => sum + bill.amount, 0).toFixed(2),
+        ),
+        vacant_spend: Number(
+          rows.filter((bill) => bill.common_vacant === "VACANT").reduce((sum, bill) => sum + bill.amount, 0).toFixed(2),
+        ),
+        share_pct: 0,
+        unique_bills: new Set(rows.map((bill) => bill.bill_id)).size,
+        bill_lines: rows.length,
+      };
+    });
+  }, [payload.data.commodity_totals, spendChartBills, unscoped]);
 
-  const [sortKey, setSortKey] = useState<PropertySortKey>("total_spend");
+  const comparisonRows = useMemo(() => {
+    const source = payload.data.property_comparison ?? [];
+    const byProperty = new Map(source.map((row) => [row.property, row]));
+    if (unscoped) {
+      return source.filter((row) => filters.property === "All" || row.property === filters.property);
+    }
+    const grouped = new Map<string, PropertyComparisonRow>();
+    for (const bill of filtered) {
+      const existing = grouped.get(bill.property);
+      const baseline = byProperty.get(bill.property);
+      const current = existing ?? {
+        property: bill.property,
+        total_units: baseline?.total_units ?? 0,
+        occupied_units: baseline?.occupied_units ?? 0,
+        vacant_units: baseline?.vacant_units ?? 0,
+        total_spend: 0,
+        common_spend: 0,
+        vacant_spend: 0,
+        months_covered: baseline?.months_covered ?? 0,
+        span_days: baseline?.span_days ?? 0,
+        spend_per_unit_per_month: baseline?.spend_per_unit_per_month ?? null,
+        spend_per_unit_day: baseline?.spend_per_unit_day ?? null,
+        common_per_occupied_unit_day: baseline?.common_per_occupied_unit_day ?? null,
+        vacant_per_vacant_unit_day: baseline?.vacant_per_vacant_unit_day ?? null,
+        bill_count: 0,
+        line_count: 0,
+      };
+      if (bill.common_vacant === "COMMON") current.common_spend += bill.amount;
+      else current.vacant_spend += bill.amount;
+      current.total_spend += bill.amount;
+      current.line_count += 1;
+      grouped.set(bill.property, current);
+    }
+    return [...grouped.values()].map((row) => {
+      const bills = new Set(filtered.filter((bill) => bill.property === row.property).map((bill) => bill.bill_id)).size;
+      const months = Math.max(row.months_covered, 1);
+      const units = row.total_units || 0;
+      return {
+        ...row,
+        common_spend: Number(row.common_spend.toFixed(2)),
+        vacant_spend: Number(row.vacant_spend.toFixed(2)),
+        total_spend: Number(row.total_spend.toFixed(2)),
+        bill_count: bills,
+        spend_per_unit_per_month: units ? Number((row.total_spend / units / months).toFixed(2)) : null,
+      };
+    });
+  }, [filtered, filters.property, payload.data.property_comparison, unscoped]);
+
+  const commodityRollups = useMemo(() => buildCommodityRollups(filtered), [filtered]);
+
+  const [sortKey, setSortKey] = useState<PropertySortKey>("spend_per_unit_per_month");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const sortedProperties = useMemo(() => {
-    return [...propertyRollups].sort((a, b) => {
-      const left = sortKey === "share" ? (total ? a.total_spend / total : 0) : a[sortKey];
-      const right = sortKey === "share" ? (total ? b.total_spend / total : 0) : b[sortKey];
-      return compareValues(left, right, sortDir);
-    });
-  }, [propertyRollups, sortKey, sortDir, total]);
+    return [...comparisonRows].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir));
+  }, [comparisonRows, sortKey, sortDir]);
 
-  const maxTotal = Math.max(0, ...propertyRollups.map((row) => row.total_spend));
+  const maxTotal = Math.max(0, ...comparisonRows.map((row) => row.total_spend));
+  const maxPerUnit = Math.max(0, ...comparisonRows.map((row) => row.spend_per_unit_per_month ?? 0));
   const vacantSeriesEmpty = monthlyExpense.every((row) => row.Vacant === 0);
+  const spendMax = Math.max(0, ...monthlyExpense.map((row) => row.Total));
+  const spendTicks = niceDollarTicks(spendMax);
+  const commodityMax = Math.max(0, ...commodityChart.map((row) => row.Common + row.Vacant));
+  const commodityTicks = niceDollarTicks(commodityMax);
+  const partialMonths = monthlyExpense.filter((row) => row.is_partial);
 
   function toggleSort(key: PropertySortKey) {
     if (sortKey === key) {
@@ -164,53 +303,121 @@ export default function OverviewView({
     <div className="space-y-6">
       <Card className="p-4">
         <p className="text-sm text-[#5C5C5C]">
-          Showing {filtered.length} bill lines totaling {money(total)} · {uniqueBills} bills ·{" "}
+          Showing {billsAndLines(uniqueBills, filtered.length)} totaling {money(total)} ·{" "}
           {DATE_BASIS_LABEL} {timeframeLabel}
         </p>
       </Card>
 
       <Card className="p-4">
-        <SectionTitle
-          title="Total Utility Expense Over Time"
-          subtitle={`${DATE_BASIS_LABEL} ${timeframeLabel} · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`}
-        />
+        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <SectionTitle
+            title="Total Utility Expense Over Time"
+            subtitle={
+              spendBasis === "service"
+                ? `Service period (when used) · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`
+                : `${DATE_BASIS_LABEL} ${timeframeLabel} · Common ${money(common)} (${pct(commonShare)}) · Vacant ${money(vacant)} (${pct(vacantShare)})`
+            }
+          />
+          <div
+            className="inline-flex rounded-full border border-[#D8E8F0] bg-[#F4F8F8] p-1"
+            role="tablist"
+            aria-label="Spend timing"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={spendBasis === "service"}
+              onClick={() => setSpendBasis("service")}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                spendBasis === "service" ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
+              }`}
+            >
+              Service Period (When Used)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={spendBasis === "paid"}
+              onClick={() => setSpendBasis("paid")}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                spendBasis === "paid" ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
+              }`}
+            >
+              Paid Date (Zego Paid)
+            </button>
+          </div>
+        </div>
         {monthlyExpense.length === 0 ? (
           <Empty message="No bills fall in the selected filters." />
         ) : (
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyExpense} margin={{ top: 28, right: 12, left: 8, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis
-                  tick={{ fontSize: 12 }}
-                  domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.18)]}
-                />
-                <Tooltip content={<ExpenseTooltip />} />
-                <Legend />
-                <Bar dataKey="Common" stackId="spend" fill={CHART.common}>
-                  {vacantSeriesEmpty ? (
-                    <LabelList
-                      dataKey="Total"
-                      position="top"
-                      formatter={(value) => money(Number(value))}
-                      style={{ fontSize: 11, fill: "#1C252C" }}
-                    />
-                  ) : null}
-                </Bar>
-                <Bar dataKey="Vacant" stackId="spend" fill={CHART.vacant}>
-                  {vacantSeriesEmpty ? null : (
-                    <LabelList
-                      dataKey="Total"
-                      position="top"
-                      formatter={(value) => money(Number(value))}
-                      style={{ fontSize: 11, fill: "#1C252C" }}
-                    />
-                  )}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyExpense} margin={{ top: 28, right: 12, left: 8, bottom: 8 }}>
+                  <defs>
+                    <pattern id="partialCommon" patternUnits="userSpaceOnUse" width="6" height="6">
+                      <rect width="6" height="6" fill={CHART.common} opacity="0.35" />
+                      <path d="M0 6 L6 0" stroke={CHART.common} strokeWidth="1.5" />
+                    </pattern>
+                    <pattern id="partialVacant" patternUnits="userSpaceOnUse" width="6" height="6">
+                      <rect width="6" height="6" fill={CHART.vacant} opacity="0.35" />
+                      <path d="M0 6 L6 0" stroke={CHART.vacant} strokeWidth="1.5" />
+                    </pattern>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    ticks={spendTicks}
+                    domain={[0, spendTicks[spendTicks.length - 1] ?? "auto"]}
+                    tickFormatter={dollarTick}
+                  />
+                  <Tooltip content={<ExpenseTooltip />} />
+                  <Legend />
+                  <Bar dataKey="Common" stackId="spend" fill={CHART.common}>
+                    {monthlyExpense.map((row) => (
+                      <Cell
+                        key={`common-${row.month}`}
+                        fill={row.is_partial ? "url(#partialCommon)" : CHART.common}
+                      />
+                    ))}
+                    {vacantSeriesEmpty ? (
+                      <LabelList
+                        dataKey="Total"
+                        position="top"
+                        formatter={(value) => money(Number(value))}
+                        style={{ fontSize: 11, fill: "#1C252C" }}
+                      />
+                    ) : null}
+                  </Bar>
+                  <Bar dataKey="Vacant" stackId="spend" fill={CHART.vacant}>
+                    {monthlyExpense.map((row) => (
+                      <Cell
+                        key={`vacant-${row.month}`}
+                        fill={row.is_partial ? "url(#partialVacant)" : CHART.vacant}
+                      />
+                    ))}
+                    {vacantSeriesEmpty ? null : (
+                      <LabelList
+                        dataKey="Total"
+                        position="top"
+                        formatter={(value) => money(Number(value))}
+                        style={{ fontSize: 11, fill: "#1C252C" }}
+                      />
+                    )}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            {partialMonths.length > 0 ? (
+              <p className="partial-month-note">
+                * Partial month
+                {partialMonths.some((row) => row.partial_note)
+                  ? ` — ${partialMonths.map((row) => `${row.month}: ${row.partial_note}`).join(" · ")}`
+                  : ""}
+              </p>
+            ) : null}
+          </>
         )}
       </Card>
 
@@ -219,83 +426,47 @@ export default function OverviewView({
         {commodityChart.length === 0 ? (
           <Empty message="No spend lines match the current filters." />
         ) : (
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={commodityChart} margin={{ bottom: 28, left: 8, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                <XAxis
-                  dataKey="commodity"
-                  interval={0}
-                  angle={-28}
-                  textAnchor="end"
-                  height={64}
-                  tick={{ fontSize: 11 }}
-                />
-                <YAxis tick={{ fontSize: 12 }} domain={[0, "auto"]} />
-                <Tooltip formatter={(value) => money(Number(value))} />
-                <Legend />
-                <Bar dataKey="Common" fill={CHART.common} />
-                <Bar dataKey="Vacant" fill={CHART.vacant} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-4">
-        <SectionTitle
-          title="Property × commodity heatmap"
-          subtitle="Dollar spend by property and commodity for the active consolidation / paid-date filters."
-        />
-        {propertyRollups.length === 0 ? (
-          <Empty message="No bill lines match the current filters." />
-        ) : (
-          <div className="table-wrap">
-            <table className="data heatmap">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  {commodities.map((commodity) => (
-                    <th key={commodity}>{commodity}</th>
-                  ))}
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {propertyRollups.map((row) => (
-                  <tr key={row.property}>
-                    <td>{row.property}</td>
-                    {commodities.map((commodity) => {
-                      const amount = filtered
-                        .filter((bill) => bill.property === row.property && bill.commodity === commodity)
-                        .reduce((sum, bill) => sum + bill.amount, 0);
-                      const intensity = heatmapMax > 0 ? amount / heatmapMax : 0;
-                      return (
-                        <td
-                          key={commodity}
-                          title={`${row.property} · ${commodity}: ${money(amount)}`}
-                          style={{
-                            background: heatColor(amount, heatmapMax),
-                            color: intensity > 0.55 ? "#FFFFFF" : "#1C252C",
-                          }}
-                        >
-                          {amount ? money(amount) : "—"}
-                        </td>
-                      );
-                    })}
-                    <td>{money(row.total_spend)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={commodityChart} margin={{ bottom: 16, left: 8, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                  <XAxis dataKey="commodity" interval={0} tick={{ fontSize: 12 }} />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    ticks={commodityTicks}
+                    domain={[0, commodityTicks[commodityTicks.length - 1] ?? "auto"]}
+                    tickFormatter={dollarTick}
+                  />
+                  <Tooltip formatter={(value) => money(Number(value))} />
+                  <Legend />
+                  <Bar dataKey="Common" fill={CHART.common} />
+                  <Bar dataKey="Vacant" fill={CHART.vacant} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {tinyCommodities.map((row) => (
+                <div
+                  key={row.commodity}
+                  className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] px-3 py-2"
+                >
+                  <p className="text-xs font-medium text-[#5C5C5C]">{row.commodity}</p>
+                  <p className="text-sm font-semibold text-[#1C252C]">{money(row.total_spend)}</p>
+                  <p className="text-xs text-[#5C5C5C]">
+                    Common {money(row.common_spend)} · Vacant {money(row.vacant_spend)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </Card>
 
       <Card className="p-4">
         <SectionTitle
           title="Property comparison"
-          subtitle="Usage, days, and cost per unit stay in the commodity detail because mixed meters cannot be added."
+          subtitle="Raw dollars plus unit-normalized spend. Default sort is $/Unit/Mo. Bills and lines are labeled separately."
         />
         {sortedProperties.length === 0 ? (
           <Empty message="No bill lines match the current filters." />
@@ -307,11 +478,14 @@ export default function OverviewView({
                   {(
                     [
                       ["property", "Property"],
-                      ["bill_count", "Bills"],
+                      ["total_units", "Units"],
+                      ["total_spend", "Total Spend"],
                       ["common_spend", "Common"],
                       ["vacant_spend", "Vacant"],
-                      ["total_spend", "Total"],
-                      ["share", "% of Spend"],
+                      ["bill_count", "Bills · Lines"],
+                      ["spend_per_unit_per_month", "$/Unit/Mo"],
+                      ["common_per_occupied_unit_day", "$/Occupied Unit-Day"],
+                      ["vacant_per_vacant_unit_day", "$/Vacant Unit-Day"],
                     ] as Array<[PropertySortKey, string]>
                   ).map(([key, label]) => (
                     <SortHeader
@@ -325,22 +499,33 @@ export default function OverviewView({
                 </tr>
               </thead>
               <tbody>
-                {sortedProperties.map((row: PropertyRollup) => (
+                {sortedProperties.map((row) => (
                   <tr key={row.property}>
                     <td>{row.property}</td>
-                    <td>{row.bill_count}</td>
+                    <td>{row.total_units || "—"}</td>
+                    <td>
+                      <InCellBar value={row.total_spend} max={maxTotal} label={money(row.total_spend)} />
+                    </td>
                     <td>{money(row.common_spend)}</td>
                     <td>{money(row.vacant_spend)}</td>
+                    <td>{billsAndLines(row.bill_count, row.line_count)}</td>
                     <td>
-                      <div className="relative min-w-[8rem]">
-                        <span
-                          className="absolute inset-y-0 left-0 rounded bg-[#E4F0F4]"
-                          style={{ width: `${maxTotal ? (row.total_spend / maxTotal) * 100 : 0}%` }}
-                        />
-                        <span className="relative">{money(row.total_spend)}</span>
-                      </div>
+                      <InCellBar
+                        value={row.spend_per_unit_per_month ?? 0}
+                        max={maxPerUnit}
+                        label={row.spend_per_unit_per_month == null ? "—" : money(row.spend_per_unit_per_month)}
+                      />
                     </td>
-                    <td>{pct(total ? row.total_spend / total : 0)}</td>
+                    <td>
+                      {row.common_per_occupied_unit_day == null
+                        ? "—"
+                        : money(row.common_per_occupied_unit_day)}
+                    </td>
+                    <td>
+                      {row.vacant_per_vacant_unit_day == null
+                        ? "—"
+                        : money(row.vacant_per_vacant_unit_day)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -421,13 +606,35 @@ export default function OverviewView({
   );
 }
 
+function InCellBar({ value, max, label }: { value: number; max: number; label: string }) {
+  return (
+    <div className="relative min-w-[8rem]">
+      <span
+        className="absolute inset-y-0 left-0 rounded bg-[#E4F0F4]"
+        style={{ width: `${max ? (value / max) * 100 : 0}%` }}
+      />
+      <span className="relative">{label}</span>
+    </div>
+  );
+}
+
 function ExpenseTooltip({
   active,
   payload,
   label,
 }: {
   active?: boolean;
-  payload?: Array<{ payload?: { Common?: number; Vacant?: number; Total?: number } }>;
+  payload?: Array<{
+    payload?: {
+      Common?: number;
+      Vacant?: number;
+      Total?: number;
+      is_partial?: boolean;
+      partial_note?: string | null;
+      unique_bills?: number;
+      bill_lines?: number;
+    };
+  }>;
   label?: string;
 }) {
   if (!active || !payload?.length) return null;
@@ -439,17 +646,12 @@ function ExpenseTooltip({
       <p className="text-[#0074A4]">Common {money(row.Common)}</p>
       <p className="text-[#C47B2B]">Vacant {money(row.Vacant)}</p>
       <p className="font-medium text-[#1C252C]">Total {money(row.Total)}</p>
+      {row.unique_bills != null && row.bill_lines != null ? (
+        <p className="text-[#5C5C5C]">{billsAndLines(row.unique_bills, row.bill_lines)}</p>
+      ) : null}
+      {row.is_partial ? (
+        <p className="mt-1 text-xs text-[#9A5B12]">{row.partial_note || "Partial month"}</p>
+      ) : null}
     </div>
   );
-}
-
-function heatColor(amount: number, max: number): string {
-  if (!amount || max <= 0) return "#F4F8F8";
-  const intensity = Math.min(1, Math.max(0.12, amount / max));
-  const start = [228, 240, 244];
-  const end = [0, 116, 164];
-  const mix = start.map((channel, index) =>
-    Math.round(channel + (end[index] - channel) * intensity),
-  );
-  return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
 }

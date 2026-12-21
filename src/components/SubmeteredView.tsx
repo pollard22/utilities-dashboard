@@ -14,29 +14,29 @@ import {
 } from "recharts";
 import { Card, SectionTitle } from "@/components/ui";
 import { withBasePath } from "@/lib/base-path";
-import { monthOverlapsRange, type GlobalFilters } from "@/lib/filters";
-import { dash, money, num, pct } from "@/lib/format";
+import { dollarTick, money, niceDollarTicks, num, pct } from "@/lib/format";
+import { unifiedBmmRecovery } from "@/lib/recovery";
 import type { DashboardPayload } from "@/lib/types";
+import { dash } from "@/lib/format";
 
 export default function SubmeteredView({
   payload,
-  filters,
 }: {
   payload: DashboardPayload;
-  filters: GlobalFilters;
+  filters?: unknown;
 }) {
   const bmm = payload.data.submetered_bmm;
   const summary = bmm.summary;
-  const cityMaster = summary.total_city_master_cost ?? summary.twelve_month_city_master_cost ?? 0;
-  const conserviceBilled = summary.total_conservice_billed ?? summary.twelve_month_conservice_billed;
-  const uncollected = summary.total_uncollected ?? summary.twelve_month_uncollected ?? 0;
-  const unitsTotal = summary.units_total ?? summary.latest_units_total;
-  const uncollectedPerUnit = summary.total_uncollected_per_unit ?? 0;
-  const uncollectedPerUnitMonth = summary.avg_monthly_uncollected_per_unit ?? 0;
-  const recoveryVsCity = summary.twelve_month_recovery_pct_vs_city ?? summary.overall_recovery_pct;
-  const monthlyRows = bmm.monthly.filter((row) =>
-    monthOverlapsRange(row.month, filters.startDate, filters.endDate),
-  );
+  const recovery = unifiedBmmRecovery(payload.data);
+  const cityMaster = recovery?.full_period_city_master_cost ?? summary.total_city_master_cost ?? 0;
+  const conserviceBilled =
+    recovery?.full_period_conservice_billed ?? summary.total_conservice_billed ?? 0;
+  const uncollected = recovery?.full_period_uncollected ?? summary.total_uncollected ?? 0;
+  const unitsTotal = recovery?.units_total ?? summary.units_total ?? summary.latest_units_total;
+  const uncollectedPerUnit = recovery?.cost_per_unit ?? summary.cost_per_unit ?? 0;
+  const uncollectedPerUnitMonth =
+    recovery?.cost_per_unit_per_month ?? summary.cost_per_unit_per_month ?? 0;
+  const monthlyRows = bmm.monthly;
 
   const monthlyChart = monthlyRows.map((row) => ({
     month: row.month,
@@ -44,46 +44,80 @@ export default function SubmeteredView({
     Billed: row.conservice_billed,
     Uncollected: row.uncollected_amount,
     recoveryVsCity: row.recovery_pct == null ? null : Number((row.recovery_pct * 100).toFixed(1)),
-    conservice: row.conservice_recovery_pct === null ? null : Number((row.conservice_recovery_pct * 100).toFixed(1)),
-    rollingConservice:
-      row.rolling_3m_conservice_rec_pct === null
+    rolling:
+      row.rolling_3m_recovery_pct == null
         ? null
-        : Number((row.rolling_3m_conservice_rec_pct * 100).toFixed(1)),
+        : Number((row.rolling_3m_recovery_pct * 100).toFixed(1)),
     gallonsBilled: row.gallons_billed,
     cityGallons: row.city_master_gallons ?? row.gallons_total,
     unitsBilled: row.units_billed,
   }));
+  const dollarMax = Math.max(
+    0,
+    ...monthlyChart.flatMap((row) => [row.CityMaster ?? 0, row.Billed ?? 0, row.Uncollected ?? 0]),
+  );
+  const dollarTicks = niceDollarTicks(dollarMax);
 
   return (
     <div className="space-y-6">
+      <Card className="p-5">
+        <p className="text-sm font-medium text-[#5C5C5C]">Conservice Recovery Rate</p>
+        <p className="mt-2 text-4xl font-semibold text-[#1C252C]">
+          {pct(recovery?.rolling_3m_recovery_pct)}
+        </p>
+        <p className="mt-1 text-sm font-medium text-[#0074A4]">
+          Rolling 3-Month · {recovery?.rolling_3m_label ?? "Oct–Dec 2026"}
+        </p>
+        <p className="mt-3 text-sm text-[#1C252C]">
+          Full-Period ({recovery?.period_label ?? "Jan–Dec 2026"}):{" "}
+          <span className="font-semibold">{pct(recovery?.full_period_recovery_pct)}</span>
+        </p>
+        <p className="mt-1 text-sm text-[#5C5C5C]">
+          {money(conserviceBilled)} ÷ {money(cityMaster)} · uncollected {money(uncollected)} ·{" "}
+          {money(uncollectedPerUnit)}/unit · {money(uncollectedPerUnitMonth)}/unit/mo across{" "}
+          {recovery?.months_count ?? 12} months / {unitsTotal} units
+        </p>
+        <p className="mt-2 text-xs text-[#5C5C5C]">
+          {recovery?.definition ??
+            "Conservice resident billed ÷ City of Moscow Mills actual master bills"}
+          . This tab is Boulders at Moscow Mills for Jan–Dec 2026 and does not use the global
+          filters.
+        </p>
+      </Card>
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">City Master Cost</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(cityMaster)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            City of Moscow Mills water & sewer · {summary.months_range ?? "Jan–Dec 2026"}
+            City of Moscow Mills water & sewer · {recovery?.period_label ?? "Jan–Dec 2026"}
           </p>
         </Card>
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Conservice Billed</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(conserviceBilled)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            Resident charges vs city master · recovery {pct(recoveryVsCity)}
+            Resident charges vs city master · full-period recovery{" "}
+            {pct(recovery?.full_period_recovery_pct)}
           </p>
         </Card>
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Total Uncollected</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(uncollected)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {money(uncollectedPerUnit)} / unit across {unitsTotal} units · {money(uncollectedPerUnitMonth)} / unit / mo
-            average
+            {money(uncollectedPerUnit)} / unit across {unitsTotal} units ·{" "}
+            {money(uncollectedPerUnitMonth)} / unit / mo
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">Uncollected / Unit</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(uncollectedPerUnit)}</p>
+          <p className="text-sm text-[#5C5C5C]">Rolling 3-Month Recovery</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+            {pct(recovery?.rolling_3m_recovery_pct)}
+          </p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {money(uncollected)} uncollected Jan–Dec · {money(uncollectedPerUnitMonth)} / unit / mo
+            {money(recovery?.rolling_3m_conservice_billed)} billed of{" "}
+            {money(recovery?.rolling_3m_city_master_cost)} city master ·{" "}
+            {recovery?.rolling_3m_label ?? "Oct–Dec 2026"}
           </p>
         </Card>
       </div>
@@ -96,7 +130,12 @@ export default function SubmeteredView({
               <BarChart data={monthlyChart}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis
+                  tick={{ fontSize: 11 }}
+                  ticks={dollarTicks}
+                  domain={[0, dollarTicks[dollarTicks.length - 1] ?? "auto"]}
+                  tickFormatter={dollarTick}
+                />
                 <Tooltip formatter={(value) => money(Number(value))} />
                 <Legend />
                 <Bar dataKey="CityMaster" name="City master" fill="#1C252C" />
@@ -109,19 +148,29 @@ export default function SubmeteredView({
         <Card className="p-4">
           <SectionTitle
             title="Monthly recovery vs city master"
-            subtitle="Recovery compares Conservice billed charges with City of Moscow Mills master cost."
+            subtitle="Single-month billing-cycle swings are smoothed by the rolling 3-month recovery."
           />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={monthlyChart}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#D8E8F0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
                 <Tooltip formatter={(value) => `${value}%`} />
                 <Legend />
-                <Line type="monotone" dataKey="recoveryVsCity" name="Conservice vs city master" stroke="#0074A4" connectNulls={false} />
-                <Line type="monotone" dataKey="conservice" name="Conservice billed vs expense" stroke="#0F766E" />
-                <Line type="monotone" dataKey="rollingConservice" name="Rolling 3-mo Conservice" stroke="#C47B2B" />
+                <Line
+                  type="monotone"
+                  dataKey="recoveryVsCity"
+                  name="Monthly vs city master"
+                  stroke="#0074A4"
+                  connectNulls={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="rolling"
+                  name="Rolling 3-Mo %"
+                  stroke="#C47B2B"
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -160,7 +209,10 @@ export default function SubmeteredView({
 
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <SectionTitle title="Monthly recovery detail" />
+          <SectionTitle
+            title="Monthly recovery detail"
+            subtitle="All 12 months, Jan–Dec 2026, with rolling 3-month recovery."
+          />
           <a
             className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#1C252C]"
             href={withBasePath("/api/submetered.csv")}
@@ -182,6 +234,7 @@ export default function SubmeteredView({
                 <th>City Master Gallons</th>
                 <th>Conservice Billed Gallons</th>
                 <th>Recovery %</th>
+                <th>Rolling 3-Mo %</th>
                 <th>Units billed</th>
                 <th>Source</th>
               </tr>
@@ -199,6 +252,7 @@ export default function SubmeteredView({
                   <td>{num(row.city_master_gallons ?? row.gallons_total, 2)}</td>
                   <td>{num(row.gallons_billed, 2)}</td>
                   <td>{pct(row.recovery_pct ?? row.conservice_recovery_pct)}</td>
+                  <td>{pct(row.rolling_3m_recovery_pct)}</td>
                   <td>{dash(row.units_billed)}</td>
                   <td>{row.source}</td>
                 </tr>
