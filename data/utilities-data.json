@@ -53166,6 +53166,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "104RA",
       "title": "Meter 104RA: Higher than Expected Consumption",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02DC5D (Water). Measured 1,554 \u2014 about 5.1\u00d7 this meter's typical 305 over the 6-day cycle since Dec 1, 2026.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53176,6 +53177,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "108RA",
       "title": "Meter 108RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02DC7F (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53186,6 +53188,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "119RA",
       "title": "Meter 119RA: Higher than Expected Consumption",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02DC7C (Water). Measured 6,157 \u2014 about 20.2\u00d7 this meter's typical 305 over the 6-day cycle since Dec 1, 2026.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53196,6 +53199,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "150RA",
       "title": "Meter 150RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02D950 (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53206,6 +53210,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "153RA",
       "title": "Meter 153RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02D71D (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53216,6 +53221,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "154RA",
       "title": "Meter 154RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02DC6D (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53226,6 +53232,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "152RA",
       "title": "Meter 152RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02D98B (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53236,6 +53243,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "135RA",
       "title": "Meter 135RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02D94E (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53246,6 +53254,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "133RA",
       "title": "Meter 133RA: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A02D723 (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53256,6 +53265,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "50SD",
       "title": "Meter 50SD: Consumption is appearing as negative",
+      "date": "2026-12-09",
       "detail": "Transponder 5A005D54 (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53266,6 +53276,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "BMM1 & BMM2",
       "title": "BMM recovery 36.2% in 2026-06",
+      "date": "2026-06-30",
       "detail": "Gross master cost $2,272.79 vs collected $823.02 (net owner cost $1,449.77).",
       "metric": 0.3621,
       "source": "Drive Tracker (COW vs 4000-316)"
@@ -53276,6 +53287,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "BMM1 & BMM2",
       "title": "BMM recovery 39.3% in 2026-07",
+      "date": "2026-07-31",
       "detail": "Gross master cost $3,495.55 vs collected $1,374.65 (net owner cost $2,120.90).",
       "metric": 0.3933,
       "source": "Drive Tracker (COW vs 4000-316)"
@@ -53286,6 +53298,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "BMM1 & BMM2",
       "title": "BMM recovery 35.6% in 2026-08",
+      "date": "2026-08-31",
       "detail": "Gross master cost $4,698.29 vs collected $1,670.72 (net owner cost $3,027.57).",
       "metric": 0.3556,
       "source": "Drive Tracker (COW vs 4000-316)"
@@ -53296,6 +53309,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "128",
       "title": "High vacant Electric charge: $171.74",
+      "date": "2026-10-15",
       "detail": "Unit 128 (Cuivre River Electric Cooperative Inc, Acct 251288-004) billed $171.74 for 33 days (2026-10-15 to 2026-11-16), $5.20/day.",
       "metric": 171.74,
       "source": "Arcadia GLTRN"
@@ -53306,6 +53320,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "138",
       "title": "High vacant Electric charge: $116.71",
+      "date": "2026-10-15",
       "detail": "Unit 138 (Cuivre River Electric Cooperative Inc, Acct 251288-044) billed $116.71 for 33 days (2026-10-15 to 2026-11-16), $3.54/day.",
       "metric": 116.71,
       "source": "Arcadia GLTRN"
@@ -53316,6 +53331,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "146",
       "title": "High vacant Electric charge: $109.58",
+      "date": "2026-10-15",
       "detail": "Unit 146 (Cuivre River Electric Cooperative Inc, Acct 251288-048) billed $109.58 for 33 days (2026-10-15 to 2026-11-16), $3.32/day.",
       "metric": 109.58,
       "source": "Arcadia GLTRN"
@@ -53326,6 +53342,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "148",
       "title": "High vacant Electric charge: $124.14",
+      "date": "2026-10-15",
       "detail": "Unit 148 (Cuivre River Electric Cooperative Inc, Acct 251288-049) billed $124.14 for 33 days (2026-10-15 to 2026-11-16), $3.76/day.",
       "metric": 124.14,
       "source": "Arcadia GLTRN"
@@ -53336,6 +53353,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "150",
       "title": "High vacant Electric charge: $110.48",
+      "date": "2026-10-15",
       "detail": "Unit 150 (Cuivre River Electric Cooperative Inc, Acct 251288-033) billed $110.48 for 33 days (2026-10-15 to 2026-11-16), $3.35/day.",
       "metric": 110.48,
       "source": "Arcadia GLTRN"
@@ -53346,6 +53364,7 @@
       "property": "Vista on the Park",
       "unit": "205",
       "title": "High vacant Water charge: $198.53",
+      "date": "2026-11-03",
       "detail": "Unit 205 (PWSD #2 of St. Charles County, Acct 24-2475-1) billed $198.53 for 17 days (2026-11-03 to 2026-11-19), $11.68/day.",
       "metric": 198.53,
       "source": "Arcadia GLTRN"
@@ -53356,6 +53375,7 @@
       "property": "Vista on the Park",
       "unit": "208",
       "title": "High vacant Sewer charge: $225.30",
+      "date": "2026-11-04",
       "detail": "Unit 208 (PWSD #2 of St. Charles County, Acct 24-2478-1) billed $225.30 for 28 days (2026-11-04 to 2026-12-01), $8.05/day.",
       "metric": 225.3,
       "source": "Arcadia GLTRN"
@@ -53366,6 +53386,7 @@
       "property": "Portfolio",
       "unit": "",
       "title": "31 Arcadia bills (Dec 1-17) not yet matched in AppFolio Cash GL",
+      "date": "2026-12-17",
       "detail": "Total $3,016.92 across 31 bills in Dec 1-17 consolidations did not match a posted Cash GL entry as of Dec 17 (in-flight payment timing or direct-pay).",
       "metric": 3016.92,
       "source": "GLTRN vs AppFolio GL"
@@ -53376,6 +53397,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "96SD",
       "title": "Meter 96SD: Lower than Expected Consumption",
+      "date": "2026-12-09",
       "detail": "Transponder 5A005C01 (Water). Measured 2 \u2014 about 100% below this meter's typical 594 over the 6-day cycle since Dec 1, 2026.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53386,6 +53408,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "49NA",
       "title": "Meter 49NA: Zero consumption",
+      "date": "2026-12-09",
       "detail": "Transponder 5A006031 (Water). Needs physical/transponder inspection.",
       "metric": 1,
       "source": "Conservice Meter Troubleshooting (2026-12-09)"
@@ -53396,6 +53419,7 @@
       "property": "Bennington Place",
       "unit": "B-201",
       "title": "Late fee on Ameren Missouri (7830211320)",
+      "date": "2026-10-21",
       "detail": "Bill 390842959 (2026-10-21 to 2026-11-19) includes $0.24 late fee on $0.24 line.",
       "metric": 0.24,
       "source": "Arcadia GLTRN"
@@ -53406,6 +53430,7 @@
       "property": "Bennington Place",
       "unit": "B-201",
       "title": "Late fee on Ameren Missouri (730211311)",
+      "date": "2026-10-21",
       "detail": "Bill 390842959 (2026-10-21 to 2026-11-19) includes $0.24 late fee on $0.24 line.",
       "metric": 0.24,
       "source": "Arcadia GLTRN"
@@ -53416,6 +53441,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "127",
       "title": "Late fee on Cuivre River Electric Cooperative Inc (251288-021)",
+      "date": "2026-10-15",
       "detail": "Bill 391232984 (2026-10-15 to 2026-11-16) includes $0.93 late fee on $44.71 line.",
       "metric": 0.93,
       "source": "Arcadia GLTRN"
@@ -53426,6 +53452,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "58 Nassau",
       "title": "Late fee on Cuivre River Electric Cooperative Inc (251288-041)",
+      "date": "2026-10-15",
       "detail": "Bill 391223026 (2026-10-15 to 2026-11-16) includes $0.69 late fee on $56.24 line.",
       "metric": 0.69,
       "source": "Arcadia GLTRN"
@@ -53436,6 +53463,7 @@
       "property": "KCC - Woolf Road Apartments",
       "unit": "443",
       "title": "Late fee on Ameren Missouri (2923070024)",
+      "date": "2026-10-08",
       "detail": "Bill 390770216 (2026-10-08 to 2026-11-05) includes $0.59 late fee on $26.30 line.",
       "metric": 0.59,
       "source": "Arcadia GLTRN"
@@ -53446,6 +53474,7 @@
       "property": "Boulders at Moscow Mills",
       "unit": "BMM1 & BMM2",
       "title": "BMM recovery 67.5% in 2026-02",
+      "date": "2026-02-28",
       "detail": "Gross master cost $974.06 vs collected $657.03 (net owner cost $317.03).",
       "metric": 0.6745,
       "source": "Drive Tracker (COW vs 4000-316)"
@@ -53456,6 +53485,7 @@
       "property": "Portfolio",
       "unit": "",
       "title": "80 duplicate GLTRN lines removed from re-sent consolidations",
+      "date": "2026-12-19",
       "detail": "Arcadia consolidations 3832014/3832960/3834165/3836268 (Common) and 3832015/3832961/3834166/3836269 (Vacant) re-sent overlapping bills; deduplicated by bill_id.",
       "metric": 80,
       "source": "Arcadia GLTRN Audit"

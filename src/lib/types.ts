@@ -446,6 +446,7 @@ export interface Alert {
   property: string;
   unit: string;
   title: string;
+  date?: string;
   detail: string;
   metric: number;
   source: string;

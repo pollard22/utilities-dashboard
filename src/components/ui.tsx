@@ -73,6 +73,41 @@ export function ClearedBadge() {
   return <Badge tone="teal">Cleared</Badge>;
 }
 
+export function SyncStatusPill({
+  status,
+  onRefresh,
+}: {
+  status: "syncing" | "synced" | "offline";
+  onRefresh?: () => void;
+}) {
+  const offline = status === "offline";
+  const label = status === "syncing" ? "Syncing…" : offline ? "Offline — local cache" : "Synced";
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
+          offline ? "bg-[#F8EBD9] text-[#9A5B12]" : "bg-[#D7EFEA] text-[#0F766E]"
+        }`}
+      >
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-[#C47B2B]" : "bg-[#0F766E]"}`}
+          aria-hidden="true"
+        />
+        {label}
+      </span>
+      {onRefresh ? (
+        <button
+          type="button"
+          className="text-xs font-medium text-[#0074A4] underline"
+          onClick={onRefresh}
+        >
+          Refresh
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function Field({
   label,
   children,
