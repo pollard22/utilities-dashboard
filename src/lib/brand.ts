@@ -24,4 +24,7 @@ export const CHART = {
   billed: BRAND.healthy,
   collected: BRAND.blue,
   rolling: BRAND.vacant,
+  electric: BRAND.blue,
+  waterSewer: BRAND.healthy,
+  gas: BRAND.high,
 } as const;
