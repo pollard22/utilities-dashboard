@@ -6,6 +6,7 @@ import BillsView from "@/components/BillsView";
 import SubmeteredView from "@/components/SubmeteredView";
 import ReconciliationView from "@/components/ReconciliationView";
 import VacantView from "@/components/VacantView";
+import LeaseOverlapsView from "@/components/LeaseOverlapsView";
 import AlertsView from "@/components/AlertsView";
 import FilterBar from "@/components/FilterBar";
 import { Card } from "@/components/ui";
@@ -22,6 +23,7 @@ import type { DashboardPayload } from "@/lib/types";
 const TABS = [
   { id: "overview", label: "Overview & Comparisons", hash: "overview" },
   { id: "vacant", label: "Vacant", hash: "vacant" },
+  { id: "lease-overlaps", label: "Lease Overlaps", hash: "lease-overlaps" },
   { id: "common-bills", label: "Common Bills", hash: "common-bills" },
   { id: "submetered", label: "Submetered Recovery", hash: "submetered" },
   { id: "recon", label: "Accounting", hash: "accounting" },
@@ -35,6 +37,7 @@ const HASH_ALIASES: Record<string, TabId> = {
   "utility-bills": "vacant",
   "vacant-bills": "vacant",
   "vacant-unit-burn": "vacant",
+  "lease-overlap": "lease-overlaps",
   recon: "recon",
   accounting: "recon",
 };
@@ -262,6 +265,9 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
         {tab === "submetered" ? <SubmeteredView payload={payload} filters={filters} /> : null}
         {tab === "recon" ? <ReconciliationView payload={payload} filters={filters} /> : null}
         {tab === "vacant" ? <VacantView payload={payload} filters={filters} /> : null}
+        {tab === "lease-overlaps" ? (
+          <LeaseOverlapsView payload={payload} filters={filters} />
+        ) : null}
         {tab === "alerts" ? <AlertsView payload={payload} filters={filters} /> : null}
       </main>
 
