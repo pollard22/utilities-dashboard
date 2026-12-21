@@ -53312,7 +53312,10 @@
       "date": "2026-10-15",
       "detail": "Unit 128 (Cuivre River Electric Cooperative Inc, Acct 251288-004) billed $171.74 for 33 days (2026-10-15 to 2026-11-16), $5.20/day.",
       "metric": 171.74,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391232980",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHTy4lJwNmGdH2JxvQGTmCrQ%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53323,7 +53326,10 @@
       "date": "2026-10-15",
       "detail": "Unit 138 (Cuivre River Electric Cooperative Inc, Acct 251288-044) billed $116.71 for 33 days (2026-10-15 to 2026-11-16), $3.54/day.",
       "metric": 116.71,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391223029",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=6Au0s2KC1ha5QbD%2fmewOkOw0pbFPmOGgpZLKYnjQzSM%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53334,7 +53340,10 @@
       "date": "2026-10-15",
       "detail": "Unit 146 (Cuivre River Electric Cooperative Inc, Acct 251288-048) billed $109.58 for 33 days (2026-10-15 to 2026-11-16), $3.32/day.",
       "metric": 109.58,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391223033",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNajtea3PtjoQHvLOBOTWlHE%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53345,7 +53354,10 @@
       "date": "2026-10-15",
       "detail": "Unit 148 (Cuivre River Electric Cooperative Inc, Acct 251288-049) billed $124.14 for 33 days (2026-10-15 to 2026-11-16), $3.76/day.",
       "metric": 124.14,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391223034",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNQbtfQ4p2EiIFP8ik6Rq7PA%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53356,7 +53368,10 @@
       "date": "2026-10-15",
       "detail": "Unit 150 (Cuivre River Electric Cooperative Inc, Acct 251288-033) billed $110.48 for 33 days (2026-10-15 to 2026-11-16), $3.35/day.",
       "metric": 110.48,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391232978",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=%2bcKgFfvdE3tQ5o2iVtE8kpKUXAW5vuvg0Wl%2fEzUC3bI%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53367,7 +53382,10 @@
       "date": "2026-11-03",
       "detail": "Unit 205 (PWSD #2 of St. Charles County, Acct 24-2475-1) billed $198.53 for 17 days (2026-11-03 to 2026-11-19), $11.68/day.",
       "metric": 198.53,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391169625",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=3I4%2fFDOPY%2fEjVG0bnhyfc0BG2%2b6zdTf37ugUI3%2bSnyg%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "High",
@@ -53378,7 +53396,10 @@
       "date": "2026-11-04",
       "detail": "Unit 208 (PWSD #2 of St. Charles County, Acct 24-2478-1) billed $225.30 for 28 days (2026-11-04 to 2026-12-01), $8.05/day.",
       "metric": 225.3,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391558163",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=9BqPFIEn8crsiD3TkFonY6cAU9eyNNvNkDMK65xeyoI%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53389,7 +53410,10 @@
       "date": "2026-12-17",
       "detail": "Total $3,016.92 across 31 bills in Dec 1-17 consolidations did not match a posted Cash GL entry as of Dec 17 (in-flight payment timing or direct-pay).",
       "metric": 3016.92,
-      "source": "GLTRN vs AppFolio GL"
+      "source": "GLTRN vs AppFolio GL",
+      "tab_target": "accounting",
+      "pdf_label": "View in Accounting",
+      "action_label": "View in Accounting"
     },
     {
       "severity": "Medium",
@@ -53422,7 +53446,10 @@
       "date": "2026-10-21",
       "detail": "Bill 390842959 (2026-10-21 to 2026-11-19) includes $0.24 late fee on $0.24 line.",
       "metric": 0.24,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "390842959",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=2o%2fvy4GIXG67MU1wPFO2TAfdnBH7y%2f2U3BshNqRJTPI%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53433,7 +53460,10 @@
       "date": "2026-10-21",
       "detail": "Bill 390842959 (2026-10-21 to 2026-11-19) includes $0.24 late fee on $0.24 line.",
       "metric": 0.24,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "390842959",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=2o%2fvy4GIXG67MU1wPFO2TAfdnBH7y%2f2U3BshNqRJTPI%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53444,7 +53474,10 @@
       "date": "2026-10-15",
       "detail": "Bill 391232984 (2026-10-15 to 2026-11-16) includes $0.93 late fee on $44.71 line.",
       "metric": 0.93,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391232984",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHZOCRa4c%2bPZwdw%2fO2R%2bdGgo%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53455,7 +53488,10 @@
       "date": "2026-10-15",
       "detail": "Bill 391223026 (2026-10-15 to 2026-11-16) includes $0.69 late fee on $56.24 line.",
       "metric": 0.69,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "391223026",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=6Au0s2KC1ha5QbD%2fmewOkH%2bUwtXtz0vC68Y3Y5eGE8w%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53466,7 +53502,10 @@
       "date": "2026-10-08",
       "detail": "Bill 390770216 (2026-10-08 to 2026-11-05) includes $0.59 late fee on $26.30 line.",
       "metric": 0.59,
-      "source": "Arcadia GLTRN"
+      "source": "Arcadia GLTRN",
+      "bill_id": "390770216",
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=S2csoKE73%2bmJWWxEj17OtdJeRZUKguSWxdTYH3IOMYU%3d",
+      "pdf_label": "View Bill PDF"
     },
     {
       "severity": "Medium",
@@ -53488,7 +53527,10 @@
       "date": "2026-12-19",
       "detail": "Arcadia consolidations 3832014/3832960/3834165/3836268 (Common) and 3832015/3832961/3834166/3836269 (Vacant) re-sent overlapping bills; deduplicated by bill_id.",
       "metric": 80,
-      "source": "Arcadia GLTRN Audit"
+      "source": "Arcadia GLTRN Audit",
+      "tab_target": "accounting",
+      "pdf_label": "View in Accounting",
+      "action_label": "View in Accounting"
     }
   ],
   "historical_backfill": {

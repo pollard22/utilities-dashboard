@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import { Card, Empty, SectionTitle, SeverityBadge, SyncStatusPill } from "@/components/ui";
 import {
   alertContext,
@@ -27,6 +28,7 @@ export default function NewUtilityAlerts({
   onClear,
   onOpenAlerts,
   onViewCleared,
+  onOpenAccounting,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
@@ -36,6 +38,7 @@ export default function NewUtilityAlerts({
   onClear: (keys: string[], label: string) => void;
   onOpenAlerts: () => void;
   onViewCleared: () => void;
+  onOpenAccounting: () => void;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const keyed = useMemo(() => keyAlerts(payload.data.alerts), [payload.data.alerts]);
@@ -127,6 +130,7 @@ export default function NewUtilityAlerts({
                 setExpanded((current) => ({ ...current, [group.key]: !current[group.key] }))
               }
               onClear={onClear}
+              onOpenAccounting={onOpenAccounting}
             />
           ))}
         </div>
@@ -140,53 +144,78 @@ function AlertGroupCard({
   expanded,
   onToggle,
   onClear,
+  onOpenAccounting,
 }: {
   group: AlertGroup;
   expanded: boolean;
   onToggle: () => void;
   onClear: (keys: string[], label: string) => void;
+  onOpenAccounting: () => void;
 }) {
   const grouped = group.alerts.length > 1;
   const dates = groupDateLabel(group);
+  const single = grouped ? null : group.alerts[0];
   return (
     <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3 sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <button
-          type="button"
-          className="min-w-0 flex-1 text-left"
-          onClick={grouped ? onToggle : undefined}
-          disabled={!grouped}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <SeverityBadge value={group.severity} />
-            <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
-            {grouped ? (
+        {grouped ? (
+          <button
+            type="button"
+            className="min-w-0 flex-1 text-left"
+            onClick={onToggle}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <SeverityBadge value={group.severity} />
+              <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
               <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
                 {group.alerts.length}
               </span>
-            ) : null}
-            {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
-          </div>
-          <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
-          {!grouped ? <AlertSummary item={group.alerts[0]} /> : null}
-          {grouped ? (
+              {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
+            </div>
+            <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
             <p className="mt-1 text-xs text-[#5C5C5C]">
               {expanded ? "Hide individual alerts" : "Expand to clear one alert at a time"}
             </p>
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1 text-left">
+            <div className="flex flex-wrap items-center gap-2">
+              <SeverityBadge value={group.severity} />
+              <span className="text-xs font-medium text-[#5C5C5C]">{group.category}</span>
+              {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
+            </div>
+            <p className="mt-2 text-sm font-semibold text-[#1C252C]">
+              {single ? (
+                <>
+                  {single.alert.property}:{" "}
+                  <AlertTitle alert={single.alert} onOpenAccounting={onOpenAccounting}>
+                    {single.alert.title}
+                  </AlertTitle>
+                </>
+              ) : (
+                groupTitle(group)
+              )}
+            </p>
+            {single ? <AlertSummary item={single} /> : null}
+          </div>
+        )}
+        <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+          {single ? (
+            <AlertActionChip alert={single.alert} onOpenAccounting={onOpenAccounting} />
           ) : null}
-        </button>
-        <button
-          type="button"
-          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
-          onClick={() =>
-            onClear(
-              group.alerts.map((item) => item.key),
-              grouped ? "Group cleared" : "Alert cleared",
-            )
-          }
-        >
-          {grouped ? "Clear Group" : "Clear"}
-        </button>
+          <button
+            type="button"
+            className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:w-auto"
+            onClick={() =>
+              onClear(
+                group.alerts.map((item) => item.key),
+                grouped ? "Group cleared" : "Alert cleared",
+              )
+            }
+          >
+            {grouped ? "Clear Group" : "Clear"}
+          </button>
+        </div>
       </div>
 
       {grouped && expanded
@@ -205,16 +234,23 @@ function AlertGroupCard({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-sm font-semibold text-[#1C252C]">{item.alert.title}</p>
+                <p className="mt-1 text-sm font-semibold text-[#1C252C]">
+                  <AlertTitle alert={item.alert} onOpenAccounting={onOpenAccounting}>
+                    {item.alert.title}
+                  </AlertTitle>
+                </p>
                 <AlertSummary item={item} />
               </div>
-              <button
-                type="button"
-                className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
-                onClick={() => onClear([item.key], "Alert cleared")}
-              >
-                Clear
-              </button>
+              <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+                <AlertActionChip alert={item.alert} onOpenAccounting={onOpenAccounting} />
+                <button
+                  type="button"
+                  className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+                  onClick={() => onClear([item.key], "Alert cleared")}
+                >
+                  Clear
+                </button>
+              </div>
             </div>
           ))
         : null}
