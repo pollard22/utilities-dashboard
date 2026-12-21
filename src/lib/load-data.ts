@@ -106,11 +106,7 @@ function sanitizeUiData(data: UtilitiesData): UtilitiesData {
           method:
             "Vacant-coded Arcadia bill lines whose service period overlaps the current AppFolio lease occupancy of a tenant at the same property and unit. Overlap days are inclusive; estimated overlap amount = line amount x overlap days / bill days.",
         },
-        items: data.lease_overlaps.items.map((item) => {
-          const rest = { ...item };
-          delete rest.lease_status;
-          return rest;
-        }),
+        items: data.lease_overlaps.items.map((item) => ({ ...item })),
       }
     : undefined;
 

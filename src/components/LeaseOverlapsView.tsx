@@ -10,6 +10,7 @@ import {
   SortHeader,
   compareValues,
   inputClass,
+  secondaryButtonClass,
 } from "@/components/ui";
 import {
   addDaysIso,
@@ -18,7 +19,9 @@ import {
 } from "@/lib/filters";
 import {
   billImageHref,
+  dash,
   formatCompactDateRange,
+  formatLongDate,
   formatLongDateRange,
   inInclusiveDateRange,
   isoDate,
@@ -31,6 +34,10 @@ import type {
   LeaseOverlapSummary,
   SortDir,
 } from "@/lib/types";
+
+type OverlapViewMode = "tenant" | "bills";
+
+type TenantSortKey = "prorated" | "days" | "bills" | "tenant" | "property";
 
 type OverlapSortKey =
   | "property"
@@ -50,6 +57,67 @@ const OVERLAP_NUMERIC = new Set<OverlapSortKey>([
   "estimated_overlap_amount",
   "bill_amount",
 ]);
+
+const TENANT_NUMERIC = new Set<TenantSortKey>(["prorated", "days", "bills"]);
+
+const TENANT_SORTS: Array<[TenantSortKey, string]> = [
+  ["prorated", "Prorated Overlap $"],
+  ["days", "Overlap Days"],
+  ["bills", "Bills"],
+  ["tenant", "Tenant"],
+  ["property", "Property/Unit"],
+];
+
+interface TenantOverlapGroup {
+  key: string;
+  property: string;
+  unit: string;
+  tenant: string;
+  lease_status: string;
+  lease_from: string;
+  lease_to: string;
+  move_in: string;
+  move_out: string;
+  commodities: string[];
+  bills: number;
+  overlapDays: number;
+  prorated: number;
+  items: LeaseOverlapItem[];
+}
+
+function tenantKey(row: LeaseOverlapItem): string {
+  return `${row.property}\u0000${row.unit}\u0000${row.tenant}`;
+}
+
+function commodityPills(commodities: string[]): string[] {
+  const set = new Set(commodities);
+  const pills: string[] = [];
+  if (set.has("Electric")) pills.push("Electric");
+  if (set.has("Natural Gas") || set.has("Gas")) pills.push("Gas");
+  const water = set.has("Water");
+  const sewer = set.has("Sewer");
+  if (water && sewer) pills.push("Water/Sewer");
+  else if (water) pills.push("Water");
+  else if (sewer) pills.push("Sewer");
+  for (const commodity of commodities) {
+    if (
+      !["Electric", "Natural Gas", "Gas", "Water", "Sewer"].includes(commodity) &&
+      !pills.includes(commodity)
+    ) {
+      pills.push(commodity);
+    }
+  }
+  return pills;
+}
+
+function formatMaybeDate(value: string | null | undefined): string {
+  const iso = isoDate(value);
+  return iso ? formatLongDate(iso) : "—";
+}
+
+function leaseWindow(group: TenantOverlapGroup): string {
+  return `${formatMaybeDate(group.lease_from)} – ${formatMaybeDate(group.lease_to)}`;
+}
 
 function leaseDates(row: LeaseOverlapItem): string {
   const moveIn = row.move_in || "—";
@@ -90,6 +158,62 @@ function overlapMeetsMinDays(row: LeaseOverlapItem, minOverlapDays: number): boo
   return row.overlap_days > 1 && row.overlap_days >= minOverlapDays;
 }
 
+function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
+  const groups = new Map<string, TenantOverlapGroup>();
+  for (const row of rows) {
+    const key = tenantKey(row);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.items.push(row);
+      existing.overlapDays += row.overlap_days;
+      existing.prorated += row.estimated_overlap_amount;
+      if (row.commodity && !existing.commodities.includes(row.commodity)) {
+        existing.commodities.push(row.commodity);
+      }
+      continue;
+    }
+    groups.set(key, {
+      key,
+      property: row.property,
+      unit: row.unit,
+      tenant: row.tenant,
+      lease_status: row.lease_status ?? "",
+      lease_from: row.lease_from,
+      lease_to: row.lease_to,
+      move_in: row.move_in,
+      move_out: row.move_out,
+      commodities: row.commodity ? [row.commodity] : [],
+      bills: 0,
+      overlapDays: row.overlap_days,
+      prorated: row.estimated_overlap_amount,
+      items: [row],
+    });
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    bills: new Set(group.items.map((item) => item.bill_id)).size,
+    items: [...group.items].sort((a, b) =>
+      compareValues(a.estimated_overlap_amount, b.estimated_overlap_amount, "desc"),
+    ),
+  }));
+}
+
+function compareTenants(a: TenantOverlapGroup, b: TenantOverlapGroup, key: TenantSortKey, dir: SortDir): number {
+  if (key === "prorated") return compareValues(a.prorated, b.prorated, dir);
+  if (key === "days") return compareValues(a.overlapDays, b.overlapDays, dir);
+  if (key === "bills") return compareValues(a.bills, b.bills, dir);
+  if (key === "tenant") return compareValues(a.tenant, b.tenant, dir);
+  const propertyCmp = compareValues(a.property, b.property, dir);
+  if (propertyCmp !== 0) return propertyCmp;
+  return compareValues(a.unit, b.unit, dir);
+}
+
+function leaseStatusTone(status: string): "teal" | "amber" | "slate" {
+  if (status === "Current") return "teal";
+  if (status.toLowerCase().includes("notice")) return "amber";
+  return "slate";
+}
+
 export default function LeaseOverlapsView({
   payload,
   filters,
@@ -98,8 +222,12 @@ export default function LeaseOverlapsView({
   filters: GlobalFilters;
 }) {
   const [overlapSearch, setOverlapSearch] = useState("");
+  const [viewMode, setViewMode] = useState<OverlapViewMode>("tenant");
+  const [tenantSortKey, setTenantSortKey] = useState<TenantSortKey>("prorated");
+  const [tenantSortDir, setTenantSortDir] = useState<SortDir>("desc");
   const [overlapSortKey, setOverlapSortKey] = useState<OverlapSortKey>("estimated_overlap_amount");
   const [overlapSortDir, setOverlapSortDir] = useState<SortDir>("desc");
+  const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set());
 
   const overlapItems = useMemo(
     () => payload.data.lease_overlaps?.items ?? [],
@@ -149,14 +277,21 @@ export default function LeaseOverlapsView({
   const overlapTotals = useMemo(() => {
     const bills = new Set(filteredOverlaps.map((row) => row.bill_id));
     const unitKeys = new Set(filteredOverlaps.map((row) => `${row.property}|${row.unit}`));
+    const tenantKeys = new Set(filteredOverlaps.map((row) => tenantKey(row)));
     return {
       bills: bills.size,
       units: unitKeys.size,
+      tenants: tenantKeys.size,
       days: filteredOverlaps.reduce((sum, row) => sum + row.overlap_days, 0),
       prorated: filteredOverlaps.reduce((sum, row) => sum + row.estimated_overlap_amount, 0),
-      billAmount: filteredOverlaps.reduce((sum, row) => sum + row.bill_amount, 0),
     };
   }, [filteredOverlaps]);
+
+  const tenantGroups = useMemo(() => {
+    return groupByTenant(filteredOverlaps).sort((a, b) =>
+      compareTenants(a, b, tenantSortKey, tenantSortDir),
+    );
+  }, [filteredOverlaps, tenantSortKey, tenantSortDir]);
 
   const sortedOverlaps = useMemo(
     () =>
@@ -166,6 +301,9 @@ export default function LeaseOverlapsView({
     [filteredOverlaps, overlapSortKey, overlapSortDir],
   );
 
+  const allExpanded =
+    tenantGroups.length > 0 && tenantGroups.every((group) => expandedTenants.has(group.key));
+
   function toggleOverlapSort(key: OverlapSortKey) {
     if (overlapSortKey === key) {
       setOverlapSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
@@ -173,6 +311,32 @@ export default function LeaseOverlapsView({
     }
     setOverlapSortKey(key);
     setOverlapSortDir(OVERLAP_NUMERIC.has(key) ? "desc" : "asc");
+  }
+
+  function selectTenantSort(key: TenantSortKey) {
+    if (tenantSortKey === key) {
+      setTenantSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setTenantSortKey(key);
+    setTenantSortDir(TENANT_NUMERIC.has(key) ? "desc" : "asc");
+  }
+
+  function toggleTenant(key: string) {
+    setExpandedTenants((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function expandAll() {
+    setExpandedTenants(new Set(tenantGroups.map((group) => group.key)));
+  }
+
+  function collapseAll() {
+    setExpandedTenants(new Set());
   }
 
   return (
@@ -188,31 +352,18 @@ export default function LeaseOverlapsView({
             lease. Rent Roll as of {overlapSummary?.rent_roll_as_of ?? "—"}.
           </p>
         </div>
-        <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <p className="text-xs font-medium text-[#5C5C5C]">Overlapping bills / units</p>
-            <p className="mt-1 text-lg font-semibold text-[#1C252C]">
-              {overlapTotals.bills} bills / {overlapTotals.units} units
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-[#5C5C5C]">Overlap days</p>
-            <p className="mt-1 text-lg font-semibold text-[#1C252C]">
-              {num(overlapTotals.days)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-[#5C5C5C]">Prorated overlap</p>
-            <p className="mt-1 text-lg font-semibold text-[#1C252C]">
-              {money(overlapTotals.prorated)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-[#5C5C5C]">Total bill amount</p>
-            <p className="mt-1 text-lg font-semibold text-[#1C252C]">
-              {money(overlapTotals.billAmount)}
-            </p>
-          </div>
+        <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <KpiTile
+            label="Tenants / Units"
+            value={
+              overlapTotals.tenants === overlapTotals.units
+                ? String(overlapTotals.tenants)
+                : `${overlapTotals.tenants} / ${overlapTotals.units}`
+            }
+          />
+          <KpiTile label="Bills" value={String(overlapTotals.bills)} />
+          <KpiTile label="Overlap Days" value={num(overlapTotals.days)} />
+          <KpiTile label="Prorated Overlap" value={money(overlapTotals.prorated)} emphasize />
         </div>
         <div className="mb-4">
           <Field label="Search lease overlaps">
@@ -224,96 +375,415 @@ export default function LeaseOverlapsView({
             />
           </Field>
         </div>
-        <p className="mb-3 text-sm text-[#5C5C5C]">
-          Showing {sortedOverlaps.length} overlap lines
-        </p>
-        {sortedOverlaps.length === 0 ? (
-          <Empty message="No lease-overlap charges match the current filters." />
-        ) : (
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  {(
-                    [
-                      ["property", "Property"],
-                      ["unit", "Unit"],
-                      ["tenant", "Tenant"],
-                      ["lease_from", "Lease Dates"],
-                      ["service_start", "Bill Service Period"],
-                      ["overlap_days", "Overlap Days"],
-                      ["estimated_overlap_amount", "Prorated Overlap ($)"],
-                      ["bill_amount", "Bill Total ($)"],
-                      ["vendor", "Vendor / Commodity"],
-                      ["account_number", "Account #"],
-                      ["bill_id", "Bill"],
-                    ] as Array<[OverlapSortKey, string]>
-                  ).map(([key, label]) => (
-                    <SortHeader
-                      key={key}
-                      label={label}
-                      active={overlapSortKey === key}
-                      dir={overlapSortDir}
-                      wrap={key === "lease_from" || key === "vendor"}
-                      onClick={() => toggleOverlapSort(key)}
-                    />
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedOverlaps.map((row, index) => {
-                  const billHref = billImageHref(row.bill_image_url);
-                  return (
-                    <tr
-                      key={`${row.bill_id}-${row.account_number}-${row.service_start}-${index}`}
-                      className={billHref ? "bill-row" : undefined}
-                      onClick={
-                        billHref
-                          ? () => window.open(billHref, "_blank", "noopener,noreferrer")
-                          : undefined
-                      }
-                      onKeyDown={
-                        billHref
-                          ? (event) => {
-                              if (event.key === "Enter" || event.key === " ") {
-                                event.preventDefault();
-                                window.open(billHref, "_blank", "noopener,noreferrer");
-                              }
-                            }
-                          : undefined
-                      }
-                      tabIndex={billHref ? 0 : undefined}
-                    >
-                      <td>{row.property}</td>
-                      <td>{row.unit}</td>
-                      <td>{row.tenant}</td>
-                      <td className="wrap">{leaseDates(row)}</td>
-                      <td>{formatLongDateRange(row.service_start, row.service_end)}</td>
-                      <td>{row.overlap_days}</td>
-                      <td>{money(row.estimated_overlap_amount)}</td>
-                      <td>{money(row.bill_amount)}</td>
-                      <td className="wrap">
-                        {row.vendor} · {row.commodity}
-                      </td>
-                      <td className="mono">{row.account_number}</td>
-                      <td>
-                        {billHref ? (
-                          <BillImageLink url={row.bill_image_url} stopRowClick>
-                            View Bill ↗
-                          </BillImageLink>
-                        ) : (
-                          "—"
-                        )}
-                        <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.bill_id}</div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex rounded-full border border-[#D8E8F0] bg-[#F4F8F8] p-1"
+              role="tablist"
+              aria-label="Lease overlap view"
+            >
+              <ViewToggleButton
+                active={viewMode === "tenant"}
+                onClick={() => setViewMode("tenant")}
+              >
+                By Tenant
+              </ViewToggleButton>
+              <ViewToggleButton
+                active={viewMode === "bills"}
+                onClick={() => setViewMode("bills")}
+              >
+                All Bills
+              </ViewToggleButton>
+            </div>
+            {viewMode === "tenant" ? (
+              <button
+                type="button"
+                className={secondaryButtonClass}
+                onClick={allExpanded ? collapseAll : expandAll}
+                disabled={tenantGroups.length === 0}
+              >
+                {allExpanded ? "Collapse All" : "Expand All"}
+              </button>
+            ) : null}
           </div>
+          {viewMode === "tenant" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[#5C5C5C]">Sort</span>
+              {TENANT_SORTS.map(([key, label]) => {
+                const active = tenantSortKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => selectTenantSort(key)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                      active
+                        ? "bg-[#0074A4] text-white"
+                        : "border border-[#D8E8F0] bg-white text-[#1C252C] hover:border-[#0074A4]"
+                    }`}
+                  >
+                    {label}
+                    {active ? (tenantSortDir === "asc" ? " ↑" : " ↓") : ""}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+        <p className="mb-3 text-sm text-[#5C5C5C]">
+          {viewMode === "tenant"
+            ? `Showing ${tenantGroups.length} tenants · ${filteredOverlaps.length} overlap lines`
+            : `Showing ${sortedOverlaps.length} overlap lines`}
+        </p>
+        {filteredOverlaps.length === 0 ? (
+          <Empty message="No lease-overlap charges match the current filters." />
+        ) : viewMode === "tenant" ? (
+          <div className="space-y-3">
+            {tenantGroups.map((group) => (
+              <TenantCard
+                key={group.key}
+                group={group}
+                open={expandedTenants.has(group.key)}
+                onToggle={() => toggleTenant(group.key)}
+              />
+            ))}
+          </div>
+        ) : (
+          <AllBillsTable
+            rows={sortedOverlaps}
+            sortKey={overlapSortKey}
+            sortDir={overlapSortDir}
+            onSort={toggleOverlapSort}
+          />
         )}
       </Card>
+    </div>
+  );
+}
+
+function KpiTile({
+  label,
+  value,
+  emphasize = false,
+}: {
+  label: string;
+  value: string;
+  emphasize?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3">
+      <p className="text-xs font-medium text-[#5C5C5C]">{label}</p>
+      <p className={`mt-1 text-lg font-semibold ${emphasize ? "text-[#0074A4]" : "text-[#1C252C]"}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function ViewToggleButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+        active ? "bg-[#0074A4] text-white" : "text-[#1C252C] hover:text-[#0074A4]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function TenantCard({
+  group,
+  open,
+  onToggle,
+}: {
+  group: TenantOverlapGroup;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const pills = commodityPills(group.commodities);
+  const panelId = `overlap-tenant-${group.key.replaceAll("\u0000", "-")}`;
+  return (
+    <article className="overlap-tenant-card" data-open={open ? "true" : "false"}>
+      <button
+        type="button"
+        className="flex w-full items-start gap-3 px-3 py-3 text-left sm:px-4"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+      >
+        <span
+          className={`mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D8E8F0] text-xs text-[#0074A4] transition-transform ${
+            open ? "rotate-90 bg-[#E4F0F4]" : "bg-white"
+          }`}
+          aria-hidden="true"
+        >
+          ▸
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="break-words text-base font-semibold text-[#1C252C]">{group.tenant}</p>
+              <p className="mt-0.5 break-words text-sm text-[#5C5C5C]">
+                {group.property} · {group.unit}
+              </p>
+            </div>
+            <p className="shrink-0 text-right text-base font-bold text-[#0074A4] sm:text-lg">
+              {money(group.prorated)}
+            </p>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {group.lease_status ? (
+              <Badge tone={leaseStatusTone(group.lease_status)}>{group.lease_status}</Badge>
+            ) : null}
+            {pills.map((pill) => (
+              <Badge key={pill} tone="blue">
+                {pill}
+              </Badge>
+            ))}
+          </div>
+          <div className="mt-2 grid gap-1 text-sm text-[#5C5C5C] sm:grid-cols-2">
+            <p>
+              Lease {leaseWindow(group)}
+            </p>
+            <p>
+              Move-In {formatMaybeDate(group.move_in)}
+              {group.move_out ? ` · Move-Out ${formatMaybeDate(group.move_out)}` : ""}
+            </p>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+            <MetricChip label="Bills" value={String(group.bills)} />
+            <MetricChip label="Overlap Days" value={num(group.overlapDays)} />
+            <MetricChip label="Prorated Overlap" value={money(group.prorated)} emphasize />
+          </div>
+        </div>
+      </button>
+      <div id={panelId} className={`overlap-expand ${open ? "open" : ""}`}>
+        <div>
+          <div className="border-t border-[#D8E8F0] px-3 py-3 sm:px-4">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#5C5C5C]">
+              Overlapping bills
+            </p>
+            <div className="hidden md:block">
+              <div className="table-wrap">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>Commodity / Vendor</th>
+                      <th>Service Period</th>
+                      <th>Overlap Window</th>
+                      <th>Bill Amount</th>
+                      <th>Prorated Overlap $</th>
+                      <th>Bill</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.items.map((row, index) => (
+                      <tr key={`${row.bill_id}-${row.account_number}-${row.commodity}-${row.service_start}-${index}`}>
+                        <td className="wrap">
+                          <div className="font-medium text-[#1C252C]">
+                            {row.commodity} · {row.vendor}
+                          </div>
+                          <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.account_number}</div>
+                        </td>
+                        <td>{formatLongDateRange(row.service_start, row.service_end)}</td>
+                        <td>
+                          {formatLongDateRange(row.overlap_start, row.overlap_end)}
+                          <div className="mt-1 text-xs text-[#5C5C5C]">{row.overlap_days} days</div>
+                        </td>
+                        <td>{money(row.bill_amount)}</td>
+                        <td className="font-semibold text-[#0074A4]">{money(row.estimated_overlap_amount)}</td>
+                        <td>
+                          <BillLink row={row} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="space-y-2 md:hidden">
+              {group.items.map((row, index) => (
+                <div
+                  key={`${row.bill_id}-${row.account_number}-${row.commodity}-${row.service_start}-m-${index}`}
+                  className="overlap-bill-card"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-[#1C252C]">
+                        {row.commodity} · {row.vendor}
+                      </p>
+                      <p className="mono mt-1 break-all text-xs text-[#5C5C5C]">{row.account_number}</p>
+                    </div>
+                    <p className="shrink-0 text-right text-sm font-bold text-[#0074A4]">
+                      {money(row.estimated_overlap_amount)}
+                    </p>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-1 gap-1 text-sm text-[#5C5C5C]">
+                    <div>
+                      <dt className="inline font-medium text-[#1C252C]">Service </dt>
+                      <dd className="inline">{formatLongDateRange(row.service_start, row.service_end)}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-[#1C252C]">Overlap </dt>
+                      <dd className="inline">
+                        {formatLongDateRange(row.overlap_start, row.overlap_end)} · {row.overlap_days} days
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-[#1C252C]">Bill amount </dt>
+                      <dd className="inline">{money(row.bill_amount)}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-2">
+                    <BillLink row={row} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function MetricChip({
+  label,
+  value,
+  emphasize = false,
+}: {
+  label: string;
+  value: string;
+  emphasize?: boolean;
+}) {
+  return (
+    <div className="rounded-lg bg-[#F4F8F8] px-2 py-1.5">
+      <p className="text-[11px] font-medium text-[#5C5C5C]">{label}</p>
+      <p className={`mt-0.5 font-semibold ${emphasize ? "text-[#0074A4]" : "text-[#1C252C]"}`}>{value}</p>
+    </div>
+  );
+}
+
+function BillLink({ row }: { row: LeaseOverlapItem }) {
+  const billHref = billImageHref(row.bill_image_url);
+  return (
+    <>
+      {billHref ? (
+        <BillImageLink url={row.bill_image_url}>View Bill ↗</BillImageLink>
+      ) : (
+        "—"
+      )}
+      <div className="mono mt-1 text-xs text-[#5C5C5C]">{dash(row.bill_id)}</div>
+    </>
+  );
+}
+
+function AllBillsTable({
+  rows,
+  sortKey,
+  sortDir,
+  onSort,
+}: {
+  rows: LeaseOverlapItem[];
+  sortKey: OverlapSortKey;
+  sortDir: SortDir;
+  onSort: (key: OverlapSortKey) => void;
+}) {
+  return (
+    <div className="table-wrap">
+      <table className="data">
+        <thead>
+          <tr>
+            {(
+              [
+                ["property", "Property"],
+                ["unit", "Unit"],
+                ["tenant", "Tenant"],
+                ["lease_from", "Lease Dates"],
+                ["service_start", "Bill Service Period"],
+                ["overlap_days", "Overlap Days"],
+                ["estimated_overlap_amount", "Prorated Overlap ($)"],
+                ["bill_amount", "Bill Total ($)"],
+                ["vendor", "Vendor / Commodity"],
+                ["account_number", "Account #"],
+                ["bill_id", "Bill"],
+              ] as Array<[OverlapSortKey, string]>
+            ).map(([key, label]) => (
+              <SortHeader
+                key={key}
+                label={label}
+                active={sortKey === key}
+                dir={sortDir}
+                wrap={key === "lease_from" || key === "vendor"}
+                onClick={() => onSort(key)}
+              />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const billHref = billImageHref(row.bill_image_url);
+            return (
+              <tr
+                key={`${row.bill_id}-${row.account_number}-${row.service_start}-${index}`}
+                className={billHref ? "bill-row" : undefined}
+                onClick={
+                  billHref
+                    ? () => window.open(billHref, "_blank", "noopener,noreferrer")
+                    : undefined
+                }
+                onKeyDown={
+                  billHref
+                    ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          window.open(billHref, "_blank", "noopener,noreferrer");
+                        }
+                      }
+                    : undefined
+                }
+                tabIndex={billHref ? 0 : undefined}
+              >
+                <td>{row.property}</td>
+                <td>{row.unit}</td>
+                <td>{row.tenant}</td>
+                <td className="wrap">{leaseDates(row)}</td>
+                <td>{formatLongDateRange(row.service_start, row.service_end)}</td>
+                <td>{row.overlap_days}</td>
+                <td>{money(row.estimated_overlap_amount)}</td>
+                <td>{money(row.bill_amount)}</td>
+                <td className="wrap">
+                  {row.vendor} · {row.commodity}
+                </td>
+                <td className="mono">{row.account_number}</td>
+                <td>
+                  {billHref ? (
+                    <BillImageLink url={row.bill_image_url} stopRowClick>
+                      View Bill ↗
+                    </BillImageLink>
+                  ) : (
+                    "—"
+                  )}
+                  <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.bill_id}</div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
