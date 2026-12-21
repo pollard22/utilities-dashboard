@@ -23,8 +23,8 @@ import type { DashboardPayload } from "@/lib/types";
 const TABS = [
   { id: "overview", label: "Overview & Comparisons", hash: "overview" },
   { id: "vacant", label: "Vacant", hash: "vacant" },
-  { id: "lease-overlaps", label: "Lease Overlaps", hash: "lease-overlaps" },
   { id: "common-bills", label: "Common Bills", hash: "common-bills" },
+  { id: "lease-overlaps", label: "Lease Overlaps", hash: "lease-overlaps" },
   { id: "submetered", label: "Submetered Recovery", hash: "submetered" },
   { id: "recon", label: "Accounting", hash: "accounting" },
   { id: "alerts", label: "Alerts & Exceptions", hash: "alerts" },
