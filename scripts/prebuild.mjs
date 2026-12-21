@@ -580,7 +580,7 @@ function buildLlmsTxt(data) {
   if (data.lease_overlaps) {
     const overlap = data.lease_overlaps.summary;
     const lookback = overlap.lookback_days
-      ? ` (last ${overlap.lookback_days} days${overlap.lookback_start ? `, ${overlap.lookback_start} to ${overlap.rent_roll_as_of}` : ""})`
+      ? ` (last ${overlap.lookback_days} days${overlap.lookback_start ? `, ${overlap.lookback_start} to ${overlap.rent_roll_as_of}` : ""}${overlap.min_overlap_days && overlap.min_overlap_days > 1 ? `, ${overlap.min_overlap_days}+ day overlaps` : ""})`
       : "";
     lines.push(`- Lease-overlap utility charges${lookback}: ${overlap.distinct_bills} bills / ${overlap.distinct_units} units, ${overlap.total_overlap_days} overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap of ${money(overlap.total_bill_amount)} bill amount. Rent Roll as of ${overlap.rent_roll_as_of}.`);
   }

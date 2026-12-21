@@ -355,7 +355,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   if (data.lease_overlaps) {
     const overlap = data.lease_overlaps.summary;
     lines.push(
-      `- Lease-overlap utility charges${overlap.lookback_days ? ` (last ${overlap.lookback_days} days${overlap.lookback_start ? `, ${overlap.lookback_start} to ${overlap.rent_roll_as_of}` : ""})` : ""}: ${overlap.distinct_bills} bills / ${overlap.distinct_units} units, ${overlap.total_overlap_days} overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap of ${money(overlap.total_bill_amount)} bill amount. Rent Roll as of ${overlap.rent_roll_as_of}.`,
+      `- Lease-overlap utility charges${overlap.lookback_days ? ` (last ${overlap.lookback_days} days${overlap.lookback_start ? `, ${overlap.lookback_start} to ${overlap.rent_roll_as_of}` : ""}${overlap.min_overlap_days && overlap.min_overlap_days > 1 ? `, ${overlap.min_overlap_days}+ day overlaps` : ""})` : ""}: ${overlap.distinct_bills} bills / ${overlap.distinct_units} units, ${overlap.total_overlap_days} overlap days, ${money(overlap.total_estimated_overlap_amount)} prorated overlap of ${money(overlap.total_bill_amount)} bill amount. Rent Roll as of ${overlap.rent_roll_as_of}.`,
     );
   }
   lines.push(`- Currently vacant with GLTRN burn: ${derived.currently_vacant_with_burn} totaling ${money(derived.currently_vacant_burn_spend)}`);

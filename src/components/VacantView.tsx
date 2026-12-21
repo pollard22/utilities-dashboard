@@ -103,18 +103,24 @@ function overlapLookbackStart(summary: LeaseOverlapSummary | undefined): string 
 
 function overlapLookbackLabel(summary: LeaseOverlapSummary | undefined): string {
   const days = summary?.lookback_days ?? 90;
+  const minOverlapDays = summary?.min_overlap_days ?? 2;
+  const overlapNote = minOverlapDays > 1 ? ` · ${minOverlapDays}+ Day Overlaps` : "";
   const start = overlapLookbackStart(summary);
   const end = isoDate(summary?.rent_roll_as_of);
   if (start && end) {
-    return `Last ${days} Days (${formatCompactDateRange(start, end)})`;
+    return `Last ${days} Days${overlapNote} (${formatCompactDateRange(start, end)})`;
   }
-  return `Last ${days} Days`;
+  return `Last ${days} Days${overlapNote}`;
 }
 
 function overlapWithinLookback(row: LeaseOverlapItem, lookbackStart: string | null): boolean {
   if (!lookbackStart) return true;
   const overlapEnd = isoDate(row.overlap_end);
   return Boolean(overlapEnd && overlapEnd >= lookbackStart);
+}
+
+function overlapMeetsMinDays(row: LeaseOverlapItem, minOverlapDays: number): boolean {
+  return row.overlap_days > 1 && row.overlap_days >= minOverlapDays;
 }
 
 export default function VacantView({
@@ -172,6 +178,7 @@ export default function VacantView({
   );
   const overlapSummary = payload.data.lease_overlaps?.summary;
   const overlapLookback = overlapLookbackStart(overlapSummary);
+  const overlapMinDays = overlapSummary?.min_overlap_days ?? 2;
   const overlapWindowLabel = overlapLookbackLabel(overlapSummary);
   const filteredOverlaps = useMemo(() => {
     const q = overlapSearch.trim().toLowerCase();
@@ -180,6 +187,7 @@ export default function VacantView({
       if (!propertyMatchesFilter(row.property, filters.property)) return false;
       if (filters.commodity !== "All" && row.commodity !== filters.commodity) return false;
       if (!overlapWithinLookback(row, overlapLookback)) return false;
+      if (!overlapMeetsMinDays(row, overlapMinDays)) return false;
       if (!inInclusiveDateRange(row.consolidation_date, filters.startDate, filters.endDate)) {
         return false;
       }
@@ -201,6 +209,7 @@ export default function VacantView({
     overlapItems,
     overlapSearch,
     overlapLookback,
+    overlapMinDays,
     filters.cv,
     filters.property,
     filters.commodity,

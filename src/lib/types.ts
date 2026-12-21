@@ -484,6 +484,7 @@ export interface LeaseOverlapSummary {
   rent_roll_as_of: string;
   lookback_days?: number;
   lookback_start?: string;
+  min_overlap_days?: number;
   method?: string;
 }
 
