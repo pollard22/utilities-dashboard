@@ -7,12 +7,15 @@ import {
   Field,
   SectionTitle,
   SeverityBadge,
+  SyncStatusPill,
   inputClass,
 } from "@/components/ui";
 import {
   alertContext,
   alertMatchesFilters,
+  formatAlertDate,
   groupAlerts,
+  groupDateLabel,
   groupTitle,
   isOpenAlert,
   keyAlerts,
@@ -20,7 +23,7 @@ import {
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
-import type { ClearedAlertsMap } from "@/lib/cleared-alerts";
+import type { ClearedAlertsMap, SyncStatus } from "@/lib/cleared-alerts";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
 import { formatClearedAt } from "@/lib/format";
 import type { DashboardPayload } from "@/lib/types";
@@ -34,12 +37,16 @@ export default function AlertsView({
   payload,
   filters,
   cleared,
+  syncStatus,
+  onRefresh,
   onClear,
   onReopen,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
   cleared: ClearedAlertsMap;
+  syncStatus: SyncStatus;
+  onRefresh: () => void;
   onClear: (keys: string[], label: string) => void;
   onReopen: (keys: string[]) => void;
 }) {
@@ -60,7 +67,16 @@ export default function AlertsView({
         }
         if (severity !== "All" && alert.severity !== severity) return false;
         if (!q) return true;
-        return [alert.property, alert.unit, alert.title, alert.detail, alert.category, alert.source]
+        return [
+          alert.property,
+          alert.unit,
+          alert.title,
+          alert.detail,
+          alert.category,
+          alert.source,
+          alert.date,
+          formatAlertDate(alert),
+        ]
           .join(" ")
           .toLowerCase()
           .includes(q);
@@ -99,10 +115,13 @@ export default function AlertsView({
   return (
     <div className="space-y-6">
       <Card className="p-4">
-        <SectionTitle
-          title="Alerts and exceptions"
-          subtitle="Open counts High and Medium alerts, matching the Overview KPI. Info notes stay listed separately. Cleared alerts keep a timestamp so you can reopen them later."
-        />
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <SectionTitle
+            title="Alerts and exceptions"
+            subtitle="Open counts High and Medium alerts. Info notes stay listed separately. Cleared alerts keep a timestamp so you can reopen them later."
+          />
+          <SyncStatusPill status={syncStatus} onRefresh={onRefresh} />
+        </div>
         <div className="mb-4 flex flex-wrap gap-2">
           {STATUS_PILLS.map((item) => {
             const count =
@@ -264,6 +283,7 @@ function AlertGroupCard({
 }) {
   const grouped = group.alerts.length > 1;
   const allCleared = group.alerts.every((item) => Boolean(cleared[item.key]));
+  const dates = groupDateLabel(group);
   if (!grouped) {
     const item = group.alerts[0];
     return (
@@ -293,6 +313,7 @@ function AlertGroupCard({
           <span className="rounded-full bg-[#E4F0F4] px-2 py-0.5 text-xs font-semibold text-[#0074A4]">
             {group.alerts.length}
           </span>
+          {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
           <span className="text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</span>
         </button>
         {allCleared ? (
@@ -347,6 +368,7 @@ function AlertRow({
   plain?: boolean;
 }) {
   const context = alertContext(item.alert);
+  const date = formatAlertDate(item.alert);
   return (
     <div
       className={`flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
@@ -360,6 +382,7 @@ function AlertRow({
             {item.alert.property}
             {item.alert.unit ? ` · ${item.alert.unit}` : ""}
             {context ? ` · ${context}` : ""}
+            {date ? ` · ${date}` : ""}
           </p>
         </div>
         <h3 className="mt-1 text-base font-semibold text-[#1C252C]">{item.alert.title}</h3>

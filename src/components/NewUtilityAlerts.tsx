@@ -1,18 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, Empty, SectionTitle, SeverityBadge } from "@/components/ui";
+import { Card, Empty, SectionTitle, SeverityBadge, SyncStatusPill } from "@/components/ui";
 import {
   alertContext,
   alertMatchesFilters,
+  formatAlertDate,
   groupAlerts,
+  groupDateLabel,
   groupTitle,
   isOpenAlert,
   keyAlerts,
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
-import type { ClearedAlertsMap } from "@/lib/cleared-alerts";
+import type { ClearedAlertsMap, SyncStatus } from "@/lib/cleared-alerts";
 import type { GlobalFilters } from "@/lib/filters";
 import type { DashboardPayload } from "@/lib/types";
 
@@ -20,6 +22,8 @@ export default function NewUtilityAlerts({
   payload,
   filters,
   cleared,
+  syncStatus,
+  onRefresh,
   onClear,
   onOpenAlerts,
   onViewCleared,
@@ -27,6 +31,8 @@ export default function NewUtilityAlerts({
   payload: DashboardPayload;
   filters: GlobalFilters;
   cleared: ClearedAlertsMap;
+  syncStatus: SyncStatus;
+  onRefresh: () => void;
   onClear: (keys: string[], label: string) => void;
   onOpenAlerts: () => void;
   onViewCleared: () => void;
@@ -60,16 +66,19 @@ export default function NewUtilityAlerts({
   return (
     <Card className="mb-6 p-4">
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <SectionTitle
-          title="New Utility Alerts"
-          subtitle={
-            remainingOpen === 0
-              ? "Nothing left to review on the home page."
-              : `${active.length} active alert${active.length === 1 ? "" : "s"}${
-                  filtersActive ? " matching the current Property / Commodity filters" : ""
-                }`
-          }
-        />
+        <div>
+          <SectionTitle
+            title="New Utility Alerts"
+            subtitle={
+              remainingOpen === 0
+                ? "Nothing left to review on the home page."
+                : `${active.length} active alert${active.length === 1 ? "" : "s"}${
+                    filtersActive ? " matching the current Property / Commodity filters" : ""
+                  }`
+            }
+          />
+          <SyncStatusPill status={syncStatus} onRefresh={onRefresh} />
+        </div>
         <button
           type="button"
           className="self-start text-sm font-medium text-[#0074A4] underline"
@@ -138,6 +147,7 @@ function AlertGroupCard({
   onClear: (keys: string[], label: string) => void;
 }) {
   const grouped = group.alerts.length > 1;
+  const dates = groupDateLabel(group);
   return (
     <div className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3 sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -155,6 +165,7 @@ function AlertGroupCard({
                 {group.alerts.length}
               </span>
             ) : null}
+            {dates ? <span className="text-xs font-medium text-[#5C5C5C]">{dates}</span> : null}
           </div>
           <p className="mt-2 text-sm font-semibold text-[#1C252C]">{groupTitle(group)}</p>
           {!grouped ? <AlertSummary item={group.alerts[0]} /> : null}
@@ -188,6 +199,11 @@ function AlertGroupCard({
                 <div className="flex flex-wrap items-center gap-2">
                   <SeverityBadge value={item.alert.severity} />
                   <span className="text-sm font-medium text-[#1C252C]">{item.alert.property}</span>
+                  {formatAlertDate(item.alert) ? (
+                    <span className="text-xs font-medium text-[#5C5C5C]">
+                      {formatAlertDate(item.alert)}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-1 text-sm font-semibold text-[#1C252C]">{item.alert.title}</p>
                 <AlertSummary item={item} />

@@ -615,7 +615,7 @@ function buildLlmsTxt(data) {
   lines.push("");
   for (const alert of data.alerts) {
     lines.push(
-      `- **${alert.severity}** · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`,
+      `- **${alert.severity}** · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}${alert.date ? ` · ${alert.date}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`,
     );
   }
   lines.push("");

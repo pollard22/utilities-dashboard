@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import OverviewView from "@/components/OverviewView";
 import BillsView from "@/components/BillsView";
 import SubmeteredView from "@/components/SubmeteredView";
@@ -10,10 +10,11 @@ import LeaseOverlapsView from "@/components/LeaseOverlapsView";
 import AlertsView from "@/components/AlertsView";
 import FilterBar from "@/components/FilterBar";
 import NewUtilityAlerts from "@/components/NewUtilityAlerts";
+import SyncPinModal from "@/components/SyncPinModal";
 import { Card } from "@/components/ui";
 import { isOpenAlert, keyAlerts } from "@/lib/alerts";
 import { getBasePath, withBasePath } from "@/lib/base-path";
-import { useClearedAlerts, type ClearedAlertsMap } from "@/lib/cleared-alerts";
+import { useClearedAlerts } from "@/lib/cleared-alerts";
 import {
   DATE_BASIS_LABEL,
   defaultFilters,
@@ -71,10 +72,21 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const meta = data.metadata;
   const defaults = useMemo(() => defaultFilters(data.bills), [data.bills]);
   const [filters, setFilters] = useState<GlobalFilters>(defaults);
-  const { cleared, clearKeys, reopenKeys, restore } = useClearedAlerts();
-  const [toast, setToast] = useState<{ message: string; snapshot: ClearedAlertsMap } | null>(
-    null,
-  );
+  const {
+    cleared,
+    clearKeys,
+    reopenKeys,
+    restore,
+    refresh,
+    syncStatus,
+    pinOpen,
+    pinError,
+    pinBusy,
+    submitPin,
+    cancelPin,
+  } = useClearedAlerts();
+  const [toast, setToast] = useState<{ message: string; keys: string[] } | null>(null);
+  const pendingClearRef = useRef<{ message: string; keys: string[] } | null>(null);
   const bounds = useMemo(() => paidDateBounds(data.bills), [data.bills]);
   const properties = useMemo(
     () => [...new Set(data.bills.map((bill) => bill.property))].sort(),
@@ -106,21 +118,6 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     () => keyedAlerts.filter((item) => isOpenAlert(item.alert) && !cleared[item.key]),
     [keyedAlerts, cleared],
   );
-  const clearedOpenCount = useMemo(
-    () => keyedAlerts.filter((item) => isOpenAlert(item.alert) && Boolean(cleared[item.key])).length,
-    [keyedAlerts, cleared],
-  );
-
-  const topAlertProperties = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of remainingOpenAlerts) {
-      counts.set(item.alert.property, (counts.get(item.alert.property) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 3)
-      .map(([property]) => property);
-  }, [remainingOpenAlerts]);
 
   const endpointUrls = useMemo(() => {
     const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -153,27 +150,50 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     window.setTimeout(() => setCopied((current) => (current === url ? null : current)), 1500);
   }
 
-  function handleClearAlerts(keys: string[], label: string) {
-    const snapshot = cleared;
-    clearKeys(keys);
-    setToast({
-      message: keys.length > 1 ? `${label} · ${keys.length} alerts` : label,
-      snapshot,
-    });
+  function showClearToast(message: string, keys: string[]) {
+    setToast({ message, keys });
     window.setTimeout(() => {
-      setToast((current) => (current?.snapshot === snapshot ? null : current));
+      setToast((current) => (current?.keys === keys ? null : current));
     }, 5000);
   }
 
-  function handleReopenAlerts(keys: string[]) {
-    reopenKeys(keys);
+  async function handleClearAlerts(keys: string[], label: string) {
+    const message = keys.length > 1 ? `${label} · ${keys.length} alerts` : label;
+    pendingClearRef.current = { message, keys };
+    const ok = await clearKeys(keys, label);
+    if (!ok) return;
+    pendingClearRef.current = null;
+    showClearToast(message, keys);
+  }
+
+  async function handleReopenAlerts(keys: string[]) {
+    pendingClearRef.current = null;
+    await reopenKeys(keys);
     setToast(null);
   }
 
-  function undoClear() {
+  async function undoClear() {
     if (!toast) return;
-    restore(toast.snapshot);
+    const keys = toast.keys;
     setToast(null);
+    await restore(
+      Object.fromEntries(Object.entries(cleared).filter(([key]) => !keys.includes(key))),
+    );
+  }
+
+  async function handlePinSubmit(pin: string) {
+    const pending = pendingClearRef.current;
+    const ok = await submitPin(pin);
+    if (!ok) return;
+    if (pending) {
+      pendingClearRef.current = null;
+      showClearToast(pending.message, pending.keys);
+    }
+  }
+
+  function handlePinCancel() {
+    pendingClearRef.current = null;
+    cancelPin();
   }
 
   function openAlertsTab() {
@@ -270,7 +290,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
         />
 
         {tab === "overview" ? (
-          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
               label="Current Utility Spend"
               value={money(currentSpend)}
@@ -295,25 +315,18 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
               onClick={() => selectTab("submetered")}
             />
             <KpiCard
-              label="Accounting Alerts"
-              value={String(accountingTotal)}
-              comparison={accountingSummary}
-              detail="Unmatched Arcadia bills, duplicate charges, and late-fee flags"
-              tone="amber"
-              onClick={() => selectTab("recon")}
-            />
-            <KpiCard
               label="Vacant"
               value={String(vacantKpi.totalVacant)}
               comparison={`${vacantKpi.withBills} out of ${vacantKpi.totalVacant} currently with bills`}
               onClick={() => selectTab("vacant")}
             />
             <KpiCard
-              label="Open Utility Alerts"
-              value={String(remainingOpenAlerts.length)}
-              comparison={topAlertProperties.join(" · ") || "No open alerts"}
-              note={clearedOpenCount > 0 ? `${clearedOpenCount} cleared` : undefined}
-              onClick={() => selectTab("alerts")}
+              label="Accounting Alerts"
+              value={String(accountingTotal)}
+              comparison={accountingSummary}
+              detail="Unmatched Arcadia bills, duplicate charges, and late-fee flags"
+              tone="amber"
+              onClick={() => selectTab("recon")}
             />
           </div>
         ) : null}
@@ -323,6 +336,10 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             payload={payload}
             filters={filters}
             cleared={cleared}
+            syncStatus={syncStatus}
+            onRefresh={() => {
+              void refresh();
+            }}
             onClear={handleClearAlerts}
             onOpenAlerts={openAlertsTab}
             onViewCleared={openAlertsTab}
@@ -344,6 +361,10 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             payload={payload}
             filters={filters}
             cleared={cleared}
+            syncStatus={syncStatus}
+            onRefresh={() => {
+              void refresh();
+            }}
             onClear={handleClearAlerts}
             onReopen={handleReopenAlerts}
           />
@@ -379,6 +400,16 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
           </div>
         </div>
       ) : null}
+
+      <SyncPinModal
+        open={pinOpen}
+        error={pinError}
+        busy={pinBusy}
+        onSubmit={(pin) => {
+          void handlePinSubmit(pin);
+        }}
+        onCancel={handlePinCancel}
+      />
 
       {aiOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

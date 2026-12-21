@@ -404,7 +404,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("## Open Utility Alerts and exceptions");
   lines.push("");
   for (const alert of data.alerts) {
-    lines.push(`- **${alert.severity}** · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`);
+    lines.push(`- **${alert.severity}** · ${alert.category} · ${alert.property}${alert.unit ? ` · ${alert.unit}` : ""}${alert.date ? ` · ${alert.date}` : ""}: ${alert.title}. ${alert.detail} Metric: ${alert.metric}. Source: ${alert.source}.`);
   }
   lines.push("");
   lines.push("## Utility account numbers");

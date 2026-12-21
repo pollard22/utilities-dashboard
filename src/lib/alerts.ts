@@ -1,5 +1,5 @@
 import { propertyMatchesFilter, type GlobalFilters } from "./filters";
-import { money, pct } from "./format";
+import { formatCompactDateRange, formatLongDate, isoDate, money, pct } from "./format";
 import type { Alert, Bill } from "./types";
 
 export const SEVERITY_ORDER: Record<string, number> = { High: 0, Medium: 1, Info: 2 };
@@ -58,6 +58,26 @@ export function extractAlertDate(alert: Alert): string {
   if (iso) return iso[1];
   const month = /(\d{4}-\d{2})/.exec(text);
   return month?.[1] ?? "";
+}
+
+export function alertDate(alert: Alert): string {
+  return isoDate(alert.date) ?? isoDate(extractAlertDate(alert)) ?? "";
+}
+
+export function formatAlertDate(alert: Alert): string {
+  const date = alertDate(alert);
+  return date ? formatLongDate(date) : "";
+}
+
+export function groupDateLabel(group: AlertGroup): string {
+  const dates = [...new Set(group.alerts.map((item) => alertDate(item.alert)).filter(Boolean))].sort();
+  if (dates.length === 0) return "";
+  if (dates.length === 1) return formatLongDate(dates[0]);
+  return formatCompactDateRange(dates[0], dates[dates.length - 1]);
+}
+
+function compareAlertDatesDesc(a: Alert, b: Alert): number {
+  return alertDate(b).localeCompare(alertDate(a));
 }
 
 export function alertKey(alert: Alert): string {
@@ -145,11 +165,20 @@ export function groupAlerts(items: KeyedAlert[]): AlertGroup[] {
     current.alerts.push(item);
     map.set(key, current);
   }
-  return [...map.values()].sort((a, b) => {
-    const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
-    if (sev !== 0) return sev;
-    return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
-  });
+  return [...map.values()]
+    .map((group) => ({
+      ...group,
+      alerts: [...group.alerts].sort((a, b) => compareAlertDatesDesc(a.alert, b.alert)),
+    }))
+    .sort((a, b) => {
+      const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
+      if (sev !== 0) return sev;
+      const newestA = a.alerts[0] ? alertDate(a.alerts[0].alert) : "";
+      const newestB = b.alerts[0] ? alertDate(b.alerts[0].alert) : "";
+      const dateCmp = newestB.localeCompare(newestA);
+      if (dateCmp !== 0) return dateCmp;
+      return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
+    });
 }
 
 export function groupTitle(group: AlertGroup): string {
@@ -182,6 +211,8 @@ export function sortKeyedAlerts(items: KeyedAlert[]): KeyedAlert[] {
     const sev =
       (SEVERITY_ORDER[a.alert.severity] ?? 9) - (SEVERITY_ORDER[b.alert.severity] ?? 9);
     if (sev !== 0) return sev;
+    const dateCmp = compareAlertDatesDesc(a.alert, b.alert);
+    if (dateCmp !== 0) return dateCmp;
     const cat = a.alert.category.localeCompare(b.alert.category);
     if (cat !== 0) return cat;
     return a.alert.property.localeCompare(b.alert.property);
