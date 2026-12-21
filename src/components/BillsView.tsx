@@ -66,10 +66,12 @@ export default function BillsView({
   payload,
   category,
   filters,
+  showKpis = true,
 }: {
   payload: DashboardPayload;
   category: CommonVacant;
   filters: GlobalFilters;
+  showKpis?: boolean;
 }) {
   const bills = useMemo(
     () =>
@@ -132,31 +134,33 @@ export default function BillsView({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">{title} count</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{categoryBillCount}</p>
-          <p className="mt-2 text-xs text-[#5C5C5C]">{bills.length} bill lines</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">{title} spend</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
-          <p className="mt-2 text-xs text-[#5C5C5C]">
-            {category === "VACANT" ? "Vacant-unit utility bills" : "Common-area utility bills"}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">{DATE_BASIS_LABEL}</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
-            {categoryBounds
-              ? formatLongDateRange(categoryBounds.start, categoryBounds.end)
-              : "—"}
-          </p>
-          <p className="mt-2 text-xs text-[#5C5C5C]">
-            Paid-date range for the active global filters
-          </p>
-        </Card>
-      </div>
+      {showKpis ? (
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="p-4">
+            <p className="text-sm text-[#5C5C5C]">{title} count</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{categoryBillCount}</p>
+            <p className="mt-2 text-xs text-[#5C5C5C]">{bills.length} bill lines</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-sm text-[#5C5C5C]">{title} spend</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(categorySpend)}</p>
+            <p className="mt-2 text-xs text-[#5C5C5C]">
+              {category === "VACANT" ? "Vacant-unit utility bills" : "Common-area utility bills"}
+            </p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-sm text-[#5C5C5C]">{DATE_BASIS_LABEL}</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+              {categoryBounds
+                ? formatLongDateRange(categoryBounds.start, categoryBounds.end)
+                : "—"}
+            </p>
+            <p className="mt-2 text-xs text-[#5C5C5C]">
+              Paid-date range for the active global filters
+            </p>
+          </Card>
+        </div>
+      ) : null}
 
       <Card className="p-4">
         <SectionTitle

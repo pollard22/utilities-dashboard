@@ -63,6 +63,11 @@ export const SUBMETERED_CSV_HEADERS = [
   "units_occupied",
   "units_total",
   "source",
+  "city_master_cost",
+  "city_master_gallons",
+  "uncollected_amount",
+  "uncollected_per_unit",
+  "recovery_pct",
 ] as const;
 
 export function billsToCsv(bills: Bill[]): string {

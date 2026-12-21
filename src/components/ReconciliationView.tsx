@@ -43,6 +43,8 @@ export default function ReconciliationView({
   const derived = payload.derived;
   const duplicateCharges = recon.duplicate_charges ?? [];
   const duplicateBillIds = new Set(duplicateCharges.map((charge) => charge.bill_id));
+  const accounting = recon.accounting_alerts_summary;
+  const lateFeeAlerts = payload.data.alerts.filter((alert) => alert.category === "Late Fee");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [gl, setGl] = useState("All");
@@ -94,6 +96,25 @@ export default function ReconciliationView({
 
   return (
     <div className="space-y-6">
+      <Card className="p-4">
+        <SectionTitle
+          title="Accounting"
+          subtitle="AppFolio cash GL compared with Arcadia bills, duplicate charges, and late-fee flags."
+        />
+      </Card>
+
+      <Card className="border-[#C47B2B] bg-[#FBF6EE] p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#9A5B12]">Accounting Alerts</p>
+        <p className="mt-2 text-3xl font-semibold text-[#1C252C]">
+          {accounting?.total_accounting_alerts ?? 0}
+        </p>
+        <p className="mt-2 text-sm text-[#9A5B12]">
+          {accounting
+            ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched · ${accounting.duplicate_charges.count} duplicate · ${accounting.late_fee_flags.count} late fees`
+            : "Accounting alert summary unavailable"}
+        </p>
+      </Card>
+
       {duplicateCharges.map((charge) => (
         <DuplicateChargeCallout key={charge.bill_id} charge={charge} />
       ))}
@@ -251,7 +272,7 @@ export default function ReconciliationView({
 
       <Card className="p-4">
         <SectionTitle
-          title="Arcadia bills shown as paid but not yet posted in AppFolio"
+          title="Unmatched Arcadia Bills Not in AppFolio"
           subtitle={`${derived.arcadia_bills_missing_from_appfolio_count} bills · ${money(derived.arcadia_bills_missing_from_appfolio_amount)} · account numbers shown in full`}
         />
         <div className="table-wrap">
@@ -307,16 +328,82 @@ export default function ReconciliationView({
           </table>
         </div>
       </Card>
+
+      <Card className="p-4">
+        <SectionTitle
+          title="Late-Fee / Other Accounting Flags"
+          subtitle={`${lateFeeAlerts.length} late-fee items totaling ${money(lateFeeAlerts.reduce((sum, alert) => sum + alert.metric, 0))}`}
+        />
+        {lateFeeAlerts.length === 0 ? (
+          <Empty message="No late-fee accounting flags in the current dataset." />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th>Unit</th>
+                  <th>Title</th>
+                  <th className="wrap">Detail</th>
+                  <th>Amount</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lateFeeAlerts.map((alert, index) => (
+                  <tr key={`${alert.title}-${index}`}>
+                    <td>{alert.property}</td>
+                    <td>{dash(alert.unit)}</td>
+                    <td className="wrap">{alert.title}</td>
+                    <td className="wrap">{alert.detail}</td>
+                    <td>{money(alert.metric)}</td>
+                    <td>{alert.source}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
 
 function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
+  const postings = charge.occurrences ?? charge.postings ?? [];
+  const decemberTotal =
+    charge.dec_gltrn_window_total_after_exclusions ??
+    charge.gltrn_december_spend ??
+    charge.dec_gltrn_window_total;
+  const decemberAdjusted =
+    charge.dec_gltrn_window_adjusted_after_exclusions ??
+    charge.adjusted_december_spend ??
+    charge.dec_gltrn_window_adjusted;
+  const componentLine = charge.components
+    ? Object.entries(charge.components)
+        .map(([label, value]) => `${label} ${money(value)}`)
+        .join(" + ")
+    : [
+        charge.commodity_amount != null ? money(charge.commodity_amount) : null,
+        charge.tax_amount != null ? `Tax ${money(charge.tax_amount)}` : null,
+        charge.late_charge_amount != null ? `Late Charge ${money(charge.late_charge_amount)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" + ");
+
   return (
     <Card className="border-[#C2413A] bg-[#FDF6F5] p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#C2413A]">Accounting flag</p>
-      <h2 className="mt-1 text-xl font-semibold text-[#1C252C]">{charge.title}</h2>
-      <p className="mt-2 text-sm text-[#5C5C5C]">{charge.impact}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#C2413A]">
+        Duplicate Charge ({money(charge.amount)})
+      </p>
+      <h2 className="mt-1 text-xl font-semibold text-[#1C252C]">
+        {charge.title ?? `Bill ${charge.bill_id} posted twice`}
+      </h2>
+      <p className="mt-2 text-sm text-[#5C5C5C]">
+        {charge.impact ??
+          charge.status ??
+          `${charge.property} ${charge.unit} · ${charge.vendor}`}
+      </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div>
           <p className="text-xs font-medium text-[#5C5C5C]">Bill ID</p>
@@ -325,10 +412,7 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
         <div>
           <p className="text-xs font-medium text-[#5C5C5C]">Property / Unit</p>
           <p className="mt-1 text-sm font-semibold text-[#1C252C]">
-            {charge.site_name} ({charge.unit})
-          </p>
-          <p className="mt-1 text-xs text-[#5C5C5C]">
-            {charge.site_address}, {charge.city}, {charge.state} · property code {charge.property_code}
+            {charge.site_name ?? charge.property} ({charge.unit})
           </p>
         </div>
         <div>
@@ -336,10 +420,11 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
           <p className="mt-1 text-sm font-semibold text-[#1C252C]">
             {charge.vendor} — {charge.commodity}
           </p>
-          <p className="mt-1 text-xs text-[#5C5C5C]">
-            {money(charge.commodity_amount)} + Tax {money(charge.tax_amount)} + Late Charge{" "}
-            {money(charge.late_charge_amount)} = {money(charge.amount)}
-          </p>
+          {componentLine ? (
+            <p className="mt-1 text-xs text-[#5C5C5C]">
+              {componentLine} = {money(charge.amount)}
+            </p>
+          ) : null}
         </div>
         <div>
           <p className="text-xs font-medium text-[#5C5C5C]">Service / meter</p>
@@ -347,8 +432,7 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
             {formatLongDateRange(charge.service_start, charge.service_end)}
           </p>
           <p className="mt-1 text-xs text-[#5C5C5C]">
-            Bill date {charge.bill_date} · due {charge.due_date} · meter{" "}
-            <span className="mono">{charge.meter_number}</span>
+            meter <span className="mono">{charge.meter_number}</span>
           </p>
         </div>
       </div>
@@ -358,20 +442,16 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
             <tr>
               <th>Posted</th>
               <th>Consolidation</th>
-              <th>Invoice</th>
               <th>Account #</th>
-              <th>Source file</th>
               <th>Amount</th>
             </tr>
           </thead>
           <tbody>
-            {charge.postings.map((posting) => (
+            {postings.map((posting) => (
               <tr key={`${posting.consolidation_id}-${posting.account_number}`}>
                 <td>{posting.consolidation_date}</td>
                 <td className="mono">{posting.consolidation_id}</td>
-                <td className="mono">{posting.consolidation_invoice}</td>
                 <td className="mono">{posting.account_number}</td>
-                <td className="mono">{posting.source_file}</td>
                 <td>{money(posting.amount)}</td>
               </tr>
             ))}
@@ -379,9 +459,9 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
         </table>
       </div>
       <p className="mt-3 text-sm text-[#1C252C]">
-        December GLTRN spend {money(charge.gltrn_december_spend)} is overstated by{" "}
-        {money(charge.overstatement)}. Adjusted net December spend:{" "}
-        <span className="font-semibold">{money(charge.adjusted_december_spend)}</span>.
+        December GLTRN spend {money(decemberTotal)} is overstated by {money(charge.overstatement)}.
+        Adjusted net December spend:{" "}
+        <span className="font-semibold">{money(decemberAdjusted)}</span>.
       </p>
     </Card>
   );

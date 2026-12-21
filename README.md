@@ -67,6 +67,8 @@ After this branch is merged to `main`:
 - December meter-health adjustments exclude the Conservice export-footer row with an empty `read_date` (16 real adjustments).
 - The Conservice Recovery Rate KPI and `/llms.txt` use Conservice billed-basis rolling 3-month recovery (`rolling_3m_conservice_rec_pct`) because Nov/Dec collected-basis rolling recovery treated missing collections as $0.
 - Jan–Oct actual collected recovery and 12-month Conservice recovery remain prominent.
-- Current Utility Spend is December consolidation / paid-date spend from the loaded history. Date filters and spend splits use the same paid-date basis. The December GLTRN window remains $6,181.83 in the Accounting duplicate-charge callout.
+- Current Utility Spend uses the same-window comparison in `kpis.mom_comparison` (Dec 1–18 vs Nov 1–18). Date filters and spend splits use the consolidation / paid-date basis.
 - The global filter bar defaults to All Time so the Invoice Detail backfill is visible on first load.
-- AppFolio GL Reconciliation flags duplicate Arcadia charges in `appfolio_reconciliation.duplicate_charges`.
+- The Accounting tab flags duplicate Arcadia charges in `appfolio_reconciliation.duplicate_charges` and rolls unmatched bills, duplicates, and late-fee flags into Accounting Alerts.
+- The Vacant tab lists currently vacant units only, plus lease-overlap charges from `lease_overlaps`.
+- Submetered Recovery compares City of Moscow Mills master water/sewer bills with Conservice resident charges.

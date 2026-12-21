@@ -86,11 +86,47 @@ export function buildDerived(data: UtilitiesData): DerivedMetrics {
   };
 }
 
+function sanitizeUiData(data: UtilitiesData): UtilitiesData {
+  const metadata = { ...data.metadata };
+  delete metadata.batch_update_uti8;
+
+  const historical = data.historical_backfill
+    ? ({ ...data.historical_backfill } as UtilitiesData["historical_backfill"] & {
+        exclusions?: unknown;
+      })
+    : undefined;
+  if (historical && "exclusions" in historical) {
+    delete historical.exclusions;
+  }
+
+  const leaseOverlaps = data.lease_overlaps
+    ? {
+        summary: {
+          ...data.lease_overlaps.summary,
+          method:
+            "Vacant-coded Arcadia bill lines whose service period overlaps the current AppFolio lease occupancy of a tenant at the same property and unit. Overlap days are inclusive; estimated overlap amount = line amount x overlap days / bill days.",
+        },
+        items: data.lease_overlaps.items.map((item) => {
+          const rest = { ...item };
+          delete rest.lease_status;
+          return rest;
+        }),
+      }
+    : undefined;
+
+  return {
+    ...data,
+    metadata,
+    historical_backfill: historical,
+    lease_overlaps: leaseOverlaps,
+  };
+}
+
 export function buildDashboardPayload(data: UtilitiesData): DashboardPayload {
   const adjustments = realMeterHealthAdjustments(
     data.submetered_bmm.dec_meter_health_adjustments,
   );
-  const cleaned: UtilitiesData = {
+  const cleaned: UtilitiesData = sanitizeUiData({
     ...data,
     submetered_bmm: {
       ...data.submetered_bmm,
@@ -100,7 +136,7 @@ export function buildDashboardPayload(data: UtilitiesData): DashboardPayload {
       },
       dec_meter_health_adjustments: adjustments,
     },
-  };
+  });
 
   return {
     data: cleaned,
