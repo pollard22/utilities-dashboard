@@ -155,7 +155,6 @@ function overlapLookbackStart(summary: LeaseOverlapSummary | undefined): string 
 }
 
 function overlapLookbackLabel(summary: LeaseOverlapSummary | undefined): string {
-  if (summary?.method) return "Deduplicated lease-overlap charges";
   const days = summary?.lookback_days ?? 90;
   const minOverlapDays = summary?.min_overlap_days ?? 2;
   const overlapNote = minOverlapDays > 1 ? ` · ${minOverlapDays}+ Day Overlaps` : "";
@@ -175,6 +174,43 @@ function overlapWithinLookback(row: LeaseOverlapItem, lookbackStart: string | nu
 
 function overlapMeetsMinDays(row: LeaseOverlapItem, minOverlapDays: number): boolean {
   return row.overlap_days > 1 && row.overlap_days >= minOverlapDays;
+}
+
+function overlapStartDate(row: LeaseOverlapItem): string {
+  return isoDate(row.overlap_start) || isoDate(row.service_start) || isoDate(row.consolidation_date) || "";
+}
+
+function overlapEndDate(row: LeaseOverlapItem): string {
+  return isoDate(row.overlap_end) || isoDate(row.service_end) || isoDate(row.consolidation_date) || "";
+}
+
+function sortOverlapItems(rows: LeaseOverlapItem[], dir: SortDir): LeaseOverlapItem[] {
+  return [...rows].sort((a, b) => {
+    if (dir === "desc") {
+      const endCmp = compareValues(overlapEndDate(a), overlapEndDate(b), "desc");
+      if (endCmp !== 0) return endCmp;
+      return compareValues(overlapStartDate(a), overlapStartDate(b), "desc");
+    }
+    const startCmp = compareValues(overlapStartDate(a), overlapStartDate(b), "asc");
+    if (startCmp !== 0) return startCmp;
+    return compareValues(overlapEndDate(a), overlapEndDate(b), "asc");
+  });
+}
+
+function groupLatestDate(group: TenantOverlapGroup): string {
+  return group.items.reduce((latest, row) => {
+    const date = overlapEndDate(row);
+    return date > latest ? date : latest;
+  }, "");
+}
+
+function groupEarliestDate(group: TenantOverlapGroup): string {
+  return group.items.reduce((earliest, row) => {
+    const date = overlapStartDate(row);
+    if (!date) return earliest;
+    if (!earliest || date < earliest) return date;
+    return earliest;
+  }, "");
 }
 
 function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
@@ -220,6 +256,8 @@ function groupByTenant(rows: LeaseOverlapItem[]): TenantOverlapGroup[] {
     ),
   }));
 }
+
+type ChronoSort = "highest" | "newest" | "oldest";
 
 function groupsFromTenants(tenants: LeaseOverlapTenant[]): TenantOverlapGroup[] {
   return tenants.map((tenant) => ({
@@ -273,6 +311,7 @@ export default function LeaseOverlapsView({
   const [tenantSortDir, setTenantSortDir] = useState<SortDir>("desc");
   const [overlapSortKey, setOverlapSortKey] = useState<OverlapSortKey>("estimated_overlap_amount");
   const [overlapSortDir, setOverlapSortDir] = useState<SortDir>("desc");
+  const [chronoSort, setChronoSort] = useState<ChronoSort>("highest");
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set());
 
   const overlapItems = useMemo(
@@ -369,7 +408,24 @@ export default function LeaseOverlapsView({
         };
       })
       .filter((group) => group.items.length > 0)
-      .sort((a, b) => compareTenants(a, b, tenantSortKey, tenantSortDir));
+      .map((group) => ({
+        ...group,
+        items:
+          chronoSort === "highest"
+            ? [...group.items].sort((a, b) =>
+                compareValues(a.estimated_overlap_amount, b.estimated_overlap_amount, "desc"),
+              )
+            : sortOverlapItems(group.items, chronoSort === "newest" ? "desc" : "asc"),
+      }))
+      .sort((a, b) => {
+        if (chronoSort === "newest") {
+          return compareValues(groupLatestDate(a), groupLatestDate(b), "desc");
+        }
+        if (chronoSort === "oldest") {
+          return compareValues(groupEarliestDate(a), groupEarliestDate(b), "asc");
+        }
+        return compareTenants(a, b, tenantSortKey, tenantSortDir);
+      });
   }, [
     filteredOverlaps,
     overlapTenants,
@@ -380,20 +436,22 @@ export default function LeaseOverlapsView({
     filters.preset,
     tenantSortKey,
     tenantSortDir,
+    chronoSort,
   ]);
 
-  const sortedOverlaps = useMemo(
-    () =>
-      [...filteredOverlaps].sort((a, b) =>
-        compareValues(a[overlapSortKey], b[overlapSortKey], overlapSortDir),
-      ),
-    [filteredOverlaps, overlapSortKey, overlapSortDir],
-  );
+  const sortedOverlaps = useMemo(() => {
+    if (chronoSort === "newest") return sortOverlapItems(filteredOverlaps, "desc");
+    if (chronoSort === "oldest") return sortOverlapItems(filteredOverlaps, "asc");
+    return [...filteredOverlaps].sort((a, b) =>
+      compareValues(a[overlapSortKey], b[overlapSortKey], overlapSortDir),
+    );
+  }, [filteredOverlaps, overlapSortKey, overlapSortDir, chronoSort]);
 
   const allExpanded =
     tenantGroups.length > 0 && tenantGroups.every((group) => expandedTenants.has(group.key));
 
   function toggleOverlapSort(key: OverlapSortKey) {
+    setChronoSort("highest");
     if (overlapSortKey === key) {
       setOverlapSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
       return;
@@ -403,12 +461,24 @@ export default function LeaseOverlapsView({
   }
 
   function selectTenantSort(key: TenantSortKey) {
+    setChronoSort("highest");
     if (tenantSortKey === key) {
       setTenantSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
       return;
     }
     setTenantSortKey(key);
     setTenantSortDir(TENANT_NUMERIC.has(key) ? "desc" : "asc");
+  }
+
+  function selectChronoSort(next: ChronoSort) {
+    setChronoSort(next);
+    if (next === "newest") {
+      setOverlapSortKey("service_start");
+      setOverlapSortDir("desc");
+    } else if (next === "oldest") {
+      setOverlapSortKey("service_start");
+      setOverlapSortDir("asc");
+    }
   }
 
   function toggleTenant(key: string) {
@@ -439,7 +509,9 @@ export default function LeaseOverlapsView({
           <p className="mt-1 text-sm text-[#5C5C5C]">
             Vacant-coded bills whose service period overlaps an active AppFolio lease. Unique
             overlap days count each calendar day once per tenant.
-            {overlapSummary?.method ? ` ${overlapSummary.method}` : ""}
+            {overlapSummary?.rent_roll_as_of
+              ? ` Rent Roll as of ${overlapSummary.rent_roll_as_of}.`
+              : ""}
           </p>
         </div>
         <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -508,16 +580,34 @@ export default function LeaseOverlapsView({
               </button>
             ) : null}
           </div>
-          {viewMode === "tenant" ? (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-2 lg:w-auto">
+            <label className="flex w-full flex-col gap-1 text-sm sm:hidden">
+              <span className="font-medium text-[#5C5C5C]">Sort</span>
+              <select
+                className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-2"
+                value={chronoSort}
+                onChange={(event) => selectChronoSort(event.target.value as ChronoSort)}
+              >
+                <option value="highest">Highest Overlap $</option>
+                <option value="newest">Newest → Oldest</option>
+                <option value="oldest">Oldest → Newest</option>
+              </select>
+            </label>
+            <div className="hidden flex-wrap items-center gap-2 sm:flex">
               <span className="text-xs font-medium text-[#5C5C5C]">Sort</span>
-              {TENANT_SORTS.map(([key, label]) => {
-                const active = tenantSortKey === key;
+              {(
+                [
+                  ["highest", "Highest Overlap $"],
+                  ["newest", "Newest → Oldest"],
+                  ["oldest", "Oldest → Newest"],
+                ] as Array<[ChronoSort, string]>
+              ).map(([key, label]) => {
+                const active = chronoSort === key;
                 return (
                   <button
                     key={key}
                     type="button"
-                    onClick={() => selectTenantSort(key)}
+                    onClick={() => selectChronoSort(key)}
                     className={`rounded-full px-3 py-1.5 text-xs font-medium ${
                       active
                         ? "bg-[#0074A4] text-white"
@@ -525,12 +615,33 @@ export default function LeaseOverlapsView({
                     }`}
                   >
                     {label}
-                    {active ? (tenantSortDir === "asc" ? " ↑" : " ↓") : ""}
                   </button>
                 );
               })}
             </div>
-          ) : null}
+            {viewMode === "tenant" && chronoSort === "highest" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {TENANT_SORTS.map(([key, label]) => {
+                  const active = tenantSortKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => selectTenantSort(key)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                        active
+                          ? "bg-[#0074A4] text-white"
+                          : "border border-[#D8E8F0] bg-white text-[#1C252C] hover:border-[#0074A4]"
+                      }`}
+                    >
+                      {label}
+                      {active ? (tenantSortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         </div>
         <p className="mb-3 text-sm text-[#5C5C5C]">
           {viewMode === "tenant"
@@ -663,6 +774,9 @@ function TenantCard({
             <p>
               Move-In {formatMaybeDate(group.move_in)}
               {group.move_out ? ` · Move-Out ${formatMaybeDate(group.move_out)}` : ""}
+            </p>
+            <p>
+              Overlap {formatLongDateRange(groupEarliestDate(group), groupLatestDate(group))}
             </p>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm">

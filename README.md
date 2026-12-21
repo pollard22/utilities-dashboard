@@ -64,15 +64,18 @@ After this branch is merged to `main`:
 
 ## Accuracy notes
 
-- December meter-health adjustments exclude the Conservice export-footer row with an empty `read_date` (16 real adjustments).
-- The Conservice Recovery Rate KPI, Submetered Recovery tab, and `/llms.txt` use one definition from `kpis.bmm_recovery` / `submetered_bmm.summary.unified`: Conservice resident billed ÷ City of Moscow Mills actual master bills. The headline is the rolling 3-month rate; the full-period Jan–Dec 2026 rate sits directly underneath.
-- Current Utility Spend uses the same-window comparison in `kpis.mom_comparison` (Dec 1–18 vs Nov 1–18) on a Zego paid-date basis, which is timing-sensitive. The Overview chart can switch to service-period spend.
+- December meter-health adjustments stay in the dataset and `/llms.txt`. The Submetered Recovery tab no longer shows that table.
+- The Conservice Recovery Rate KPI, Submetered Recovery tab, and `/llms.txt` use one definition from `kpis.bmm_recovery` / `submetered_bmm.summary.unified`: Conservice resident billed ÷ City of Moscow Mills actual master bills. The headline is the rolling 3-month rate; the full-period Jan–Dec 2026 rate sits directly underneath. The Submetered Recovery top card shows those rates without the formula breakdown.
+- Current Utility Spend uses the same-window comparison in `kpis.mom_comparison` (Dec 1–18 vs Nov 1–18) on a Zego paid-date basis, which is timing-sensitive. The Overview charts can switch to service-period spend. Total Utility Expense Over Time shows the latest 6 months; 12-Month Utility Expense Trend shows up to the latest 12 months of available history.
 - Bill counts are labeled as bills and lines together, for example `796 bills · 1,087 lines`.
 - The global filter bar defaults to All Time so the Invoice Detail backfill is visible on first load.
 - The Accounting tab flags duplicate Arcadia charges in `appfolio_reconciliation.duplicate_charges` and rolls unmatched bills, duplicates, and late-fee flags into Accounting Alerts.
 - The Vacant tab lists currently vacant units only.
 - The Overview Vacant KPI shows the currently vacant unit count, with `{withBills} out of {totalVacant} currently with bills` underneath. Both numbers follow the active Property filter.
-- The Lease Overlaps tab renders deduplicated `lease_overlaps.by_tenant` cards and labels unique calendar overlap days. Portfolio unique overlap days come from `lease_overlaps.summary.total_unique_overlap_days`.
+- The Lease Overlaps tab renders `lease_overlaps.by_tenant` cards and labels unique calendar overlap days. Portfolio unique overlap days come from `lease_overlaps.summary.total_unique_overlap_days`. Sort by Highest Overlap $, Newest → Oldest, or Oldest → Newest.
+- Common Bills groups rows by `account_number`, sorted ascending, with expandable bill detail. The Common Bills KPIs are Common Account Spend / Month and Common Account Spend / Unit.
+- The Accounting tab shows only GL entries inside the active GLTRN window and hides Pre-GLTRN Window rows from tables and reconciliation summaries.
+- Overview New Utility Alerts sort by severity (High/Critical, then Medium/Warning, then Low/Info) and then by newest date.
 - Arcadia `bill_image_url` values open the scanned bill. Lease-overlap bill rows link to that image, and Vacant / Common Bills Bill IDs do the same when a BillImage.aspx URL is present.
 - Submetered Recovery compares City of Moscow Mills master water/sewer bills with Conservice resident charges, shows all 12 months plus a Rolling 3-Mo % column, and hides the global filter bar.
 - Alerts are ranked by `rank` / `dollar_impact`. Every alert with `pdf_url` or `tab_target` is clickable on Overview and Alerts & Exceptions.
