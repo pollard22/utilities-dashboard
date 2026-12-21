@@ -1,7 +1,26 @@
-import type { Bill } from "./types";
+import { propertyMatchesFilter } from "./filters";
+import type { Bill, VacantUnit } from "./types";
 
 export function isCurrentlyVacant(status: string): boolean {
   return status.toLowerCase().startsWith("vacant");
+}
+
+export function vacantUnitHasBills(unit: VacantUnit): boolean {
+  return (unit.past_bills_paid ?? 0) > 0 || unit.gltrn_vacant_bills_count > 0;
+}
+
+export function currentlyVacantSummary(
+  units: VacantUnit[],
+  propertyFilter: string,
+): { totalVacant: number; withBills: number } {
+  const vacant = units.filter(
+    (unit) =>
+      isCurrentlyVacant(unit.unit_status) && propertyMatchesFilter(unit.property, propertyFilter),
+  );
+  return {
+    totalVacant: vacant.length,
+    withBills: vacant.filter(vacantUnitHasBills).length,
+  };
 }
 
 export interface VacantTurnMetricsResult {

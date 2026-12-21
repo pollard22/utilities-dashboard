@@ -69,6 +69,10 @@ export function StatusBadge({ value }: { value: string }) {
   return <Badge tone={tone}>{value}</Badge>;
 }
 
+export function ClearedBadge() {
+  return <Badge tone="teal">Cleared</Badge>;
+}
+
 export function Field({
   label,
   children,
