@@ -141,6 +141,20 @@ table.data tbody tr.bill-row {
   cursor: pointer;
 }
 
+table.data th.sticky-action,
+table.data td.sticky-action {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  box-shadow: -8px 0 8px -8px rgba(28, 37, 44, 0.18);
+  z-index: 1;
+}
+
+table.data th.sticky-action {
+  background: var(--tint);
+  z-index: 2;
+}
+
 table.data.heatmap td {
   text-align: right;
 }

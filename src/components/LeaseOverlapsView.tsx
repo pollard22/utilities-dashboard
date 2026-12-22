@@ -975,7 +975,7 @@ function TenantCard({
                       <th>Bill Amount</th>
                       <th>Prorated Overlap $</th>
                       <th>Bill</th>
-                      <th>Resolve</th>
+                      <th className="sticky-action">Resolve</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -997,7 +997,7 @@ function TenantCard({
                         <td>
                           <BillLink row={row} />
                         </td>
-                        <td>
+                        <td className="sticky-action">
                           <button
                             type="button"
                             className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
@@ -1138,7 +1138,7 @@ function AllBillsTable({
                 onClick={() => onSort(key)}
               />
             ))}
-            <th>Resolve</th>
+            <th className="sticky-action">Resolve</th>
           </tr>
         </thead>
         <tbody>
@@ -1187,7 +1187,7 @@ function AllBillsTable({
                   )}
                   <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.bill_id}</div>
                 </td>
-                <td>
+                <td className="sticky-action">
                   <button
                     type="button"
                     className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
