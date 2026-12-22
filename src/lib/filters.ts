@@ -13,7 +13,7 @@ export interface GlobalFilters {
   preset: DatePreset;
 }
 
-export const DATE_BASIS_LABEL = "Consolidation / paid date";
+export const DATE_BASIS_LABEL = "Paid by Zego";
 
 export function billPaidDate(bill: Bill): string {
   return isoDate(bill.consolidation_date) || isoDate(bill.bill_date) || "";

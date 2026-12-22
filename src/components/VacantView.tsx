@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import BillsView from "@/components/BillsView";
 import {
   Badge,
-  BillImageLink,
   Card,
   Empty,
   Field,
@@ -21,14 +20,12 @@ import {
 import {
   billsAndLines,
   dash,
-  formatLongDate,
-  formatLongDateRange,
   money,
   num,
   shortMonthDay,
 } from "@/lib/format";
 import type { DashboardPayload, SortDir, VacantUnit } from "@/lib/types";
-import { computeVacantTurnMetrics, isCurrentlyVacant } from "@/lib/vacancy";
+import { currentlyVacantSummary, isCurrentlyVacant, scopedVacantTurnMetrics } from "@/lib/vacancy";
 
 type VacantSortKey =
   | "property"
@@ -70,11 +67,6 @@ function vacantDaysLabel(unit: VacantUnit): string {
   return String(unit.days_vacant);
 }
 
-function vendorLabel(value: string | string[] | null | undefined): string {
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
-  return dash(value);
-}
-
 export default function VacantView({
   payload,
   filters,
@@ -83,29 +75,22 @@ export default function VacantView({
   filters: GlobalFilters;
 }) {
   const units = payload.data.vacant_units.filter((unit) => isCurrentlyVacant(unit.unit_status));
-  const derived = payload.derived;
   const vacantBills = useMemo(
     () => filterBills(payload.data.bills, { ...filters, cv: "Vacant" }),
     [payload.data.bills, filters],
   );
-  const turnMetrics = useMemo(() => computeVacantTurnMetrics(vacantBills), [vacantBills]);
-  const currentlyVacant = units.filter((unit) =>
-    propertyMatchesFilter(unit.property, filters.property),
-  ).length;
+  const turnMetrics = useMemo(
+    () => scopedVacantTurnMetrics(payload.data.kpis.vacant_turn_metrics, filters.property),
+    [payload.data.kpis.vacant_turn_metrics, filters.property],
+  );
+  const vacantSummary = useMemo(
+    () => currentlyVacantSummary(payload.data.vacant_units, filters.property),
+    [payload.data.vacant_units, filters.property],
+  );
+  const currentlyVacant = vacantSummary.totalVacant;
   const scopedUnits = units.filter((unit) => propertyMatchesFilter(unit.property, filters.property));
   const unrented = scopedUnits.filter((unit) => unit.unit_status === "Vacant-Unrented").length;
   const rented = scopedUnits.filter((unit) => unit.unit_status === "Vacant-Rented").length;
-  const actions = payload.data.vacant_action_lists;
-  const transfers = (actions?.transfers_due ?? []).filter((row) =>
-    propertyMatchesFilter(row.property, filters.property),
-  );
-  const excess = (actions?.excess_usage ?? []).filter((row) =>
-    propertyMatchesFilter(row.property, filters.property),
-  );
-  const oddShort = (payload.data.odd_short_bills ?? []).filter(
-    (row) =>
-      row.common_vacant === "VACANT" && propertyMatchesFilter(row.property, filters.property),
-  );
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
@@ -154,102 +139,9 @@ export default function VacantView({
 
   const vacantSpend = vacantBills.reduce((sum, bill) => sum + bill.amount, 0);
   const vacantBillCount = new Set(vacantBills.map((bill) => bill.bill_id)).size;
-  const cleanAvg = payload.data.kpis.clean_vacant_avg_cost_per_day;
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-[#C47B2B] bg-[#FBF6EE] p-4">
-          <SectionTitle
-            title="Transfers Due (Next 7 Days)"
-            subtitle={`${transfers.length} Vacant-Rented units moving in soon · as of ${actions?.as_of_date ?? "—"}`}
-          />
-          {transfers.length === 0 ? (
-            <Empty message="No upcoming transfers in the current property filter." />
-          ) : (
-            <div className="space-y-3">
-              {transfers.map((row) => (
-                <div
-                  key={`${row.property}-${row.unit}`}
-                  className="rounded-xl border border-[#E8D3B0] bg-white p-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-[#1C252C]">
-                        {row.property}
-                        {row.sub_property ? ` · ${row.sub_property}` : ""} · {row.unit}
-                      </p>
-                      <p className="mt-1 text-sm text-[#5C5C5C]">
-                        Move-in {formatLongDate(row.move_in_date)}
-                        {row.tenant_name ? ` · ${row.tenant_name}` : ""}
-                      </p>
-                    </div>
-                    <Badge tone="amber">{row.urgency === "In 2 days" ? "In 2d" : row.urgency}</Badge>
-                  </div>
-                  <p className="mt-2 text-sm text-[#5C5C5C]">
-                    Active utility accounts:{" "}
-                    <span className="mono text-[#1C252C]">
-                      {row.active_utility_accounts.length
-                        ? row.active_utility_accounts.join(", ")
-                        : "None listed"}
-                    </span>
-                    {vendorLabel(row.vendors) !== "—" ? ` · ${vendorLabel(row.vendors)}` : ""}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card className="border-[#C2413A] bg-[#FDF6F5] p-4">
-          <SectionTitle
-            title="Excess Usage Alerts (Vacant Units ≥500 kWh)"
-            subtitle={actions?.excess_usage_threshold ?? "Electric ≥ 500 kWh on vacant-coded bills"}
-          />
-          {excess.length === 0 ? (
-            <Empty message="No excess vacant usage in the current property filter." />
-          ) : (
-            <div className="max-h-[28rem] space-y-3 overflow-y-auto">
-              {excess.map((row) => (
-                <div
-                  key={`${row.bill_id}-${row.unit}-${row.service_start}`}
-                  className="rounded-xl border border-[#F0C9C6] bg-white p-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="font-semibold text-[#1C252C]">
-                      {row.property} · {row.unit}
-                    </p>
-                    <p className="text-sm font-semibold text-[#C2413A]">
-                      {num(row.usage, 0)} {row.usage_unit} / {money(row.amount)}
-                    </p>
-                  </div>
-                  <p className="mt-1 text-sm text-[#5C5C5C]">
-                    {formatLongDateRange(row.service_start, row.service_end)} · {row.vendor} ·{" "}
-                    <span className="mono">{row.account_number}</span>
-                  </p>
-                  <p className="mt-1 text-sm text-[#5C5C5C]">{row.reason}</p>
-                  <div className="mt-2">
-                    <BillImageLink url={row.pdf_url}>View Bill PDF</BillImageLink>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {oddShort.length > 0 ? (
-        <Card className="border-[#C47B2B] bg-[#FBF6EE] p-4">
-          <p className="text-sm font-semibold text-[#9A5B12]">
-            {oddShort.length} odd short vacant bills excluded from clean cost-per-day averages
-          </p>
-          <p className="mt-1 text-sm text-[#5C5C5C]">
-            Clean vacant average: {cleanAvg == null ? "—" : `${money(cleanAvg)}/day`}. Flagged bills
-            include 1-day charges such as Vista 822 and Vista 417.
-          </p>
-        </Card>
-      ) : null}
-
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">Average Utility Cost per Unit per Turn</p>
@@ -257,7 +149,8 @@ export default function VacantView({
             {money(turnMetrics.avg_cost_per_unit_per_turn)}
           </p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {turnMetrics.turn_count} turns · {money(turnMetrics.total_vacant_spend)} total
+            {turnMetrics.turn_count} turns · {turnMetrics.distinct_units} turned units ·{" "}
+            {money(turnMetrics.total_vacant_spend)} total
           </p>
         </Card>
         <button
@@ -267,11 +160,10 @@ export default function VacantView({
         >
           <p className="text-sm text-[#5C5C5C]">Vacant Units Without Bills</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
-            {derived.currently_vacant_without_bills}
+            {vacantSummary.withoutBills}
           </p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {derived.currently_vacant_without_bills} of {derived.currently_vacant_units} currently
-            vacant
+            {vacantSummary.withoutBills} of {vacantSummary.totalVacant} currently vacant
           </p>
         </button>
         <Card className="p-4">

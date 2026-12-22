@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { billImageHref } from "@/lib/format";
 import type { AlertSeverity, CommonVacant, SortDir } from "@/lib/types";
 
@@ -125,6 +125,39 @@ export function Field({
 
 export function Empty({ message }: { message: string }) {
   return <p className="px-4 py-8 text-center text-sm text-[#5C5C5C]">{message}</p>;
+}
+
+export function DetailsDisclosure({
+  items,
+  label = "Details",
+}: {
+  items: Array<string | null | undefined>;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rows = items.map((item) => item?.trim()).filter((item): item is string => Boolean(item));
+  if (rows.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        className="text-xs font-medium text-[#0074A4] underline"
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((value) => !value);
+        }}
+      >
+        {open ? `Hide ${label}` : label}
+      </button>
+      {open ? (
+        <div className="mt-1 space-y-1 text-xs text-[#5C5C5C]">
+          {rows.map((row) => (
+            <p key={row}>{row}</p>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function compareValues(a: unknown, b: unknown, dir: SortDir): number {

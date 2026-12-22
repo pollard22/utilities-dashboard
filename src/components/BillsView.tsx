@@ -2,10 +2,8 @@
 
 import { Fragment, useMemo, useState } from "react";
 import {
-  Badge,
   BillImageLink,
   Card,
-  CvBadge,
   Empty,
   Field,
   SectionTitle,
@@ -100,6 +98,13 @@ function billSortDate(bill: Bill): string {
   return bill.bill_date || bill.consolidation_date || "";
 }
 
+function billStatus(bill: Bill): string {
+  if (bill.is_netted_reversal) return "Netted reversal";
+  if ((bill.late_fee || 0) > 0) return "Late fee";
+  if (bill.consolidation_date) return "Paid by Zego";
+  return "Open";
+}
+
 function groupCommonAccounts(bills: Bill[]): CommonAccountGroup[] {
   const map = new Map<string, Bill[]>();
   for (const bill of bills) {
@@ -170,12 +175,12 @@ export default function BillsView({
   );
   const [search, setSearch] = useState("");
   const [vendor, setVendor] = useState("All");
-  const [oddOnly, setOddOnly] = useState(false);
   const [sortKey, setSortKey] = useState<BillSortKey>("amount");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [accountSortKey, setAccountSortKey] = useState<AccountSortKey>("account_number");
   const [accountSortDir, setAccountSortDir] = useState<SortDir>("asc");
   const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({});
+  const [expandedBills, setExpandedBills] = useState<Record<string, boolean>>({});
 
   const vendors = useMemo(() => [...new Set(bills.map((b) => b.vendor))].sort(), [bills]);
   const categoryBounds = useMemo(
@@ -188,30 +193,16 @@ export default function BillsView({
   const exportName =
     category === "VACANT" ? "pollard-vacant-bills.csv" : "pollard-common-bills.csv";
 
-  const oddShort = useMemo(
-    () =>
-      (payload.data.odd_short_bills ?? []).filter(
-        (row) =>
-          row.common_vacant === category &&
-          bills.some((bill) => bill.bill_id === row.bill_id),
-      ),
-    [payload.data.odd_short_bills, category, bills],
-  );
   const netted = (payload.data.netted_reversals ?? []).filter((row) =>
     bills.some(
       (bill) => bill.bill_id === row.charge_bill_id || bill.bill_id === row.reversal_bill_id,
     ),
   );
-  const cleanAvg =
-    category === "VACANT"
-      ? payload.data.kpis.clean_vacant_avg_cost_per_day
-      : payload.data.kpis.clean_common_avg_cost_per_day;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bills.filter((bill) => {
       if (vendor !== "All" && bill.vendor !== vendor) return false;
-      if (oddOnly && !bill.is_odd_short_bill) return false;
       if (!q) return true;
       const haystack = [
         bill.property,
@@ -229,7 +220,7 @@ export default function BillsView({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [bills, search, vendor, oddOnly]);
+  }, [bills, search, vendor]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir));
@@ -280,29 +271,6 @@ export default function BillsView({
                 <span className="mono">{row.reversal_bill_id}</span>
               </p>
             ))}
-          </div>
-        </Card>
-      ) : null}
-
-      {oddShort.length > 0 ? (
-        <Card className="border-[#C47B2B] bg-[#FBF6EE] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#9A5B12]">
-                {oddShort.length} odd short bills excluded from clean cost-per-day averages
-              </p>
-              <p className="mt-1 text-sm text-[#5C5C5C]">
-                Clean {category === "VACANT" ? "vacant" : "common"} average:{" "}
-                {cleanAvg == null ? "—" : `${money(cleanAvg)}/day`}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              onClick={() => setOddOnly((value) => !value)}
-            >
-              {oddOnly ? "Show all bills" : "Show odd short bills"}
-            </button>
           </div>
         </Card>
       ) : null}
@@ -437,20 +405,19 @@ export default function BillsView({
                   const open = Boolean(expandedAccounts[group.account_number]);
                   return (
                     <Fragment key={group.account_number}>
-                      <tr>
+                      <tr
+                        className="cursor-pointer"
+                        onClick={() =>
+                          setExpandedAccounts((current) => ({
+                            ...current,
+                            [group.account_number]: !open,
+                          }))
+                        }
+                      >
                         <td className="mono">
-                          <button
-                            type="button"
-                            className="font-medium text-[#0074A4]"
-                            onClick={() =>
-                              setExpandedAccounts((current) => ({
-                                ...current,
-                                [group.account_number]: !open,
-                              }))
-                            }
-                          >
+                          <span className="font-medium text-[#0074A4]">
                             {open ? "▾" : "▸"} {group.account_number}
-                          </button>
+                          </span>
                         </td>
                         <td className="wrap">{group.property}</td>
                         <td className="wrap">
@@ -508,23 +475,10 @@ export default function BillsView({
                     [
                       ["property", "Property"],
                       ["unit", "Unit"],
-                      ["account_number", "Account #"],
-                      ["meter_number", "Meter #"],
                       ["vendor", "Vendor"],
-                      ["commodity", "Commodity"],
-                      ["common_vacant", "CV"],
-                      ["service_start", "Start"],
-                      ["service_end", "End"],
-                      ["days", "Days"],
-                      ["usage", "Usage"],
-                      ["uom", "Unit"],
-                      ["amount", "Cost"],
-                      ["cost_per_day", "Cost/Day"],
-                      ["cost_per_unit", "Cost/Unit"],
-                      ["bill_id", "Bill ID"],
-                      ["bill_date", "Bill date"],
-                      ["consolidation_date", "Paid date"],
-                      ["late_fee", "Late fee"],
+                      ["service_start", "Dates"],
+                      ["amount", "Amount"],
+                      ["consolidation_date", "Status"],
                     ] as Array<[BillSortKey, string]>
                   ).map(([key, label]) => (
                     <SortHeader
@@ -538,45 +492,70 @@ export default function BillsView({
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((bill: Bill, index) => (
-                  <tr key={`${bill.bill_id}-${bill.commodity}-${bill.service_start}-${index}`}>
-                    <td>{bill.property}</td>
-                    <td>
-                      {bill.unit}
-                      {bill.is_netted_reversal ? (
-                        <div className="mt-1">
-                          <Badge tone="teal">Netted reversal</Badge>
-                        </div>
+                {sorted.map((bill: Bill, index) => {
+                  const rowKey = `${bill.bill_id}-${bill.commodity}-${bill.service_start}-${index}`;
+                  const open = Boolean(expandedBills[rowKey]);
+                  return (
+                    <Fragment key={rowKey}>
+                      <tr
+                        className="cursor-pointer"
+                        onClick={() =>
+                          setExpandedBills((current) => ({ ...current, [rowKey]: !open }))
+                        }
+                      >
+                        <td>
+                          <span className="mr-2 text-[#0074A4]">{open ? "▾" : "▸"}</span>
+                          {bill.property}
+                        </td>
+                        <td>{bill.unit}</td>
+                        <td>{bill.vendor}</td>
+                        <td>
+                          {bill.service_start} – {bill.service_end}
+                        </td>
+                        <td>{money(bill.amount)}</td>
+                        <td>{billStatus(bill)}</td>
+                      </tr>
+                      {open ? (
+                        <tr>
+                          <td colSpan={6} className="bg-[#F4F8F8]">
+                            <div className="grid gap-2 p-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                              <p>
+                                Account # <span className="mono">{bill.account_number}</span>
+                              </p>
+                              <p>
+                                Meter # <span className="mono">{dash(bill.meter_number)}</span>
+                              </p>
+                              <p>Commodity {bill.commodity}</p>
+                              <p>
+                                Usage {num(bill.usage, 2)} {dash(bill.uom)}
+                              </p>
+                              <p>Days {bill.days}</p>
+                              <p>Cost/day {money(bill.cost_per_day)}</p>
+                              <p>
+                                Cost/unit {bill.cost_per_unit === null ? "—" : rate(bill.cost_per_unit)}
+                              </p>
+                              <p>
+                                Bill ID{" "}
+                                <BillImageLink url={bill.bill_image_url} stopRowClick>
+                                  {bill.bill_id}
+                                </BillImageLink>
+                              </p>
+                              <p>Bill date {bill.bill_date}</p>
+                              <p>Paid by Zego {bill.consolidation_date || "—"}</p>
+                              <p>Late fee {money(bill.late_fee)}</p>
+                              <p>
+                                PDF{" "}
+                                <BillImageLink url={bill.bill_image_url} stopRowClick>
+                                  View bill
+                                </BillImageLink>
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
                       ) : null}
-                      {bill.is_odd_short_bill ? (
-                        <div className="mt-1" title={bill.odd_short_bill_reason ?? "Odd short bill"}>
-                          <Badge tone="amber">Odd short bill</Badge>
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="mono">{bill.account_number}</td>
-                    <td className="mono">{dash(bill.meter_number)}</td>
-                    <td>{bill.vendor}</td>
-                    <td>{bill.commodity}</td>
-                    <td>
-                      <CvBadge value={bill.common_vacant} />
-                    </td>
-                    <td>{bill.service_start}</td>
-                    <td>{bill.service_end}</td>
-                    <td>{bill.days}</td>
-                    <td>{num(bill.usage, 2)}</td>
-                    <td>{dash(bill.uom)}</td>
-                    <td>{money(bill.amount)}</td>
-                    <td>{money(bill.cost_per_day)}</td>
-                    <td>{bill.cost_per_unit === null ? "—" : rate(bill.cost_per_unit)}</td>
-                    <td className="mono">
-                      <BillImageLink url={bill.bill_image_url}>{bill.bill_id}</BillImageLink>
-                    </td>
-                    <td>{bill.bill_date}</td>
-                    <td>{bill.consolidation_date}</td>
-                    <td>{money(bill.late_fee)}</td>
-                  </tr>
-                ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

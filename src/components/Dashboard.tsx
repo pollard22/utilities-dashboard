@@ -12,7 +12,8 @@ import FilterBar from "@/components/FilterBar";
 import NewUtilityAlerts from "@/components/NewUtilityAlerts";
 import SyncPinModal from "@/components/SyncPinModal";
 import { Card } from "@/components/ui";
-import { isOpenAlert, keyAlerts } from "@/lib/alerts";
+import { keyAlerts, remainingOpenAlerts } from "@/lib/alerts";
+import { scopedAccountingSummary } from "@/lib/accounting";
 import { getBasePath, withBasePath } from "@/lib/base-path";
 import { useClearedAlerts } from "@/lib/cleared-alerts";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/lib/filters";
 import { formatCompactDateRange, freshnessLabel, money, pct, shortMonthDay } from "@/lib/format";
 import { unifiedBmmRecovery } from "@/lib/recovery";
+import { scopedCurrentSpend } from "@/lib/spend";
 import type { DashboardPayload } from "@/lib/types";
 import { currentlyVacantSummary } from "@/lib/vacancy";
 
@@ -69,7 +71,6 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
   const [aiOpen, setAiOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const { data } = payload;
-  const k = data.kpis;
   const meta = data.metadata;
   const defaults = useMemo(() => defaultFilters(data.bills), [data.bills]);
   const [filters, setFilters] = useState<GlobalFilters>(defaults);
@@ -102,26 +103,25 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
     [data.vacant_units, filters.property],
   );
 
-  const mom = k.mom_comparison;
-  const currentSpend = mom?.dec_mtd_spend ?? 0;
-  const spendPeriodLabel = mom
-    ? `${shortMonthDay(mom.dec_mtd_start)}–${Number(mom.dec_mtd_end.slice(-2))}`
-    : "Dec 2026";
+  const spend = useMemo(() => scopedCurrentSpend(data, filters), [data, filters]);
+  const currentSpend = spend.current;
+  const spendPeriodLabel = `${shortMonthDay(spend.start)}–${Number(spend.end.slice(-2))}`;
   const momBadge =
-    mom == null
+    spend.deltaPct == null
       ? undefined
-      : `${mom.mom_delta_pct >= 0 ? "▲" : "▼"} ${pct(Math.abs(mom.mom_delta_pct))} vs Nov 1–18`;
-  const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
-  const accountingTotal = accounting?.total_accounting_alerts ?? data.kpis.accounting_alerts_count ?? 0;
-  const accountingSummary = accounting
-    ? `${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched bills (${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}) + ${accounting.late_fee_flags.count} late fees + ${accounting.duplicate_charges.count} duplicate audit`
-    : "Accounting alerts unavailable";
+      : `${spend.deltaPct >= 0 ? "▲" : "▼"} ${pct(Math.abs(spend.deltaPct))} vs Nov 1–18`;
+  const accounting = useMemo(
+    () => scopedAccountingSummary(data, filters.property),
+    [data, filters.property],
+  );
+  const accountingTotal = accounting.alertCount;
+  const accountingSummary = `${accounting.unmatchedCount} unmatched bills (${money(accounting.unmatchedTotal)}) · ${accounting.lateCount} late-fee bills (${money(accounting.lateTotal)})`;
   const recovery = unifiedBmmRecovery(data);
 
   const keyedAlerts = useMemo(() => keyAlerts(data.alerts), [data.alerts]);
-  const remainingOpenAlerts = useMemo(
-    () => keyedAlerts.filter((item) => isOpenAlert(item.alert) && !cleared[item.key]),
-    [keyedAlerts, cleared],
+  const openAlerts = useMemo(
+    () => remainingOpenAlerts(keyedAlerts, cleared, filters, data.bills),
+    [keyedAlerts, cleared, filters, data.bills],
   );
 
   const endpointUrls = useMemo(() => {
@@ -251,7 +251,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
               {TABS.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.id === "alerts"
-                    ? `${item.label} (${remainingOpenAlerts.length})`
+                    ? `${item.label} (${openAlerts.length})`
                     : item.label}
                 </option>
               ))}
@@ -278,7 +278,7 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
                     tab === item.id ? "bg-white/20 text-white" : "bg-[#E4F0F4] text-[#0074A4]"
                   }`}
                 >
-                  {remainingOpenAlerts.length}
+                  {openAlerts.length}
                 </span>
               ) : null}
             </button>
@@ -321,7 +321,11 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
             <KpiCard
               label="Accounting Alerts"
               value={String(accountingTotal)}
-              comparison={`${accountingTotal} consolidated alerts`}
+              comparison={
+                filters.property === "All"
+                  ? `${accountingTotal} consolidated alerts`
+                  : `${accountingTotal} alert${accountingTotal === 1 ? "" : "s"} · ${filters.property}`
+              }
               detail={accountingSummary}
               tone="amber"
               onClick={() => selectTab("recon")}

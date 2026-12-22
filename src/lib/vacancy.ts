@@ -1,5 +1,5 @@
 import { propertyMatchesFilter } from "./filters";
-import type { Bill, VacantUnit } from "./types";
+import type { Bill, VacantTurn, VacantTurnMetrics, VacantUnit } from "./types";
 
 export function isCurrentlyVacant(status: string): boolean {
   return status.toLowerCase().startsWith("vacant");
@@ -12,14 +12,16 @@ export function vacantUnitHasBills(unit: VacantUnit): boolean {
 export function currentlyVacantSummary(
   units: VacantUnit[],
   propertyFilter: string,
-): { totalVacant: number; withBills: number } {
+): { totalVacant: number; withBills: number; withoutBills: number } {
   const vacant = units.filter(
     (unit) =>
       isCurrentlyVacant(unit.unit_status) && propertyMatchesFilter(unit.property, propertyFilter),
   );
+  const withBills = vacant.filter(vacantUnitHasBills).length;
   return {
     totalVacant: vacant.length,
-    withBills: vacant.filter(vacantUnitHasBills).length,
+    withBills,
+    withoutBills: vacant.filter((unit) => (unit.past_bills_paid ?? 0) === 0).length,
   };
 }
 
@@ -29,6 +31,51 @@ export interface VacantTurnMetricsResult {
   total_vacant_spend: number;
   avg_cost_per_unit_per_turn: number;
   vacant_bill_count: number;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function scopedVacantTurnMetrics(
+  metrics: VacantTurnMetrics | undefined,
+  propertyFilter: string,
+): VacantTurnMetricsResult {
+  if (!metrics) {
+    return {
+      turn_count: 0,
+      distinct_units: 0,
+      total_vacant_spend: 0,
+      avg_cost_per_unit_per_turn: 0,
+      vacant_bill_count: 0,
+    };
+  }
+  if (propertyFilter === "All") {
+    return {
+      turn_count: metrics.turn_count,
+      distinct_units: metrics.turned_units_count ?? metrics.distinct_units,
+      total_vacant_spend: metrics.total_vacant_spend,
+      avg_cost_per_unit_per_turn: metrics.avg_cost_per_unit_per_turn,
+      vacant_bill_count: metrics.vacant_bill_count,
+    };
+  }
+  const turns = (metrics.turns ?? []).filter((turn) =>
+    propertyMatchesFilter(turn.property, propertyFilter),
+  );
+  return summarizeTurns(turns);
+}
+
+function summarizeTurns(turns: VacantTurn[]): VacantTurnMetricsResult {
+  const units = new Set(turns.map((turn) => `${turn.property}|${turn.unit}`));
+  const total = round2(turns.reduce((sum, turn) => sum + turn.amount, 0));
+  const bills = turns.reduce((sum, turn) => sum + turn.bills, 0);
+  return {
+    turn_count: turns.length,
+    distinct_units: units.size,
+    total_vacant_spend: total,
+    avg_cost_per_unit_per_turn: turns.length ? round2(total / turns.length) : 0,
+    vacant_bill_count: bills,
+  };
 }
 
 function parseIso(value: string | null | undefined): Date | null {

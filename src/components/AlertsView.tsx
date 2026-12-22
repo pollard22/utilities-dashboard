@@ -5,6 +5,7 @@ import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import {
   Card,
   ClearedBadge,
+  DetailsDisclosure,
   Field,
   SectionTitle,
   SeverityBadge,
@@ -22,6 +23,7 @@ import {
   isOpenAlert,
   keyAlerts,
   sortKeyedAlerts,
+  splitAlertDetails,
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
@@ -123,7 +125,7 @@ export default function AlertsView({
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <SectionTitle
             title="Alerts and exceptions"
-            subtitle="Ranked by dollar impact. Open counts High and Medium alerts (28 active; 29 total including 1 Info). Cleared alerts keep a timestamp so you can reopen them later."
+            subtitle={`${openUtilityItems.length} active · ${openInfoItems.length} Info · ${clearedItems.length} cleared. Counts subtract cleared alerts. Grouped by unit, then urgency and newest date.`}
           />
           <SyncStatusPill status={syncStatus} onRefresh={onRefresh} />
         </div>
@@ -360,6 +362,16 @@ function AlertGroupCard({
   );
 }
 
+function AlertDetailBody({ alert }: { alert: KeyedAlert["alert"] }) {
+  const split = splitAlertDetails(alert);
+  return (
+    <>
+      {split.summary ? <p className="mt-1 text-sm text-[#5C5C5C]">{split.summary}</p> : null}
+      <DetailsDisclosure items={split.details} />
+    </>
+  );
+}
+
 function AlertRow({
   item,
   clearedAt,
@@ -407,16 +419,15 @@ function AlertRow({
             {item.alert.title}
           </AlertTitle>
         </h3>
-        <p className="mt-1 text-sm text-[#5C5C5C]">{item.alert.detail}</p>
+        <AlertDetailBody alert={item.alert} />
         {actionLabel ? (
           <div className="mt-2">
             <AlertActionChip alert={item.alert} onOpenAccounting={onOpenAccounting} />
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-[#5C5C5C]">
-          Metric: {item.alert.metric} · Source: {item.alert.source}
-          {clearedAt ? ` · Cleared ${formatClearedAt(clearedAt)}` : ""}
-        </p>
+        {clearedAt ? (
+          <p className="mt-2 text-xs text-[#5C5C5C]">Cleared {formatClearedAt(clearedAt)}</p>
+        ) : null}
       </div>
       <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
         {clearedAt ? (
