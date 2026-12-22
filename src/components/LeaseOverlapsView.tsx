@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import ResolveOverlapModal from "@/components/ResolveOverlapModal";
 import {
   Badge,
   BillImageLink,
@@ -8,10 +9,17 @@ import {
   Empty,
   Field,
   SortHeader,
+  SyncStatusPill,
   compareValues,
   inputClass,
   secondaryButtonClass,
 } from "@/components/ui";
+import {
+  writeResolverName,
+  type ClearedAlertsMap,
+  type ClearKeysOptions,
+  type SyncStatus,
+} from "@/lib/cleared-alerts";
 import {
   addDaysIso,
   propertyMatchesFilter,
@@ -20,6 +28,7 @@ import {
 import {
   billImageHref,
   dash,
+  formatClearedAt,
   formatCompactDateRange,
   formatLongDate,
   formatLongDateRange,
@@ -28,6 +37,7 @@ import {
   money,
   num,
 } from "@/lib/format";
+import { leaseOverlapItemKey } from "@/lib/lease-overlaps";
 import type {
   DashboardPayload,
   LeaseOverlapItem,
@@ -298,12 +308,48 @@ function leaseStatusTone(status: string): "teal" | "amber" | "slate" {
   return "slate";
 }
 
+type ResolveTarget = {
+  keys: string[];
+  label: string;
+  summary: string;
+};
+
+function overlapBillCount(rows: LeaseOverlapItem[]): number {
+  return new Set(rows.map((row) => row.bill_id)).size;
+}
+
+function overlapProratedTotal(rows: LeaseOverlapItem[]): number {
+  return rows.reduce((sum, row) => sum + row.estimated_overlap_amount, 0);
+}
+
+function resolveSummary(rows: LeaseOverlapItem[]): string {
+  if (rows.length === 0) return "";
+  const first = rows[0];
+  const bills = overlapBillCount(rows);
+  const billLabel = bills === 1 ? "1 bill" : `${bills} bills`;
+  return `${first.property} · ${first.unit} · ${first.tenant} · ${billLabel} · ${money(overlapProratedTotal(rows))}`;
+}
+
+function isOverlapResolved(item: LeaseOverlapItem, cleared: ClearedAlertsMap): boolean {
+  return Boolean(cleared[leaseOverlapItemKey(item)]);
+}
+
 export default function LeaseOverlapsView({
   payload,
   filters,
+  cleared,
+  clearKeys,
+  reopenKeys,
+  syncStatus,
+  onRefresh,
 }: {
   payload: DashboardPayload;
   filters: GlobalFilters;
+  cleared: ClearedAlertsMap;
+  clearKeys: (keys: string[], label?: string, options?: ClearKeysOptions) => Promise<boolean> | boolean;
+  reopenKeys: (keys: string[]) => Promise<boolean> | boolean;
+  syncStatus: SyncStatus;
+  onRefresh?: () => void;
 }) {
   const [overlapSearch, setOverlapSearch] = useState("");
   const [viewMode, setViewMode] = useState<OverlapViewMode>("tenant");
@@ -313,6 +359,8 @@ export default function LeaseOverlapsView({
   const [overlapSortDir, setOverlapSortDir] = useState<SortDir>("desc");
   const [chronoSort, setChronoSort] = useState<ChronoSort>("highest");
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set());
+  const [resolvedOpen, setResolvedOpen] = useState(false);
+  const [resolveTarget, setResolveTarget] = useState<ResolveTarget | null>(null);
 
   const overlapItems = useMemo(
     () => payload.data.lease_overlaps?.items ?? [],
@@ -363,23 +411,37 @@ export default function LeaseOverlapsView({
     filters.endDate,
   ]);
 
+  const activeOverlaps = useMemo(
+    () => filteredOverlaps.filter((row) => !isOverlapResolved(row, cleared)),
+    [filteredOverlaps, cleared],
+  );
+  const resolvedOverlaps = useMemo(
+    () => filteredOverlaps.filter((row) => isOverlapResolved(row, cleared)),
+    [filteredOverlaps, cleared],
+  );
+  const totalResolvedCount = useMemo(
+    () => overlapItems.filter((row) => isOverlapResolved(row, cleared)).length,
+    [overlapItems, cleared],
+  );
+  const hasResolvedOverlaps = resolvedOverlaps.length > 0 || totalResolvedCount > 0;
+
   const overlapTotals = useMemo(() => {
-    const bills = new Set(filteredOverlaps.map((row) => row.bill_id));
-    const unitKeys = new Set(filteredOverlaps.map((row) => `${row.property}|${row.unit}`));
-    const tenantKeys = new Set(filteredOverlaps.map((row) => tenantKey(row)));
+    const bills = new Set(activeOverlaps.map((row) => row.bill_id));
+    const unitKeys = new Set(activeOverlaps.map((row) => `${row.property}|${row.unit}`));
+    const tenantKeys = new Set(activeOverlaps.map((row) => tenantKey(row)));
     return {
       bills: bills.size,
       units: unitKeys.size,
       tenants: tenantKeys.size,
       days: tenantKeys.size
         ? [...tenantKeys].reduce((sum, key) => {
-            const rows = filteredOverlaps.filter((row) => tenantKey(row) === key);
+            const rows = activeOverlaps.filter((row) => tenantKey(row) === key);
             return sum + uniqueCalendarDays(rows);
           }, 0)
         : 0,
-      prorated: filteredOverlaps.reduce((sum, row) => sum + row.estimated_overlap_amount, 0),
+      prorated: activeOverlaps.reduce((sum, row) => sum + row.estimated_overlap_amount, 0),
     };
-  }, [filteredOverlaps]);
+  }, [activeOverlaps]);
 
   const tenantGroups = useMemo(() => {
     const unfiltered =
@@ -387,16 +449,17 @@ export default function LeaseOverlapsView({
       filters.property === "All" &&
       filters.commodity === "All" &&
       filters.cv !== "Common" &&
-      filters.preset === "all";
+      filters.preset === "all" &&
+      resolvedOverlaps.length === 0;
     const groups =
       unfiltered && overlapTenants.length > 0
         ? groupsFromTenants(overlapTenants)
-        : groupByTenant(filteredOverlaps);
-    const visibleKeys = new Set(filteredOverlaps.map((row) => tenantKey(row)));
+        : groupByTenant(activeOverlaps);
+    const visibleKeys = new Set(activeOverlaps.map((row) => tenantKey(row)));
     return groups
-      .filter((group) => visibleKeys.has(group.key) || filteredOverlaps.length === 0)
+      .filter((group) => visibleKeys.has(group.key) || activeOverlaps.length === 0)
       .map((group) => {
-        const items = filteredOverlaps.filter((row) => tenantKey(row) === group.key);
+        const items = activeOverlaps.filter((row) => tenantKey(row) === group.key);
         if (items.length === group.items.length) return group;
         return {
           ...group,
@@ -427,7 +490,8 @@ export default function LeaseOverlapsView({
         return compareTenants(a, b, tenantSortKey, tenantSortDir);
       });
   }, [
-    filteredOverlaps,
+    activeOverlaps,
+    resolvedOverlaps.length,
     overlapTenants,
     overlapSearch,
     filters.property,
@@ -440,12 +504,20 @@ export default function LeaseOverlapsView({
   ]);
 
   const sortedOverlaps = useMemo(() => {
-    if (chronoSort === "newest") return sortOverlapItems(filteredOverlaps, "desc");
-    if (chronoSort === "oldest") return sortOverlapItems(filteredOverlaps, "asc");
-    return [...filteredOverlaps].sort((a, b) =>
+    if (chronoSort === "newest") return sortOverlapItems(activeOverlaps, "desc");
+    if (chronoSort === "oldest") return sortOverlapItems(activeOverlaps, "asc");
+    return [...activeOverlaps].sort((a, b) =>
       compareValues(a[overlapSortKey], b[overlapSortKey], overlapSortDir),
     );
-  }, [filteredOverlaps, overlapSortKey, overlapSortDir, chronoSort]);
+  }, [activeOverlaps, overlapSortKey, overlapSortDir, chronoSort]);
+
+  const sortedResolvedOverlaps = useMemo(() => {
+    return [...resolvedOverlaps].sort((a, b) => {
+      const aAt = cleared[leaseOverlapItemKey(a)]?.clearedAt ?? "";
+      const bAt = cleared[leaseOverlapItemKey(b)]?.clearedAt ?? "";
+      return bAt.localeCompare(aAt);
+    });
+  }, [resolvedOverlaps, cleared]);
 
   const allExpanded =
     tenantGroups.length > 0 && tenantGroups.every((group) => expandedTenants.has(group.key));
@@ -498,21 +570,42 @@ export default function LeaseOverlapsView({
     setExpandedTenants(new Set());
   }
 
+  function openResolve(rows: LeaseOverlapItem[], label: string) {
+    const keys = rows.map((row) => leaseOverlapItemKey(row));
+    if (keys.length === 0) return;
+    setResolveTarget({
+      keys,
+      label,
+      summary: resolveSummary(rows),
+    });
+  }
+
+  function submitResolve(name: string, notes: string) {
+    if (!resolveTarget) return;
+    writeResolverName(name);
+    const { keys, label } = resolveTarget;
+    setResolveTarget(null);
+    void clearKeys(keys, label, { clearedBy: name, notes });
+  }
+
   return (
     <div className="space-y-6">
       <Card className="p-4">
-        <div className="mb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-[#1C252C]">Lease-Overlap Utility Charges</h2>
-            <Badge tone="blue">{overlapWindowLabel}</Badge>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold text-[#1C252C]">Lease-Overlap Utility Charges</h2>
+              <Badge tone="blue">{overlapWindowLabel}</Badge>
+            </div>
+            <p className="mt-1 text-sm text-[#5C5C5C]">
+              Vacant-coded bills whose service period overlaps an active AppFolio lease. Unique
+              overlap days count each calendar day once per tenant.
+              {overlapSummary?.rent_roll_as_of
+                ? ` Rent Roll as of ${overlapSummary.rent_roll_as_of}.`
+                : ""}
+            </p>
           </div>
-          <p className="mt-1 text-sm text-[#5C5C5C]">
-            Vacant-coded bills whose service period overlaps an active AppFolio lease. Unique
-            overlap days count each calendar day once per tenant.
-            {overlapSummary?.rent_roll_as_of
-              ? ` Rent Roll as of ${overlapSummary.rent_roll_as_of}.`
-              : ""}
-          </p>
+          <SyncStatusPill status={syncStatus} onRefresh={onRefresh} />
         </div>
         <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
           <KpiTile
@@ -532,7 +625,8 @@ export default function LeaseOverlapsView({
                 filters.property === "All" &&
                 filters.commodity === "All" &&
                 filters.cv !== "Common" &&
-                filters.preset === "all"
+                filters.preset === "all" &&
+                resolvedOverlaps.length === 0
                 ? overlapSummary.total_unique_overlap_days
                 : overlapTotals.days,
             )}
@@ -645,11 +739,17 @@ export default function LeaseOverlapsView({
         </div>
         <p className="mb-3 text-sm text-[#5C5C5C]">
           {viewMode === "tenant"
-            ? `Showing ${tenantGroups.length} tenants · ${filteredOverlaps.length} overlap lines`
+            ? `Showing ${tenantGroups.length} tenants · ${activeOverlaps.length} overlap lines`
             : `Showing ${sortedOverlaps.length} overlap lines`}
         </p>
-        {filteredOverlaps.length === 0 ? (
-          <Empty message="No lease-overlap charges match the current filters." />
+        {activeOverlaps.length === 0 ? (
+          <Empty
+            message={
+              filteredOverlaps.length > 0
+                ? "No unresolved lease overlaps for the current filters."
+                : "No lease-overlap charges match the current filters."
+            }
+          />
         ) : viewMode === "tenant" ? (
           <div className="space-y-3">
             {tenantGroups.map((group) => (
@@ -658,6 +758,12 @@ export default function LeaseOverlapsView({
                 group={group}
                 open={expandedTenants.has(group.key)}
                 onToggle={() => toggleTenant(group.key)}
+                onResolveGroup={() =>
+                  openResolve(group.items, `${group.tenant} overlap resolved`)
+                }
+                onResolveItem={(row) =>
+                  openResolve([row], `${row.tenant} · ${row.commodity} overlap resolved`)
+                }
               />
             ))}
           </div>
@@ -667,9 +773,62 @@ export default function LeaseOverlapsView({
             sortKey={overlapSortKey}
             sortDir={overlapSortDir}
             onSort={toggleOverlapSort}
+            onResolveItem={(row) =>
+              openResolve([row], `${row.tenant} · ${row.commodity} overlap resolved`)
+            }
           />
         )}
       </Card>
+
+      {hasResolvedOverlaps ? (
+        <Card className="p-4">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 text-left"
+            onClick={() => setResolvedOpen((open) => !open)}
+            aria-expanded={resolvedOpen}
+          >
+            <span className="text-sm font-semibold text-[#5C5C5C]">
+              Resolved Overlaps ({resolvedOverlaps.length})
+            </span>
+            <span className="text-sm font-medium text-[#0074A4]">
+              {resolvedOpen ? "Hide" : "Show"}
+            </span>
+          </button>
+          {resolvedOpen ? (
+            <div className="mt-3 space-y-3">
+              {sortedResolvedOverlaps.length === 0 ? (
+                <p className="text-sm text-[#5C5C5C]">
+                  No resolved overlaps match the current filters.
+                </p>
+              ) : (
+                sortedResolvedOverlaps.map((row) => {
+                  const record = cleared[leaseOverlapItemKey(row)];
+                  return (
+                    <ResolvedOverlapCard
+                      key={leaseOverlapItemKey(row)}
+                      row={row}
+                      clearedBy={record?.clearedBy}
+                      clearedAt={record?.clearedAt}
+                      notes={record?.notes}
+                      onReopen={() => {
+                        void reopenKeys([leaseOverlapItemKey(row)]);
+                      }}
+                    />
+                  );
+                })
+              )}
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <ResolveOverlapModal
+        open={Boolean(resolveTarget)}
+        summary={resolveTarget?.summary ?? ""}
+        onSubmit={submitResolve}
+        onCancel={() => setResolveTarget(null)}
+      />
     </div>
   );
 }
@@ -721,22 +880,27 @@ function TenantCard({
   group,
   open,
   onToggle,
+  onResolveGroup,
+  onResolveItem,
 }: {
   group: TenantOverlapGroup;
   open: boolean;
   onToggle: () => void;
+  onResolveGroup: () => void;
+  onResolveItem: (row: LeaseOverlapItem) => void;
 }) {
   const pills = commodityPills(group.commodities);
   const panelId = `overlap-tenant-${group.key.replaceAll("\u0000", "-")}`;
   return (
     <article className="overlap-tenant-card" data-open={open ? "true" : "false"}>
-      <button
-        type="button"
-        className="flex w-full items-start gap-3 px-3 py-3 text-left sm:px-4"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={onToggle}
-      >
+      <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:px-4">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+        >
         <span
           className={`mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D8E8F0] text-xs text-[#0074A4] transition-transform ${
             open ? "rotate-90 bg-[#E4F0F4]" : "bg-white"
@@ -785,7 +949,15 @@ function TenantCard({
             <MetricChip label="Prorated Overlap" value={money(group.prorated)} emphasize />
           </div>
         </div>
-      </button>
+        </button>
+        <button
+          type="button"
+          className="w-full shrink-0 rounded-lg bg-[#0074A4] px-3 py-2 text-sm font-medium text-white hover:bg-[#005A7E] sm:mt-1 sm:w-auto"
+          onClick={onResolveGroup}
+        >
+          Mark Resolved
+        </button>
+      </div>
       <div id={panelId} className={`overlap-expand ${open ? "open" : ""}`}>
         <div>
           <div className="border-t border-[#D8E8F0] px-3 py-3 sm:px-4">
@@ -803,6 +975,7 @@ function TenantCard({
                       <th>Bill Amount</th>
                       <th>Prorated Overlap $</th>
                       <th>Bill</th>
+                      <th className="sticky-action">Resolve</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -823,6 +996,15 @@ function TenantCard({
                         <td className="font-semibold text-[#0074A4]">{money(row.estimated_overlap_amount)}</td>
                         <td>
                           <BillLink row={row} />
+                        </td>
+                        <td className="sticky-action">
+                          <button
+                            type="button"
+                            className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
+                            onClick={() => onResolveItem(row)}
+                          >
+                            Mark Resolved
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -863,8 +1045,15 @@ function TenantCard({
                       <dd className="inline">{money(row.bill_amount)}</dd>
                     </div>
                   </dl>
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <BillLink row={row} />
+                    <button
+                      type="button"
+                      className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
+                      onClick={() => onResolveItem(row)}
+                    >
+                      Mark Resolved
+                    </button>
                   </div>
                 </div>
               ))}
@@ -912,11 +1101,13 @@ function AllBillsTable({
   sortKey,
   sortDir,
   onSort,
+  onResolveItem,
 }: {
   rows: LeaseOverlapItem[];
   sortKey: OverlapSortKey;
   sortDir: SortDir;
   onSort: (key: OverlapSortKey) => void;
+  onResolveItem: (row: LeaseOverlapItem) => void;
 }) {
   return (
     <div className="table-wrap">
@@ -947,6 +1138,7 @@ function AllBillsTable({
                 onClick={() => onSort(key)}
               />
             ))}
+            <th className="sticky-action">Resolve</th>
           </tr>
         </thead>
         <tbody>
@@ -995,11 +1187,66 @@ function AllBillsTable({
                   )}
                   <div className="mono mt-1 text-xs text-[#5C5C5C]">{row.bill_id}</div>
                 </td>
+                <td className="sticky-action">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-[#D8E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0074A4] hover:border-[#0074A4]"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onResolveItem(row);
+                    }}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
+                    Mark Resolved
+                  </button>
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function ResolvedOverlapCard({
+  row,
+  clearedBy,
+  clearedAt,
+  notes,
+  onReopen,
+}: {
+  row: LeaseOverlapItem;
+  clearedBy?: string;
+  clearedAt?: string;
+  notes?: string;
+  onReopen: () => void;
+}) {
+  return (
+    <article className="rounded-xl border border-[#D8E8F0] bg-[#F4F8F8] p-3 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-semibold text-[#1C252C]">{row.tenant}</p>
+          <p className="mt-0.5 text-sm text-[#5C5C5C]">
+            {row.property} · {row.unit}
+          </p>
+          <p className="mt-2 text-sm text-[#5C5C5C]">
+            {row.commodity} · {row.vendor} · Bill {dash(row.bill_id)} · {money(row.estimated_overlap_amount)}
+          </p>
+          <p className="mt-1 text-sm text-[#1C252C]">
+            Resolved by {clearedBy?.trim() || "Unknown"}
+            {clearedAt ? ` · ${formatClearedAt(clearedAt)}` : ""}
+          </p>
+          {notes ? <p className="mt-1 text-sm text-[#5C5C5C]">{notes}</p> : null}
+        </div>
+        <button
+          type="button"
+          className="w-full shrink-0 rounded-lg border border-[#D8E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0074A4] hover:border-[#0074A4] sm:w-auto"
+          onClick={onReopen}
+        >
+          Reopen
+        </button>
+      </div>
+    </article>
   );
 }

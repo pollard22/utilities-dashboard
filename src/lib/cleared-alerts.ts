@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export const CLEARED_ALERTS_STORAGE_KEY = "pollard_utilities_cleared_alerts_v1";
 export const SYNC_PIN_STORAGE_KEY = "pollard_utilities_sync_pin_v1";
+export const RESOLVER_NAME_STORAGE_KEY = "pollard_utilities_resolver_name_v1";
 export const SYNC_URL =
   "https://script.google.com/macros/s/AKfycbzekyvxhBe_pQpF5sO2bVc2bbZks3Gt9f-ueEKJuo_SO8E7XlYEfsILXUX9Xg3HCP8/exec";
 
@@ -18,8 +19,13 @@ export type ClearedAlertsMap = Record<string, ClearedAlertRecord>;
 export type SyncStatus = "syncing" | "synced" | "offline";
 
 type PendingMutation =
-  | { action: "clear"; keys: string[]; label: string }
+  | { action: "clear"; keys: string[]; label: string; clearedBy?: string; notes?: string }
   | { action: "reopen"; keys: string[] };
+
+export type ClearKeysOptions = {
+  clearedBy?: string;
+  notes?: string;
+};
 
 type SyncResponse = {
   ok?: boolean;
@@ -64,6 +70,25 @@ export function readClearedAlerts(): ClearedAlertsMap {
 export function writeClearedAlerts(cleared: ClearedAlertsMap): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(CLEARED_ALERTS_STORAGE_KEY, JSON.stringify(cleared));
+}
+
+export function readResolverName(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(RESOLVER_NAME_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function writeResolverName(name: string): void {
+  if (typeof window === "undefined") return;
+  const trimmed = name.trim();
+  if (!trimmed) {
+    window.localStorage.removeItem(RESOLVER_NAME_STORAGE_KEY);
+    return;
+  }
+  window.localStorage.setItem(RESOLVER_NAME_STORAGE_KEY, trimmed);
 }
 
 function readStoredPin(): string {
@@ -187,9 +212,17 @@ export function useClearedAlerts() {
   const runMutation = useCallback(
     async (pending: PendingMutation, pin: string) => {
       setSyncStatus("syncing");
+      const clearedBy = pending.action === "clear" ? pending.clearedBy?.trim() || "dashboard" : "";
+      const notes = pending.action === "clear" ? pending.notes?.trim() ?? "" : "";
       const body =
         pending.action === "clear"
-          ? { pin, action: "clear", keys: pending.keys, clearedBy: "dashboard" }
+          ? {
+              pin,
+              action: "clear",
+              keys: pending.keys,
+              clearedBy,
+              ...(notes ? { notes } : {}),
+            }
           : { pin, action: "reopen", keys: pending.keys };
       try {
         const payload = await postSync(body);
@@ -209,7 +242,9 @@ export function useClearedAlerts() {
         const next = { ...clearedRef.current };
         if (pending.action === "clear") {
           const clearedAt = new Date().toISOString();
-          for (const key of pending.keys) next[key] = { clearedAt, clearedBy: "dashboard" };
+          const record: ClearedAlertRecord = { clearedAt, clearedBy };
+          if (notes) record.notes = notes;
+          for (const key of pending.keys) next[key] = record;
         } else {
           for (const key of pending.keys) delete next[key];
         }
@@ -235,7 +270,14 @@ export function useClearedAlerts() {
   );
 
   const clearKeys = useCallback(
-    (keys: string[], label = "Alert cleared") => startMutation({ action: "clear", keys, label }),
+    (keys: string[], label = "Alert cleared", options?: ClearKeysOptions) =>
+      startMutation({
+        action: "clear",
+        keys,
+        label,
+        clearedBy: options?.clearedBy,
+        notes: options?.notes,
+      }),
     [startMutation],
   );
 

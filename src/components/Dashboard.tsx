@@ -357,7 +357,17 @@ export default function Dashboard({ payload }: { payload: DashboardPayload }) {
         {tab === "recon" ? <ReconciliationView payload={payload} filters={filters} /> : null}
         {tab === "vacant" ? <VacantView payload={payload} filters={filters} /> : null}
         {tab === "lease-overlaps" ? (
-          <LeaseOverlapsView payload={payload} filters={filters} />
+          <LeaseOverlapsView
+            payload={payload}
+            filters={filters}
+            cleared={cleared}
+            clearKeys={clearKeys}
+            reopenKeys={reopenKeys}
+            syncStatus={syncStatus}
+            onRefresh={() => {
+              void refresh();
+            }}
+          />
         ) : null}
         {tab === "alerts" ? (
           <AlertsView
