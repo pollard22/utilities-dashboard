@@ -62,6 +62,7 @@ export default function AlertsView({
   const [severity, setSeverity] = useState<(typeof SEVERITY_PILLS)[number]>("All");
   const [status, setStatus] = useState<StatusFilter>("All");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [showCleared, setShowCleared] = useState(false);
 
   const scoped = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -115,9 +116,14 @@ export default function AlertsView({
   const openGroups = useMemo(() => groupAlerts(openUtilityItems), [openUtilityItems]);
   const infoGroups = useMemo(() => groupAlerts(openInfoItems), [openInfoItems]);
   const clearedGroups = useMemo(() => groupAlerts(clearedItems), [clearedItems]);
+  const totalClearedCount = useMemo(
+    () => keyed.filter((item) => Boolean(cleared[item.key])).length,
+    [keyed, cleared],
+  );
+  const hasClearedAlerts = clearedItems.length > 0 || totalClearedCount > 0;
 
   const showOpen = status === "All" || status === "Open";
-  const showCleared = status === "All" || status === "Cleared";
+  const statusShowsCleared = status === "All" || status === "Cleared";
 
   return (
     <div className="space-y-6">
@@ -242,35 +248,53 @@ export default function AlertsView({
         </section>
       ) : null}
 
-      {showCleared ? (
+      {statusShowsCleared && hasClearedAlerts ? (
         <section className="space-y-3">
-          <h2 className="text-base font-semibold text-[#1C252C]">
-            Cleared Alerts ({clearedItems.length})
-          </h2>
-          {clearedGroups.length === 0 ? (
-            <Card className="p-4">
-              <p className="text-sm text-[#5C5C5C]">No cleared alerts yet.</p>
-            </Card>
-          ) : (
-            clearedGroups.map((group) => (
-              <AlertGroupCard
-                key={`cleared-${group.key}`}
-                group={group}
-                expanded={expanded[`cleared-${group.key}`] !== false}
-                onToggle={() =>
-                  setExpanded((current) => ({
-                    ...current,
-                    [`cleared-${group.key}`]: current[`cleared-${group.key}`] === false,
-                  }))
-                }
-                cleared={cleared}
-                onClear={onClear}
-                onReopen={onReopen}
-                onOpenAccounting={onOpenAccounting}
-              />
-            ))
-          )}
+          <Card className="p-4">
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 text-left"
+              onClick={() => setShowCleared((open) => !open)}
+              aria-expanded={showCleared}
+            >
+              <span className="text-sm font-semibold text-[#5C5C5C]">
+                Cleared Alerts ({clearedItems.length})
+              </span>
+              <span className="text-sm font-medium text-[#0074A4]">
+                {showCleared ? "Hide" : "Show"}
+              </span>
+            </button>
+          </Card>
+          {showCleared ? (
+            clearedGroups.length === 0 ? (
+              <Card className="p-4">
+                <p className="text-sm text-[#5C5C5C]">No cleared alerts match the current filters.</p>
+              </Card>
+            ) : (
+              clearedGroups.map((group) => (
+                <AlertGroupCard
+                  key={`cleared-${group.key}`}
+                  group={group}
+                  expanded={expanded[`cleared-${group.key}`] !== false}
+                  onToggle={() =>
+                    setExpanded((current) => ({
+                      ...current,
+                      [`cleared-${group.key}`]: current[`cleared-${group.key}`] === false,
+                    }))
+                  }
+                  cleared={cleared}
+                  onClear={onClear}
+                  onReopen={onReopen}
+                  onOpenAccounting={onOpenAccounting}
+                />
+              ))
+            )
+          ) : null}
         </section>
+      ) : status === "Cleared" ? (
+        <Card className="p-4">
+          <p className="text-sm text-[#5C5C5C]">No cleared alerts yet.</p>
+        </Card>
       ) : null}
     </div>
   );
