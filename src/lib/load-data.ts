@@ -143,6 +143,7 @@ export function buildDashboardPayload(data: UtilitiesData): DashboardPayload {
     derived: buildDerived(cleaned),
     property_rollups: buildPropertyRollups(cleaned.bills),
     commodity_rollups: buildCommodityRollups(cleaned.bills),
+    common_utility_recovery: cleaned.common_utility_recovery,
   };
 }
 

@@ -201,3 +201,18 @@ table.data.heatmap th:first-child {
   font-size: 0.75rem;
   color: #5c5c5c;
 }
+
+.recovery-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
+.recovery-expand-panel {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqi;
+  max-width: 100cqi;
+  white-space: normal;
+}
