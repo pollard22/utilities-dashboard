@@ -121,15 +121,26 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
     );
   }
   const accounting = data.appfolio_reconciliation.accounting_alerts_summary;
-  if (accounting) {
+  const unmatched =
+    accounting?.unmatched_gltrn_dec_1_17 ?? accounting?.unmatched_arcadia_bills_not_in_appfolio;
+  const lateFees = accounting?.late_fees ?? accounting?.late_fee_flags;
+  if (accounting && unmatched && lateFees) {
     lines.push(
-      `- Accounting Alerts: ${accounting.total_accounting_alerts} (${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched Arcadia bills ${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}, ${accounting.duplicate_charges.count} duplicate charge ${money(accounting.duplicate_charges.total_amount)}, ${accounting.late_fee_flags.count} late-fee flags ${money(accounting.late_fee_flags.total_amount)})`,
+      `- Accounting Alerts: ${accounting.total_accounting_alerts} (${unmatched.count} unmatched Dec 1–17 bills ${money(unmatched.total_amount)}, ${lateFees.count} late-fee bills ${money(lateFees.total_amount)}, ${accounting.duplicate_charges.count} duplicate audit ${money(accounting.duplicate_charges.total_amount)})`,
+    );
+  }
+  if (k.net_late_fees_total != null) {
+    lines.push(
+      `- Net late fees: ${money(k.net_late_fees_total)} across ${k.net_late_fees_bill_count ?? "—"} non-reversed bills`,
     );
   }
   if (k.vacant_turn_metrics) {
     lines.push(
-      `- Average utility cost per vacant unit per turn: ${money(k.vacant_turn_metrics.avg_cost_per_unit_per_turn)} across ${k.vacant_turn_metrics.turn_count} turns totaling ${money(k.vacant_turn_metrics.total_vacant_spend)}`,
+      `- Average utility cost per vacant unit per turn: ${money(k.vacant_turn_metrics.avg_cost_per_unit_per_turn)} across ${k.vacant_turn_metrics.turn_count} turns / ${k.vacant_turn_metrics.turned_units_count ?? k.vacant_turn_metrics.distinct_units} turned units totaling ${money(k.vacant_turn_metrics.total_vacant_spend)}`,
     );
+  }
+  if (k.dec_paid_total_spend != null) {
+    lines.push(`- December Paid by Zego spend: ${money(k.dec_paid_total_spend)}`);
   }
   lines.push("");
   lines.push("## Common vs Vacant");
@@ -211,8 +222,11 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
       `- Full-Period Recovery (${unified.period_label}): ${pct(unified.full_period_recovery_pct)} (${money(unified.full_period_conservice_billed)} ÷ ${money(unified.full_period_city_master_cost)})`,
     );
     lines.push(
-      `- Uncollected: ${money(unified.full_period_uncollected)} (${money(unified.cost_per_unit)} / unit; ${money(unified.cost_per_unit_per_month)} / unit / mo)`,
+      `- Unbilled Gap (City cost minus billed): ${money(bmm.unbilled_gap ?? unified.full_period_uncollected)} (${money(bmm.unbilled_gap_per_unit ?? unified.cost_per_unit)} / unit; ${money(bmm.unbilled_gap_per_unit_per_month ?? unified.cost_per_unit_per_month)} / unit / mo)`,
     );
+  }
+  if (bmm.september_anomaly_note) {
+    lines.push(`- September billing-cycle note: ${bmm.september_anomaly_note}`);
   }
   lines.push(`- Latest gallons billed / total: ${bmm.latest_gallons_billed} / ${bmm.latest_gallons_total}`);
   lines.push(`- Latest units billed / occupied / total: ${bmm.latest_units_billed} / ${bmm.latest_units_occupied} / ${bmm.latest_units_total}`);
@@ -220,7 +234,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push(
     mdTable(
-      ["Month", "Post", "City master cost", "Conservice billed", "Uncollected", "Uncollected / unit", "City master gallons", "Conservice billed gallons", "Recovery vs city", "Rolling 3-Mo %", "Units billed", "Source"],
+      ["Month", "Post", "City master cost", "Conservice billed", "Unbilled Gap", "Unbilled Gap / unit", "City master gallons", "Conservice billed gallons", "Recovery vs city", "Rolling 3-Mo %", "Units billed", "Source"],
       data.submetered_bmm.monthly.map((row) => [
         row.month,
         row.post_month,
@@ -300,7 +314,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
       lines.push("  - Duplicate postings:");
       for (const posting of charge.occurrences ?? charge.postings ?? []) {
         lines.push(
-          `    - ${posting.consolidation_date} — Consolidation ${posting.consolidation_id}, Account ${posting.account_number} — ${money(posting.amount)}`,
+          `    - ${posting.consolidation_date} — Paid by Zego ${posting.consolidation_id}, Account ${posting.account_number} — ${money(posting.amount)}`,
         );
       }
       const decemberTotal =
@@ -335,7 +349,7 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push(
     mdTable(
-      ["Bill ID", "Property", "Unit", "Account #", "Vendor", "CV", "Bill date", "Consolidation", "Bill total", "Line sum"],
+      ["Bill ID", "Property", "Unit", "Account #", "Vendor", "CV", "Bill date", "Paid by Zego", "Bill total", "Line sum"],
       data.appfolio_reconciliation.gltrn_unmatched_dec_1_17.map((row) => [
         cell(row.bill_id),
         cell(row.property),
@@ -426,7 +440,8 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("- Conservice recovery uses `kpis.bmm_recovery` / `submetered_bmm.summary.unified`: Conservice resident billed ÷ City of Moscow Mills actual master bills.");
   lines.push("- Keep utility account numbers, meter numbers, and transponder IDs visible.");
   lines.push("- Current Utility Spend is the December GLTRN window. All-time history KPIs cover the Invoice Detail backfill plus December GLTRN bills.");
-  lines.push("- Dashboard date filters use consolidation / paid date, labeled as Consolidation / paid date.");
+  lines.push("- Dashboard date filters use Paid by Zego dates, with Service period available as a toggle.");
+  lines.push("- Property Utility Account Comparison uses Aug–Nov 2026 (4 full paid months) $/unit/mo.");
   lines.push("- Arcadia bill lines and lease-overlap items include `bill_image_url`, a direct BillImage.aspx link when Arcadia provides a scanned bill. The value `Not Available` means no image link was published.");
   lines.push("");
   return `${lines.join("\n")}\n`;

@@ -30,18 +30,32 @@ export default function SubmeteredView({
   const cityMaster = recovery?.full_period_city_master_cost ?? summary.total_city_master_cost ?? 0;
   const conserviceBilled =
     recovery?.full_period_conservice_billed ?? summary.total_conservice_billed ?? 0;
-  const uncollected = recovery?.full_period_uncollected ?? summary.total_uncollected ?? 0;
+  const unbilledGap =
+    summary.unbilled_gap ??
+    payload.data.kpis.bmm_total_unbilled_gap ??
+    recovery?.full_period_uncollected ??
+    summary.total_uncollected ??
+    0;
   const unitsTotal = recovery?.units_total ?? summary.units_total ?? summary.latest_units_total;
-  const uncollectedPerUnit = recovery?.cost_per_unit ?? summary.cost_per_unit ?? 0;
-  const uncollectedPerUnitMonth =
-    recovery?.cost_per_unit_per_month ?? summary.cost_per_unit_per_month ?? 0;
+  const unbilledGapPerUnit =
+    summary.unbilled_gap_per_unit ??
+    payload.data.kpis.bmm_unbilled_gap_per_unit ??
+    recovery?.cost_per_unit ??
+    summary.cost_per_unit ??
+    0;
+  const unbilledGapPerUnitMonth =
+    summary.unbilled_gap_per_unit_per_month ??
+    payload.data.kpis.bmm_unbilled_gap_per_unit_per_month ??
+    recovery?.cost_per_unit_per_month ??
+    summary.cost_per_unit_per_month ??
+    0;
   const monthlyRows = bmm.monthly;
 
   const monthlyChart = monthlyRows.map((row) => ({
     month: row.month,
     CityMaster: row.city_master_cost ?? row.total_gross_master_cost,
     Billed: row.conservice_billed,
-    Uncollected: row.uncollected_amount,
+    UnbilledGap: row.uncollected_amount,
     recoveryVsCity: row.recovery_pct == null ? null : Number((row.recovery_pct * 100).toFixed(1)),
     rolling:
       row.rolling_3m_recovery_pct == null
@@ -53,7 +67,7 @@ export default function SubmeteredView({
   }));
   const dollarMax = Math.max(
     0,
-    ...monthlyChart.flatMap((row) => [row.CityMaster ?? 0, row.Billed ?? 0, row.Uncollected ?? 0]),
+    ...monthlyChart.flatMap((row) => [row.CityMaster ?? 0, row.Billed ?? 0, row.UnbilledGap ?? 0]),
   );
   const dollarTicks = niceDollarTicks(dollarMax);
 
@@ -93,11 +107,11 @@ export default function SubmeteredView({
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">Total Uncollected</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(uncollected)}</p>
+          <p className="text-sm text-[#5C5C5C]">Unbilled Gap</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(unbilledGap)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {money(uncollectedPerUnit)} / unit across {unitsTotal} units ·{" "}
-            {money(uncollectedPerUnitMonth)} / unit / mo
+            City cost minus billed · {money(unbilledGapPerUnit)} / unit across {unitsTotal} units ·{" "}
+            {money(unbilledGapPerUnitMonth)} / unit / mo
           </p>
         </Card>
         <Card className="p-4">
@@ -115,7 +129,7 @@ export default function SubmeteredView({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <SectionTitle title="City master cost vs Conservice billed vs uncollected" />
+          <SectionTitle title="City master cost vs Conservice billed vs unbilled gap" />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChart}>
@@ -131,7 +145,7 @@ export default function SubmeteredView({
                 <Legend />
                 <Bar dataKey="CityMaster" name="City master" fill="#1C252C" />
                 <Bar dataKey="Billed" name="Conservice billed" fill="#0F766E" />
-                <Bar dataKey="Uncollected" name="Uncollected" fill="#C47B2B" />
+                <Bar dataKey="UnbilledGap" name="Unbilled Gap" fill="#C47B2B" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -211,6 +225,9 @@ export default function SubmeteredView({
             Download submetered CSV
           </a>
         </div>
+        {summary.september_anomaly_note ? (
+          <p className="mb-3 text-sm text-[#5C5C5C]">{summary.september_anomaly_note}</p>
+        ) : null}
         <div className="table-wrap">
           <table className="data">
             <thead>
@@ -220,8 +237,8 @@ export default function SubmeteredView({
                 <th>Cycle</th>
                 <th>City Master Cost</th>
                 <th>Conservice Billed</th>
-                <th>Uncollected ($)</th>
-                <th>Uncollected / Unit ($)</th>
+                <th>Unbilled Gap ($)</th>
+                <th>Unbilled Gap / Unit ($)</th>
                 <th>City Master Gallons</th>
                 <th>Conservice Billed Gallons</th>
                 <th>Recovery %</th>

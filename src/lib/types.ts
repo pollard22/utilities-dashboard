@@ -106,6 +106,24 @@ export interface Kpis {
   all_alerts_total?: number;
   accounting_alerts_count?: number;
   accounting_items_count?: number;
+  net_late_fees_total?: number;
+  net_late_fees_bill_count?: number;
+  late_fees_by_vendor?: LateFeeVendor[];
+  dec_paid_total_spend?: number;
+  dec_paid_common_spend?: number;
+  dec_paid_vacant_spend?: number;
+  dec_paid_unique_bills?: number;
+  default_date_basis?: string;
+  default_date_basis_label?: string;
+  bmm_total_unbilled_gap?: number;
+  bmm_unbilled_gap_per_unit?: number;
+  bmm_unbilled_gap_per_unit_per_month?: number;
+}
+
+export interface LateFeeVendor {
+  vendor: string;
+  bill_count: number;
+  net_late_fee: number;
 }
 
 export interface BmmRecoveryUnified {
@@ -143,6 +161,10 @@ export interface MomComparison {
   mom_delta_dollars: number;
   mom_delta_pct: number;
   note?: string;
+  dec_mtd_by_property?: Record<string, number>;
+  nov_same_by_property?: Record<string, number>;
+  dec_mtd_common_spend?: number;
+  dec_mtd_vacant_spend?: number;
 }
 
 export interface VacantTurn {
@@ -152,6 +174,7 @@ export interface VacantTurn {
   turn_end: string;
   bills: number;
   amount: number;
+  lines?: number;
 }
 
 export interface VacantTurnMetrics {
@@ -162,6 +185,13 @@ export interface VacantTurnMetrics {
   vacant_bill_count: number;
   method: string;
   turns?: VacantTurn[];
+  turned_units_count?: number;
+  avg_cost_per_turn?: number;
+  excluded_new_lease_up_units?: number;
+  excluded_new_lease_up_currently_vacant?: number;
+  excluded_new_lease_up_spend?: number;
+  all_vacant_spend_including_lease_up?: number;
+  vacant_line_count?: number;
 }
 
 export interface Bill {
@@ -265,6 +295,14 @@ export interface BmmSummary {
   cost_per_unit?: number;
   cost_per_unit_per_month?: number;
   latest_recovery_pct?: number;
+  unbilled_gap?: number;
+  unbilled_gap_per_unit?: number;
+  unbilled_gap_per_unit_per_month?: number;
+  latest_unbilled_gap?: number;
+  latest_unbilled_gap_per_unit?: number;
+  rolling_3m_unbilled_gap?: number;
+  gap_label?: string;
+  september_anomaly_note?: string;
 }
 
 export interface BmmMonthly {
@@ -366,6 +404,11 @@ export interface ReconSummary {
   pre_gltrn_window_nov_count: number;
   gltrn_missing_from_gl_dec_1_17_count: number;
   gltrn_post_export_dec_18_19_count: number;
+  gltrn_missing_from_gl_dec1_17_count?: number;
+  gltrn_missing_from_gl_dec1_17_amount?: number;
+  gltrn_dec_1_17_total_bills?: number;
+  gltrn_dec_1_17_matched_bills?: number;
+  matcher_note?: string;
 }
 
 export interface GlEntry {
@@ -458,9 +501,11 @@ export interface AccountingAlertBucket {
 
 export interface AccountingAlertsSummary {
   label?: string;
-  unmatched_arcadia_bills_not_in_appfolio: AccountingAlertBucket;
+  unmatched_arcadia_bills_not_in_appfolio?: AccountingAlertBucket;
+  unmatched_gltrn_dec_1_17?: AccountingAlertBucket;
   duplicate_charges: AccountingAlertBucket;
-  late_fee_flags: AccountingAlertBucket;
+  late_fee_flags?: AccountingAlertBucket;
+  late_fees?: AccountingAlertBucket & { excluded_reversals_count?: number };
   total_accounting_alerts: number;
   total_accounting_items?: number;
   note?: string;
@@ -517,7 +562,7 @@ export interface Alert {
   title: string;
   date?: string;
   detail: string;
-  metric: number;
+  metric: number | string;
   source: string;
   bill_id?: string;
   pdf_url?: string | null;
@@ -526,6 +571,8 @@ export interface Alert {
   action_label?: string | null;
   dollar_impact?: number | null;
   rank?: number | null;
+  link_url?: string | null;
+  link_label?: string | null;
 }
 
 export interface LeaseOverlapItem {
@@ -637,6 +684,12 @@ export interface PropertyComparisonRow {
   vacant_per_vacant_unit_day: number | null;
   bill_count: number;
   line_count: number;
+  comparison_window_label?: string;
+  comparison_months?: number;
+  window_spend?: number;
+  window_common_spend?: number;
+  window_vacant_spend?: number;
+  window_bill_count?: number;
 }
 
 export interface PaymentLagVendor {
@@ -662,6 +715,8 @@ export interface PaymentLag {
   bills_over_30_days: number;
   bills_over_45_days: number;
   by_vendor: PaymentLagVendor[];
+  net_late_fee_total?: number;
+  net_late_fee_bill_count?: number;
 }
 
 export interface NettedReversal {
@@ -741,6 +796,7 @@ export interface VacantActionLists {
   transfers_due: TransferDue[];
   excess_usage_threshold: string;
   excess_usage: ExcessUsageAlert[];
+  excess_usage_excluded_note?: string;
 }
 
 export interface UtilitiesData {

@@ -72,6 +72,22 @@ export function dash(value: unknown): string {
   return String(value);
 }
 
+export function plainUiText(value: string | null | undefined): string {
+  if (!value) return "";
+  return value
+    .replaceAll("Paid by Zego date (consolidation_date)", "Paid by Zego date")
+    .replaceAll("GLTRN consolidations", "bill files")
+    .replaceAll("GLTRN consolidation", "bill file")
+    .replaceAll("GLTRN", "bill file")
+    .replaceAll("consolidation_date", "Paid by Zego date")
+    .replaceAll("Consolidation date", "Paid by Zego")
+    .replaceAll("Consolidation", "Paid by Zego")
+    .replaceAll("consolidations", "bill files")
+    .replaceAll("consolidation", "bill file")
+    .replaceAll("bill_date", "bill date")
+    .replaceAll("bill_id", "bill ID");
+}
+
 export function billImageHref(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();

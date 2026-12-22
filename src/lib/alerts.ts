@@ -20,7 +20,11 @@ export const SEVERITY_ORDER: Record<string, number> = {
 
 const MONEY_CATEGORIES = new Set([
   "Vacant Utility Spike",
+  "High Vacant Bill",
+  "Vacant Excess Usage",
+  "Lease Overlap / Billback Review",
   "Late Fee",
+  "Late Fees",
   "AppFolio GL Reconciliation Gap",
   "High Common Bill",
 ]);
@@ -33,6 +37,7 @@ export interface KeyedAlert {
 export interface AlertGroup {
   key: string;
   property: string;
+  unit: string;
   category: string;
   severity: Alert["severity"];
   issue: string;
@@ -43,22 +48,23 @@ export function isOpenAlert(alert: Alert): boolean {
   return alert.severity !== "Info";
 }
 
+export function remainingOpenAlerts(
+  items: KeyedAlert[],
+  cleared: Record<string, unknown>,
+  filters: Pick<GlobalFilters, "property" | "commodity"> | null,
+  bills: Bill[],
+): KeyedAlert[] {
+  return items.filter((item) => {
+    if (!isOpenAlert(item.alert) || cleared[item.key]) return false;
+    if (!filters) return true;
+    return alertMatchesFilters(item.alert, filters, bills);
+  });
+}
+
 export function alertIssue(alert: Alert): string {
   const parts = alert.title.split(":");
   if (parts.length > 1) return parts.slice(1).join(":").trim();
   return alert.title;
-}
-
-export function alertGroupIssue(alert: Alert): string {
-  if (alert.category === "Flagged Submeter") {
-    const parts = alert.title.split(":");
-    if (parts.length > 1) return parts.slice(1).join(":").trim();
-    return alert.category;
-  }
-  if (alert.category === "Vacant Utility Spike") {
-    return alert.title.split(":")[0]?.trim() || alert.category;
-  }
-  return alert.category;
 }
 
 export function extractAlertBillId(alert: Alert): string {
@@ -74,7 +80,7 @@ export function alertPdfHref(alert: Alert): string | null {
 }
 
 export function isAccountingAlert(alert: Alert): boolean {
-  return alert.tab_target === "accounting";
+  return alert.tab_target === "accounting" || alert.tab_target === "reconciliation";
 }
 
 export function alertPdfLabel(alert: Alert): string {
@@ -136,7 +142,9 @@ export function compareAlertsByRank(a: Alert, b: Alert): number {
 export function alertActionLabel(alert: Alert): string {
   if (alert.pdf_label) return alert.pdf_label;
   if (alert.action_label) return alert.action_label;
-  if (alert.tab_target === "accounting") return "View in Accounting";
+  if (alert.tab_target === "accounting" || alert.tab_target === "reconciliation") {
+    return "View in Accounting";
+  }
   return "";
 }
 
@@ -198,71 +206,108 @@ export function alertMatchesFilters(
   );
 }
 
-export function alertContext(alert: Alert): string {
-  const parts: string[] = [];
-  if (alert.category === "Low Submetering Recovery") {
-    parts.push(pct(alert.metric));
-  } else if (MONEY_CATEGORIES.has(alert.category)) {
-    parts.push(money(alert.metric));
-  }
-  return parts.join(" · ");
+export function numericMetric(metric: Alert["metric"]): number | null {
+  return typeof metric === "number" && Number.isFinite(metric) ? metric : null;
 }
 
-export function groupAlerts(items: KeyedAlert[]): AlertGroup[] {
+export function formatAlertMetric(alert: Alert): string {
+  if (typeof alert.metric === "string") return alert.metric;
+  if (alert.category === "Low Submetering Recovery") return pct(alert.metric);
+  if (MONEY_CATEGORIES.has(alert.category)) return money(alert.metric);
+  return String(alert.metric);
+}
+
+export function alertContext(alert: Alert): string {
+  if (typeof alert.metric === "string") return alert.metric;
+  const value = numericMetric(alert.metric);
+  if (value == null) return "";
+  if (alert.category === "Low Submetering Recovery") return pct(value);
+  if (MONEY_CATEGORIES.has(alert.category)) return money(value);
+  return "";
+}
+
+const TRANSPONDER_RE = /Transponder\s+[A-Z0-9]+(?:\s+\([^)]+\))?\.?\s*/i;
+
+export function splitAlertDetails(alert: Alert): {
+  summary: string;
+  details: string[];
+} {
+  const details: string[] = [];
+  let summary = alert.detail || "";
+  const transponder = TRANSPONDER_RE.exec(summary);
+  if (transponder) {
+    details.push(transponder[0].trim().replace(/\.$/, ""));
+    summary = `${summary.slice(0, transponder.index)}${summary.slice(transponder.index + transponder[0].length)}`.trim();
+  }
+  if (alert.source) details.push(`Source: ${alert.source}`);
+  if (alert.metric !== "" && alert.metric != null) {
+    details.push(`Metric: ${formatAlertMetric(alert)}`);
+  }
+  return { summary, details };
+}
+
+function isUnitAlert(alert: Alert): boolean {
+  const unit = (alert.unit || "").trim();
+  if (!unit) return false;
+  if (/^portfolio$/i.test(unit)) return false;
+  if (/^bmm\s*1/i.test(unit)) return false;
+  return true;
+}
+
+function groupKeyForAlert(alert: Alert): { key: string; unit: string } {
+  if (isUnitAlert(alert)) {
+    return { key: `unit|${alert.property}|${alert.unit}`, unit: alert.unit };
+  }
+  return { key: `property|${alert.property || "Portfolio"}`, unit: "" };
+}
+
+function highestSeverity(alerts: KeyedAlert[]): Alert["severity"] {
+  return alerts.reduce<Alert["severity"]>((current, item) => {
+    const next = item.alert.severity;
+    return (SEVERITY_ORDER[next] ?? 9) < (SEVERITY_ORDER[current] ?? 9) ? next : current;
+  }, alerts[0]?.alert.severity ?? "Info");
+}
+
+function buildUnitGroups(items: KeyedAlert[]): AlertGroup[] {
   const map = new Map<string, AlertGroup>();
   for (const item of items) {
-    const issue = alertGroupIssue(item.alert);
-    const key = `${item.alert.property}|${item.alert.category}|${issue}|${item.alert.severity}`;
+    const { key, unit } = groupKeyForAlert(item.alert);
     const current = map.get(key) ?? {
       key,
       property: item.alert.property,
+      unit,
       category: item.alert.category,
       severity: item.alert.severity,
-      issue,
+      issue: unit ? `Unit ${unit}` : item.alert.property,
       alerts: [],
     };
     current.alerts.push(item);
     map.set(key, current);
   }
-  return [...map.values()]
-    .map((group) => ({
-      ...group,
-      alerts: [...group.alerts].sort((a, b) => compareAlertsByRank(a.alert, b.alert)),
-    }))
-    .sort((a, b) => {
-      const rankA = Math.min(...a.alerts.map((item) => item.alert.rank ?? Number.POSITIVE_INFINITY));
-      const rankB = Math.min(...b.alerts.map((item) => item.alert.rank ?? Number.POSITIVE_INFINITY));
-      if (rankA !== rankB) return rankA - rankB;
-      const impactA = Math.max(...a.alerts.map((item) => item.alert.dollar_impact ?? -1));
-      const impactB = Math.max(...b.alerts.map((item) => item.alert.dollar_impact ?? -1));
-      if (impactA !== impactB) return impactB - impactA;
-      return a.property.localeCompare(b.property);
-    });
+  return [...map.values()].map((group) => ({
+    ...group,
+    severity: highestSeverity(group.alerts),
+    category:
+      group.alerts.length === 1
+        ? group.alerts[0].alert.category
+        : [...new Set(group.alerts.map((item) => item.alert.category))].join(" · "),
+    alerts: [...group.alerts].sort((a, b) => compareAlertsByUrgencyThenDate(a.alert, b.alert)),
+  }));
+}
+
+export function groupAlerts(items: KeyedAlert[]): AlertGroup[] {
+  return groupAlertsByUrgencyThenDate(items);
 }
 
 export function groupTitle(group: AlertGroup): string {
-  const count = group.alerts.length;
-  const issue = group.issue.toLowerCase();
-  if (group.category === "Flagged Submeter") {
-    if (issue.includes("negative")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with negative consumption`;
-    }
-    if (issue.includes("higher")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with higher than expected consumption`;
-    }
-    if (issue.includes("lower")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with lower than expected consumption`;
-    }
-    if (issue.includes("zero")) {
-      return `${group.property}: ${count} meter${count === 1 ? "" : "s"} with zero consumption`;
-    }
-    return `${group.property}: ${count} flagged meter${count === 1 ? "" : "s"}`;
+  if (group.unit) {
+    const count = group.alerts.length;
+    return count === 1
+      ? `${group.property} · Unit ${group.unit}`
+      : `${group.property} · Unit ${group.unit} · ${count} issues`;
   }
-  if (count === 1) return `${group.property}: ${group.alerts[0].alert.title}`;
-  if (group.category === "Vacant Utility Spike") {
-    return `${group.property}: ${count} ${group.issue.toLowerCase()}s`;
-  }
-  return `${group.property}: ${count} ${group.category.toLowerCase()} alerts`;
+  if (group.alerts.length === 1) return group.alerts[0].alert.title;
+  return `${group.property}: ${group.alerts.length} property alerts`;
 }
 
 export function sortKeyedAlerts(items: KeyedAlert[]): KeyedAlert[] {
@@ -270,33 +315,13 @@ export function sortKeyedAlerts(items: KeyedAlert[]): KeyedAlert[] {
 }
 
 export function groupAlertsByUrgencyThenDate(items: KeyedAlert[]): AlertGroup[] {
-  const map = new Map<string, AlertGroup>();
-  for (const item of items) {
-    const issue = alertGroupIssue(item.alert);
-    const key = `${item.alert.property}|${item.alert.category}|${issue}|${item.alert.severity}`;
-    const current = map.get(key) ?? {
-      key,
-      property: item.alert.property,
-      category: item.alert.category,
-      severity: item.alert.severity,
-      issue,
-      alerts: [],
-    };
-    current.alerts.push(item);
-    map.set(key, current);
-  }
-  return [...map.values()]
-    .map((group) => ({
-      ...group,
-      alerts: [...group.alerts].sort((a, b) => compareAlertsByUrgencyThenDate(a.alert, b.alert)),
-    }))
-    .sort((a, b) => {
-      const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
-      if (sev !== 0) return sev;
-      const newestA = a.alerts[0] ? alertDate(a.alerts[0].alert) : "";
-      const newestB = b.alerts[0] ? alertDate(b.alerts[0].alert) : "";
-      const dateCmp = newestB.localeCompare(newestA);
-      if (dateCmp !== 0) return dateCmp;
-      return b.alerts.length - a.alerts.length || a.property.localeCompare(b.property);
-    });
+  return buildUnitGroups(items).sort((a, b) => {
+    const sev = (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9);
+    if (sev !== 0) return sev;
+    const newestA = a.alerts[0] ? alertDate(a.alerts[0].alert) : "";
+    const newestB = b.alerts[0] ? alertDate(b.alerts[0].alert) : "";
+    const dateCmp = newestB.localeCompare(newestA);
+    if (dateCmp !== 0) return dateCmp;
+    return a.property.localeCompare(b.property) || a.unit.localeCompare(b.unit, undefined, { numeric: true });
+  });
 }

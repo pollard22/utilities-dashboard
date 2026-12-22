@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Card,
   CvBadge,
+  DetailsDisclosure,
   Empty,
   Field,
   SectionTitle,
@@ -12,9 +13,14 @@ import {
   compareValues,
   inputClass,
 } from "@/components/ui";
+import {
+  lateFeesByVendor,
+  scopedAccountingSummary,
+  scopedPaymentLag,
+} from "@/lib/accounting";
 import { inInclusiveDateRange } from "@/lib/format";
 import { propertyMatchesFilter, type GlobalFilters } from "@/lib/filters";
-import { dash, formatLongDateRange, money, parseRangeLabel } from "@/lib/format";
+import { dash, formatLongDateRange, money, parseRangeLabel, plainUiText } from "@/lib/format";
 import type {
   DashboardPayload,
   DuplicateCharge,
@@ -95,11 +101,16 @@ export default function ReconciliationView({
 }) {
   const recon = payload.data.appfolio_reconciliation;
   const summary = recon.summary;
-  const derived = payload.derived;
-  const duplicateCharges = recon.duplicate_charges ?? [];
+  const accounting = useMemo(
+    () => scopedAccountingSummary(payload.data, filters.property),
+    [payload.data, filters.property],
+  );
+  const duplicateCharges = accounting.duplicates;
   const duplicateBillIds = new Set(duplicateCharges.map((charge) => charge.bill_id));
-  const accounting = recon.accounting_alerts_summary;
-  const lateFeeAlerts = payload.data.alerts.filter((alert) => alert.category === "Late Fee");
+  const vendorLateFees = useMemo(
+    () => lateFeesByVendor(payload.data, filters.property),
+    [payload.data, filters.property],
+  );
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [gl, setGl] = useState("All");
@@ -107,13 +118,23 @@ export default function ReconciliationView({
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [vendorSortKey, setVendorSortKey] = useState<VendorSortKey>("avg_days");
   const [vendorSortDir, setVendorSortDir] = useState<SortDir>("desc");
-  const paymentLag = payload.data.payment_lag;
-  const netted = payload.data.netted_reversals ?? [];
+  const paymentLag = useMemo(
+    () => scopedPaymentLag(payload.data, filters.property),
+    [payload.data, filters.property],
+  );
+  const netted = (payload.data.netted_reversals ?? []).filter((row) =>
+    propertyMatchesFilter(row.property, filters.property),
+  );
   const gltrnWindowStart =
     parseRangeLabel(payload.data.metadata.date_ranges.arcadia_gltrn_consolidations)?.start ?? "";
   const windowEntries = useMemo(
-    () => recon.entries.filter((entry) => !isPreGltrnWindow(entry, gltrnWindowStart)),
-    [recon.entries, gltrnWindowStart],
+    () =>
+      recon.entries.filter(
+        (entry) =>
+          !isPreGltrnWindow(entry, gltrnWindowStart) &&
+          propertyMatchesFilter(entry.property, filters.property),
+      ),
+    [recon.entries, gltrnWindowStart, filters.property],
   );
   const windowSpendByAccount = useMemo(() => glSpendFromEntries(windowEntries), [windowEntries]);
   const windowNetSpend = windowEntries.reduce((sum, entry) => sum + entry.net_amount, 0);
@@ -187,21 +208,23 @@ export default function ReconciliationView({
       <Card className="border-[#C47B2B] bg-[#FBF6EE] p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9A5B12]">Accounting Alerts</p>
         <p className="mt-2 text-3xl font-semibold text-[#1C252C]">
-          {accounting?.total_accounting_alerts ?? 0}
+          {accounting.alertCount}
         </p>
         <p className="mt-2 text-sm text-[#9A5B12]">
-          {accounting
-            ? `${accounting.total_accounting_alerts} consolidated alerts · ${accounting.unmatched_arcadia_bills_not_in_appfolio.count} unmatched bills (${money(accounting.unmatched_arcadia_bills_not_in_appfolio.total_amount)}) + ${accounting.late_fee_flags.count} late fees + ${accounting.duplicate_charges.count} duplicate audit`
-            : "Accounting alert summary unavailable"}
+          {accounting.alertCount} consolidated alert{accounting.alertCount === 1 ? "" : "s"} · {accounting.unmatchedCount} unmatched bills (
+          {money(accounting.unmatchedTotal)}) · {accounting.lateCount} late-fee bills (
+          {money(accounting.lateTotal)})
         </p>
-        {accounting?.note ? <p className="mt-2 text-xs text-[#5C5C5C]">{accounting.note}</p> : null}
+        {filters.property !== "All" ? (
+          <p className="mt-2 text-xs text-[#5C5C5C]">Scoped to {filters.property}</p>
+        ) : null}
       </Card>
 
       {paymentLag ? (
         <Card className="p-4">
           <SectionTitle
             title="Payment Timing (Bill Date → Paid Date)"
-            subtitle={paymentLag.basis}
+            subtitle={plainUiText(paymentLag.basis)}
           />
           <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <LagTile label="Average" value={`${paymentLag.avg_days.toFixed(1)}d`} />
@@ -313,31 +336,39 @@ export default function ReconciliationView({
           <p className="text-sm text-[#5C5C5C]">Cash GL net spend</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{money(windowNetSpend)}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            {windowEntries.length} entries in the GLTRN window · {windowDateRange}
+            {windowEntries.length} entries in the bill file window · {windowDateRange}
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">Matched to Arcadia bills</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{windowMatched}</p>
-          <p className="mt-2 text-xs text-[#5C5C5C]">Exact amount plus account, property, or vendor</p>
+          <p className="text-sm text-[#5C5C5C]">Matched to bill file</p>
+          <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
+            {windowMatched}/{windowEntries.length}
+          </p>
+          <p className="mt-2 text-xs text-[#5C5C5C]">
+            {filters.property === "All"
+              ? `${summary.matched_count} matched GL lines of ${summary.matched_count + summary.unmatched_dec_1_17_count} in the Dec 1–17 window`
+              : `${windowMatched} matched GL lines of ${windowEntries.length} for ${filters.property}`}
+          </p>
+          {summary.matcher_note ? <DetailsDisclosure items={[summary.matcher_note]} /> : null}
         </Card>
         <Card className="p-4">
           <p className="text-sm text-[#5C5C5C]">AppFolio entries still unmatched</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">{windowUnmatched}</p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
-            Cash GL rows in the GLTRN window with no Arcadia match · {windowDuplicates} duplicates
+            Cash GL rows in the bill file window with no bill-file match · {windowDuplicates} duplicates
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-[#5C5C5C]">Arcadia Bills Not in AppFolio</p>
+          <p className="text-sm text-[#5C5C5C]">Bills not in AppFolio</p>
           <p className="mt-2 text-2xl font-semibold text-[#1C252C]">
-            {derived.arcadia_bills_missing_from_appfolio_count} bills
+            {accounting.unmatchedCount} bills
           </p>
           <p className="mt-1 text-sm font-medium text-[#0F766E]">
-            {money(derived.arcadia_bills_missing_from_appfolio_amount)}
+            {money(accounting.unmatchedTotal)}
           </p>
           <p className="mt-1 text-xs text-[#5C5C5C]">
-            Reconciled GL gap: 30 unmatched Arcadia bills = $3,181.21
+            Reconciled gap: {accounting.unmatchedCount} unmatched Dec 1–17 bills ={" "}
+            {money(accounting.unmatchedTotal)}
           </p>
           <p className="mt-2 text-xs text-[#5C5C5C]">
             Shown as paid in Arcadia, not yet posted in AppFolio
@@ -422,7 +453,7 @@ export default function ReconciliationView({
                       ["reference", "Reference"],
                       ["net_amount", "Net"],
                       ["match_status", "Status"],
-                      ["matched_gltrn_bill_id", "Arcadia bill"],
+                      ["matched_gltrn_bill_id", "Bill file"],
                       ["match_method", "Method"],
                       ["description", "Description"],
                     ] as Array<[ReconSortKey, string]>
@@ -463,8 +494,8 @@ export default function ReconciliationView({
 
       <Card className="p-4">
         <SectionTitle
-          title="Unmatched Arcadia Bills Not in AppFolio"
-          subtitle={`${derived.arcadia_bills_missing_from_appfolio_count} bills · ${money(derived.arcadia_bills_missing_from_appfolio_amount)} · account numbers shown in full`}
+          title="Unmatched bills not in AppFolio"
+          subtitle={`${accounting.unmatchedCount} bills · ${money(accounting.unmatchedTotal)} · account numbers shown in full`}
         />
         <div className="table-wrap">
           <table className="data">
@@ -477,15 +508,13 @@ export default function ReconciliationView({
                 <th>Vendor</th>
                 <th>CV</th>
                 <th>Bill date</th>
-                <th>Consolidation</th>
+                <th>Paid by Zego</th>
                 <th>Bill total</th>
                 <th>Line sum</th>
               </tr>
             </thead>
             <tbody>
-              {recon.gltrn_unmatched_dec_1_17
-                .filter((row) => propertyMatchesFilter(row.property, filters.property))
-                .map((row) => (
+              {accounting.unmatched.map((row) => (
                 <tr key={row.bill_id}>
                   <td className="mono">
                     {row.bill_id}
@@ -503,7 +532,7 @@ export default function ReconciliationView({
                     <CvBadge value={row.common_vacant} />
                   </td>
                   <td>{row.bill_date}</td>
-                  <td className="mono">{row.consolidation_id}</td>
+                  <td>{row.consolidation_date || "—"}</td>
                   <td>{money(row.bill_total)}</td>
                   <td>
                     {money(row.line_sum)}
@@ -522,33 +551,27 @@ export default function ReconciliationView({
 
       <Card className="p-4">
         <SectionTitle
-          title="Late-Fee / Other Accounting Flags"
-          subtitle={`${lateFeeAlerts.length} late-fee items totaling ${money(lateFeeAlerts.reduce((sum, alert) => sum + alert.metric, 0))}`}
+          title="Net Late Fees"
+          subtitle={`${accounting.lateCount} non-reversed bills · ${money(accounting.lateTotal)}`}
         />
-        {lateFeeAlerts.length === 0 ? (
-          <Empty message="No late-fee accounting flags in the current dataset." />
+        {vendorLateFees.length === 0 ? (
+          <Empty message="No late fees in the current property filter." />
         ) : (
           <div className="table-wrap">
             <table className="data">
               <thead>
                 <tr>
-                  <th>Property</th>
-                  <th>Unit</th>
-                  <th>Title</th>
-                  <th className="wrap">Detail</th>
-                  <th>Amount</th>
-                  <th>Source</th>
+                  <th>Vendor</th>
+                  <th>Bills</th>
+                  <th>Net Late Fees</th>
                 </tr>
               </thead>
               <tbody>
-                {lateFeeAlerts.map((alert, index) => (
-                  <tr key={`${alert.title}-${index}`}>
-                    <td>{alert.property}</td>
-                    <td>{dash(alert.unit)}</td>
-                    <td className="wrap">{alert.title}</td>
-                    <td className="wrap">{alert.detail}</td>
-                    <td>{money(alert.metric)}</td>
-                    <td>{alert.source}</td>
+                {vendorLateFees.map((row) => (
+                  <tr key={row.vendor}>
+                    <td>{row.vendor}</td>
+                    <td>{row.bill_count}</td>
+                    <td>{money(row.net_late_fee)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -597,11 +620,11 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
         Duplicate Charge ({money(charge.amount)})
       </p>
       <h2 className="mt-1 text-xl font-semibold text-[#1C252C]">
-        {charge.title ?? `Bill ${charge.bill_id} posted twice`}
+        {plainUiText(charge.title) || `Bill ${charge.bill_id} posted twice`}
       </h2>
       <p className="mt-2 text-sm text-[#5C5C5C]">
-        {charge.impact ??
-          charge.status ??
+        {plainUiText(charge.impact) ||
+          plainUiText(charge.status) ||
           `${charge.property} ${charge.unit} · ${charge.vendor}`}
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -640,8 +663,8 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
         <table className="data">
           <thead>
             <tr>
-              <th>Posted</th>
-              <th>Consolidation</th>
+              <th>Paid by Zego</th>
+              <th>Bill file ID</th>
               <th>Account #</th>
               <th>Amount</th>
             </tr>
@@ -659,7 +682,7 @@ function DuplicateChargeCallout({ charge }: { charge: DuplicateCharge }) {
         </table>
       </div>
       <p className="mt-3 text-sm text-[#1C252C]">
-        December GLTRN spend {money(decemberTotal)} is overstated by {money(charge.overstatement)}.
+        December bill-file spend {money(decemberTotal)} is overstated by {money(charge.overstatement)}.
         Adjusted net December spend:{" "}
         <span className="font-semibold">{money(decemberAdjusted)}</span>.
       </p>

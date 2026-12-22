@@ -275,7 +275,10 @@
         "Same-window MoM comparison, vacant cost per unit per turn, accounting alerts summary"
       ]
     },
-    "uti16_uti17_updated_at": "2026-12-21 13:11:31 CST"
+    "uti16_uti17_updated_at": "2026-12-21 13:11:31 CST",
+    "uti20_updated_at": "2026-12-21 18:22:46 CST",
+    "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+    "default_date_basis": "paid_date"
   },
   "kpis": {
     "gltrn_total_spend": 6380.31,
@@ -289,11 +292,11 @@
     "gltrn_files_verified": 22,
     "appfolio_gl_total_spend_nov_dec": 26499.17,
     "appfolio_gl_entry_count": 388,
-    "appfolio_gl_matched_count": 57,
-    "appfolio_gl_unmatched_dec_count": 42,
+    "appfolio_gl_matched_count": 95,
+    "appfolio_gl_unmatched_dec_count": 3,
     "appfolio_gl_duplicate_count": 0,
-    "appfolio_gl_pre_window_count": 289,
-    "gltrn_missing_from_gl_dec1_17_count": 30,
+    "appfolio_gl_pre_window_count": 290,
+    "gltrn_missing_from_gl_dec1_17_count": 12,
     "gltrn_post_export_dec18_19_count": 1,
     "bmm_ytd_jan_oct_gross": 22079.11,
     "bmm_ytd_jan_oct_collected": 18008.39,
@@ -307,9 +310,9 @@
     "bmm_flagged_meters_count": 12,
     "vacant_units_total": 30,
     "vacant_units_currently_vacant": 30,
-    "open_alerts_total": 28,
-    "open_alerts_high": 20,
-    "open_alerts_medium": 8,
+    "open_alerts_total": 30,
+    "open_alerts_high": 21,
+    "open_alerts_medium": 9,
     "history_total_spend": 70853.36,
     "history_common_spend": 47494.92,
     "history_vacant_spend": 23358.44,
@@ -324,30 +327,64 @@
     "vacant_without_bills": 9,
     "vacant_with_bills": 21,
     "mom_comparison": {
-      "basis": "Consolidation (paid) date; same day-of-month window in December and November (partial month \u2014 see Service Period view for usage-timed trends)",
+      "basis": "Paid by Zego date (consolidation_date); same day-of-month window Dec 1\u201318 vs Nov 1\u201318 (partial month).",
       "dec_mtd_start": "2026-12-01",
       "dec_mtd_end": "2026-12-18",
       "dec_mtd_spend": 7038.23,
+      "dec_mtd_common_spend": 3399.88,
+      "dec_mtd_vacant_spend": 3638.35,
       "dec_mtd_lines": 123,
       "dec_mtd_bills": 92,
+      "dec_mtd_by_property": {
+        "Bennington Place": 2061.84,
+        "Boulders at Moscow Mills": 2407.82,
+        "Broadstone Apartments": 90.23,
+        "Granada / Warrenton": 259.78,
+        "KCC - Briden St. Townhomes": 161.98,
+        "KCC - Woolf Road Apartments": 155.15,
+        "P4 - S Linn (Wentzville)": 60.54,
+        "P4 - West Wood (Troy Duplex)": 116.13,
+        "Pinnacle Ridge": 37.32,
+        "TBA Apartments": 217.15,
+        "Troy 7": 450.9,
+        "Vista on the Park": 1019.39
+      },
       "nov_same_start": "2026-11-01",
       "nov_same_end": "2026-11-18",
       "nov_same_spend": 9995.08,
       "nov_same_lines": 158,
       "nov_same_bills": 111,
+      "nov_same_by_property": {
+        "Bennington Place": 405.99,
+        "Boulders at Moscow Mills": 4453.42,
+        "Broadstone Apartments": 2531.01,
+        "Granada / Warrenton": 146.11,
+        "P4 - S Linn (Wentzville)": 60.57,
+        "P4 - West Wood (Troy Duplex)": 147.01,
+        "Pinnacle Ridge": 325.7,
+        "TBA Apartments": 214.89,
+        "Troy 7": 428.28,
+        "Vista on the Park": 1282.1
+      },
       "mom_delta_dollars": -2956.85,
       "mom_delta_pct": -0.2958,
       "is_partial_month": true,
-      "note": "Duplicate bill 390842959 (acct 7830211320, $34.19) removed from December paid total."
+      "note": "Matches monthly_spend_by_paid_date[2026-12] ($7,038.23) exactly across all paid bills (Zego bill files + backfill)."
     },
     "vacant_turn_metrics": {
-      "turn_count": 185,
-      "distinct_units": 184,
-      "total_vacant_spend": 23358.44,
-      "avg_cost_per_unit_per_turn": 126.26,
-      "vacant_bill_count": 466,
-      "vacant_line_count": 613,
-      "method": "Vacant-coded bills grouped by property + unit; a bill whose service_start is more than 45 days after the previous bill's service_end starts a new turn. Average = total vacant spend / turn count.",
+      "turn_count": 143,
+      "turned_units_count": 142,
+      "distinct_units": 142,
+      "total_vacant_spend": 18870.41,
+      "avg_cost_per_turn": 131.96,
+      "avg_cost_per_unit_per_turn": 131.96,
+      "excluded_new_lease_up_units": 42,
+      "excluded_new_lease_up_currently_vacant": 21,
+      "excluded_new_lease_up_spend": 4488.03,
+      "all_vacant_spend_including_lease_up": 23358.44,
+      "vacant_bill_count": 378,
+      "vacant_line_count": 525,
+      "method": "Excludes Boulders II new-construction lease-up units (42 units with vacant bills / 21 still never-rented) that have never had a prior tenant. Groups contiguous vacant-bill periods (>45-day gap starts a new turn) across previously-rented units.",
       "turns": [
         {
           "property": "Bennington Place",
@@ -609,384 +646,6 @@
           "bills": 1,
           "lines": 1,
           "amount": 19.37
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "102",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-13",
-          "bills": 2,
-          "lines": 2,
-          "amount": 87.7
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "104",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-11",
-          "bills": 2,
-          "lines": 2,
-          "amount": 91.32
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "106",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 126.22
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "108",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 81.58
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "110",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-29",
-          "bills": 3,
-          "lines": 3,
-          "amount": 110.4
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "112",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-01",
-          "bills": 1,
-          "lines": 1,
-          "amount": 104.07
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "115",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-31",
-          "bills": 2,
-          "lines": 2,
-          "amount": 62.27
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "116",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-15",
-          "bills": 2,
-          "lines": 2,
-          "amount": 46.69
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "117",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-12-05",
-          "bills": 3,
-          "lines": 3,
-          "amount": 131.06
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "118",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-12-01",
-          "bills": 3,
-          "lines": 3,
-          "amount": 114.0
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "119",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 97.79
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "120",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-20",
-          "bills": 2,
-          "lines": 2,
-          "amount": 42.45
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "121",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 120.1
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "122",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-31",
-          "bills": 2,
-          "lines": 2,
-          "amount": 114.94
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "123",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-12-05",
-          "bills": 3,
-          "lines": 3,
-          "amount": 124.72
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "124",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-10-27",
-          "bills": 2,
-          "lines": 2,
-          "amount": 63.46
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "125",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 85.22
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "127",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-12-04",
-          "bills": 3,
-          "lines": 3,
-          "amount": 120.64
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "128",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 314.41
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "129",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 112.74
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "131",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 78.2
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "133",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 81.59
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "135",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 81.71
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "137",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 88.74
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "138",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 167.67
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "140",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 140.15
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "142",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 149.89
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "144",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 143.43
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "146",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 160.54
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "148",
-          "turn_start": "2026-09-23",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 175.1
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "150",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 141.28
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "151",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 77.49
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "152",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 118.41
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "153",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 78.5
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "154",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 94.4
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "155",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 78.17
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "156",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 77.62
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "157",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 77.15
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "158",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 73.44
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "159",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 77.04
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "160",
-          "turn_start": "2026-09-16",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 98.8
-        },
-        {
-          "property": "Boulders at Moscow Mills",
-          "unit": "161",
-          "turn_start": "2026-10-01",
-          "turn_end": "2026-11-16",
-          "bills": 2,
-          "lines": 2,
-          "amount": 76.93
         },
         {
           "property": "Boulders at Moscow Mills",
@@ -2020,7 +1679,7 @@
     "gltrn_common_lines": 33,
     "gltrn_vacant_bills": 65,
     "gltrn_vacant_lines": 81,
-    "gltrn_missing_from_gl_dec1_17_amount": 3181.21,
+    "gltrn_missing_from_gl_dec1_17_amount": 533.51,
     "history_common_bills": 330,
     "history_common_lines": 474,
     "history_vacant_bills": 466,
@@ -2045,7 +1704,11 @@
       "full_period_uncollected": 9113.85,
       "full_period_recovery_pct": 0.6842,
       "cost_per_unit": 78.57,
-      "cost_per_unit_per_month": 6.55
+      "cost_per_unit_per_month": 6.55,
+      "full_period_unbilled_gap": 9113.85,
+      "rolling_3m_unbilled_gap": 855.12,
+      "gap_label": "City Cost Minus Billed (Unbilled Gap)",
+      "september_anomaly_note": "Billing-cycle timing shift in Aug\u2013Sep 2026: during Zego/Arcadia onboarding, City of Moscow Mills master bills totaling $4,698.29 posted in August (35.2% recovery), leaving September at $1,484.33 vs. $2,596.12 billed to residents (174.9% recovery). Combined Aug\u2013Sep master cost is $6,182.62 ($3,091.31/mo avg) vs. $4,250.45 billed (68.7% combined recovery)."
     },
     "bmm_full_period_recovery_pct": 0.6842,
     "bmm_total_city_master_cost": 28859.75,
@@ -2054,9 +1717,57 @@
     "bmm_cost_per_unit": 78.57,
     "bmm_cost_per_unit_per_month": 6.55,
     "info_alerts_count": 1,
-    "all_alerts_total": 29,
-    "accounting_alerts_count": 5,
-    "accounting_items_count": 35
+    "all_alerts_total": 31,
+    "accounting_alerts_count": 2,
+    "accounting_items_count": 105,
+    "net_late_fees_total": 398.26,
+    "net_late_fees_bill_count": 92,
+    "late_fees_by_vendor": [
+      {
+        "vendor": "City of Moscow Mills, MO",
+        "bill_count": 15,
+        "net_late_fee": 177.63
+      },
+      {
+        "vendor": "Troy Water and Sanitation Dept., MO",
+        "bill_count": 12,
+        "net_late_fee": 120.0
+      },
+      {
+        "vendor": "PWSD #2 of St. Charles County",
+        "bill_count": 13,
+        "net_late_fee": 61.39
+      },
+      {
+        "vendor": "Ameren Missouri",
+        "bill_count": 44,
+        "net_late_fee": 19.97
+      },
+      {
+        "vendor": "City of Warrenton, MO",
+        "bill_count": 3,
+        "net_late_fee": 16.79
+      },
+      {
+        "vendor": "Cuivre River Electric Cooperative Inc",
+        "bill_count": 5,
+        "net_late_fee": 2.48
+      },
+      {
+        "vendor": "City of Wentzville, MO",
+        "bill_count": 0,
+        "net_late_fee": 0.0
+      }
+    ],
+    "default_date_basis": "paid_date",
+    "default_date_basis_label": "Paid by Zego",
+    "dec_paid_total_spend": 7038.23,
+    "dec_paid_common_spend": 3399.88,
+    "dec_paid_vacant_spend": 3638.35,
+    "dec_paid_unique_bills": 92,
+    "bmm_total_unbilled_gap": 9113.85,
+    "bmm_unbilled_gap_per_unit": 78.57,
+    "bmm_unbilled_gap_per_unit_per_month": 6.55
   },
   "bills": [
     {
@@ -48724,7 +48435,7 @@
       ],
       "total_city_master_gallons": 1308610.8,
       "total_conservice_gallons_billed": 1250525.58,
-      "basis": "City of Moscow Mills master water/sewer bills are the source of truth for cost and usage; compared with Conservice resident billing (conservice_billed). Uncollected = city master cost - Conservice billed; per unit uses units_total.",
+      "basis": "City of Moscow Mills master water/sewer bills compared with Conservice resident charges billed. Unbilled Gap = City master cost minus Conservice billed (billed gap, not resident collections); per-unit metrics divide by 116 total BMM units.",
       "twelve_month_city_master_cost": 28859.75,
       "twelve_month_uncollected": 9113.85,
       "twelve_month_recovery_pct_vs_city": 0.6842,
@@ -48749,7 +48460,11 @@
         "full_period_uncollected": 9113.85,
         "full_period_recovery_pct": 0.6842,
         "cost_per_unit": 78.57,
-        "cost_per_unit_per_month": 6.55
+        "cost_per_unit_per_month": 6.55,
+        "full_period_unbilled_gap": 9113.85,
+        "rolling_3m_unbilled_gap": 855.12,
+        "gap_label": "City Cost Minus Billed (Unbilled Gap)",
+        "september_anomaly_note": "Billing-cycle timing shift in Aug\u2013Sep 2026: during Zego/Arcadia onboarding, City of Moscow Mills master bills totaling $4,698.29 posted in August (35.2% recovery), leaving September at $1,484.33 vs. $2,596.12 billed to residents (174.9% recovery). Combined Aug\u2013Sep master cost is $6,182.62 ($3,091.31/mo avg) vs. $4,250.45 billed (68.7% combined recovery)."
       },
       "period_label": "Jan\u2013Dec 2026",
       "rolling_3m_recovery_pct": 0.909,
@@ -48759,7 +48474,15 @@
       "rolling_3m_uncollected": 855.12,
       "cost_per_unit": 78.57,
       "cost_per_unit_per_month": 6.55,
-      "latest_recovery_pct": 0.8931
+      "latest_recovery_pct": 0.8931,
+      "unbilled_gap": 9113.85,
+      "unbilled_gap_per_unit": 78.57,
+      "unbilled_gap_per_unit_per_month": 6.55,
+      "latest_unbilled_gap": 354.34,
+      "latest_unbilled_gap_per_unit": 3.05,
+      "rolling_3m_unbilled_gap": 855.12,
+      "gap_label": "City Cost Minus Billed (Unbilled Gap)",
+      "september_anomaly_note": "Billing-cycle timing shift in Aug\u2013Sep 2026: during Zego/Arcadia onboarding, City of Moscow Mills master bills totaling $4,698.29 posted in August (35.2% recovery), leaving September at $1,484.33 vs. $2,596.12 billed to residents (174.9% recovery). Combined Aug\u2013Sep master cost is $6,182.62 ($3,091.31/mo avg) vs. $4,250.45 billed (68.7% combined recovery)."
     },
     "monthly": [
       {
@@ -48797,7 +48520,9 @@
         "uncollected_per_occupied_unit": 22.03,
         "recovery_pct": 0.4797,
         "uncollected": 484.71,
-        "rolling_3m_months": 1
+        "rolling_3m_months": 1,
+        "unbilled_gap": 484.71,
+        "unbilled_gap_per_unit": 7.13
       },
       {
         "month": "2026-02",
@@ -48834,7 +48559,9 @@
         "uncollected_per_occupied_unit": 5.77,
         "recovery_pct": 0.8105,
         "uncollected": 184.61,
-        "rolling_3m_months": 2
+        "rolling_3m_months": 2,
+        "unbilled_gap": 184.61,
+        "unbilled_gap_per_unit": 2.71
       },
       {
         "month": "2026-03",
@@ -48871,7 +48598,9 @@
         "uncollected_per_occupied_unit": 13.78,
         "recovery_pct": 0.5911,
         "uncollected": 551.02,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 551.02,
+        "unbilled_gap_per_unit": 8.1
       },
       {
         "month": "2026-04",
@@ -48908,7 +48637,9 @@
         "uncollected_per_occupied_unit": 0.9,
         "recovery_pct": 0.9753,
         "uncollected": 42.39,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 42.39,
+        "unbilled_gap_per_unit": 0.62
       },
       {
         "month": "2026-05",
@@ -48945,7 +48676,9 @@
         "uncollected_per_occupied_unit": 31.96,
         "recovery_pct": 0.3851,
         "uncollected": 1566.02,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 1566.02,
+        "unbilled_gap_per_unit": 23.03
       },
       {
         "month": "2026-06",
@@ -48982,7 +48715,9 @@
         "uncollected_per_occupied_unit": 22.2,
         "recovery_pct": 0.4725,
         "uncollected": 1198.98,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 1198.98,
+        "unbilled_gap_per_unit": 17.63
       },
       {
         "month": "2026-07",
@@ -49019,7 +48754,9 @@
         "uncollected_per_occupied_unit": 38.31,
         "recovery_pct": 0.3424,
         "uncollected": 2298.83,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 2298.83,
+        "unbilled_gap_per_unit": 33.81
       },
       {
         "month": "2026-08",
@@ -49058,7 +48795,10 @@
         "uncollected_per_occupied_unit": 41.7,
         "recovery_pct": 0.3521,
         "uncollected": 3043.96,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 3043.96,
+        "unbilled_gap_per_unit": 26.24,
+        "anomaly_note": "Elevated master bill total ($4,698.29) reflects two billing cycles landing in August during Zego onboarding; see September ($1,484.33, 174.9% recovery)."
       },
       {
         "month": "2026-09",
@@ -49097,7 +48837,10 @@
         "uncollected_per_occupied_unit": -15.02,
         "recovery_pct": 1.749,
         "uncollected": -1111.79,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": -1111.79,
+        "unbilled_gap_per_unit": -9.58,
+        "anomaly_note": "Billing-cycle timing shift in Aug\u2013Sep 2026: during Zego/Arcadia onboarding, City of Moscow Mills master bills totaling $4,698.29 posted in August (35.2% recovery), leaving September at $1,484.33 vs. $2,596.12 billed to residents (174.9% recovery). Combined Aug\u2013Sep master cost is $6,182.62 ($3,091.31/mo avg) vs. $4,250.45 billed (68.7% combined recovery)."
       },
       {
         "month": "2026-10",
@@ -49136,7 +48879,9 @@
         "uncollected_per_occupied_unit": -0.07,
         "recovery_pct": 1.002,
         "uncollected": -5.26,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": -5.26,
+        "unbilled_gap_per_unit": -0.05
       },
       {
         "month": "2026-11",
@@ -49201,7 +48946,9 @@
         "uncollected_per_occupied_unit": 6.33,
         "recovery_pct": 0.854,
         "uncollected": 506.04,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 506.04,
+        "unbilled_gap_per_unit": 4.36
       },
       {
         "month": "2026-12",
@@ -49266,7 +49013,9 @@
         "uncollected_per_occupied_unit": 4.17,
         "recovery_pct": 0.8931,
         "uncollected": 354.34,
-        "rolling_3m_months": 3
+        "rolling_3m_months": 3,
+        "unbilled_gap": 354.34,
+        "unbilled_gap_per_unit": 3.05
       }
     ],
     "flagged_meters": [
@@ -49672,14 +49421,17 @@
       "gl_5300_300_present": false,
       "total_gl_entries": 388,
       "total_gl_net_spend": 26499.17,
-      "matched_count": 57,
+      "matched_count": 95,
       "duplicate_in_gl_count": 0,
-      "unmatched_dec_1_17_count": 42,
-      "pre_gltrn_window_nov_count": 289,
-      "gltrn_missing_from_gl_dec_1_17_count": 31,
+      "unmatched_dec_1_17_count": 3,
+      "pre_gltrn_window_nov_count": 290,
+      "gltrn_missing_from_gl_dec_1_17_count": 12,
       "gltrn_post_export_dec_18_19_count": 1,
-      "gltrn_missing_from_gl_dec1_17_count": 30,
-      "gltrn_missing_from_gl_dec1_17_amount": 3181.21
+      "gltrn_missing_from_gl_dec1_17_count": 12,
+      "gltrn_missing_from_gl_dec1_17_amount": 533.51,
+      "gltrn_dec_1_17_total_bills": 86,
+      "gltrn_dec_1_17_matched_bills": 74,
+      "matcher_note": "Unit-aware split-line matcher: groups multi-line AppFolio GL postings by reference/account/date/unit and enforces unit compatibility (fixing 17 split-line bills totaling $2,614.11 and Boulders unit 161 $33.59)."
     },
     "entries": [
       {
@@ -50765,10 +50517,11 @@
         "credit": 0.0,
         "net_amount": 6.62,
         "description": "Accnt#: 0814460000 Oct 16 2026 - Nov 16 2026 Unit: A",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0814460000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823526",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "A"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50782,10 +50535,11 @@
         "credit": 0.0,
         "net_amount": 4.05,
         "description": "Accnt#: 0814460000 Oct 16 2026 - Nov 16 2026 Unit: A",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0814460000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823526",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "A"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50799,10 +50553,11 @@
         "credit": 0.0,
         "net_amount": 59.41,
         "description": "Accnt#: 0100990000 Aug 14 2026 - Sep  1 2026 Unit: 404",
-        "extracted_account": "",
+        "extracted_account": "0100990000",
         "match_status": "Unmatched in GL (Dec 1-17)",
         "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "match_method": "",
+        "extracted_unit": "404"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50816,10 +50571,11 @@
         "credit": 0.0,
         "net_amount": 60.55,
         "description": "Accnt#: 0100990000 Aug 14 2026 - Sep  1 2026 Unit: 404",
-        "extracted_account": "",
-        "match_status": "Matched",
-        "matched_gltrn_bill_id": "391008395",
-        "match_method": "Exact Amount + Property/Vendor"
+        "extracted_account": "0100990000",
+        "match_status": "Unmatched in GL (Dec 1-17)",
+        "matched_gltrn_bill_id": "",
+        "match_method": "",
+        "extracted_unit": "404"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50833,10 +50589,11 @@
         "credit": 0.0,
         "net_amount": 15.14,
         "description": "Accnt#: 0141800000 Oct 16 2026 - Nov 13 2026 Unit: 305",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0141800000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390861085",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "305"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50850,10 +50607,11 @@
         "credit": 0.0,
         "net_amount": 9.25,
         "description": "Accnt#: 0141800000 Oct 16 2026 - Nov 13 2026 Unit: 305",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0141800000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390861085",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "305"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50867,10 +50625,11 @@
         "credit": 100.0,
         "net_amount": -100.0,
         "description": "Accnt#: 24-2475-1 Nov  3 2026 - Nov 19 2026 Unit: 205",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2475-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391169625",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "205"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50884,10 +50643,11 @@
         "credit": 0.0,
         "net_amount": 25.52,
         "description": "Accnt#: 24-2475-1 Nov  3 2026 - Nov 19 2026 Unit: 205",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2475-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391169625",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "205"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50901,10 +50661,11 @@
         "credit": 0.0,
         "net_amount": 198.53,
         "description": "Accnt#: 24-2475-1 Nov  3 2026 - Nov 19 2026 Unit: 205",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2475-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391169625",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "205"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50918,10 +50679,11 @@
         "credit": 0.0,
         "net_amount": 3.79,
         "description": "Accnt#: 0505201000 Oct 16 2026 - Oct 23 2026 Unit: C",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0505201000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391009912",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "C"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50935,10 +50697,11 @@
         "credit": 0.0,
         "net_amount": 7.09,
         "description": "Accnt#: 0505201000 Oct 16 2026 - Oct 23 2026 Unit: C",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "0505201000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391009912",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "C"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50952,10 +50715,11 @@
         "credit": 100.0,
         "net_amount": -100.0,
         "description": "Accnt#: 24-2478-1 Nov  4 2026 - Dec  1 2026 Unit: 208",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2478-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391558163",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "208"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50969,10 +50733,11 @@
         "credit": 0.0,
         "net_amount": 225.3,
         "description": "Accnt#: 24-2478-1 Nov  4 2026 - Dec  1 2026 Unit: 208",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2478-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391558163",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "208"
       },
       {
         "gl_account": "5300-100 - Utilities: Water/Sewer",
@@ -50986,10 +50751,11 @@
         "credit": 0.0,
         "net_amount": 31.21,
         "description": "Accnt#: 24-2478-1 Nov  4 2026 - Dec  1 2026 Unit: 208",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "24-2478-1",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391558163",
+        "match_method": "Split-Line Sum (3 GL lines incl. deposit credit) + Account #",
+        "extracted_unit": "208"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52553,7 +52319,8 @@
         "extracted_account": "",
         "match_status": "Unmatched in GL (Dec 1-17)",
         "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "match_method": "",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52567,10 +52334,11 @@
         "credit": 0.0,
         "net_amount": 25.82,
         "description": "Accnt#: 0186019211 Oct 26 2026 - Nov 24 2026 Unit: 1064",
-        "extracted_account": "",
+        "extracted_account": "0186019211",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391048799",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "1064"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52584,10 +52352,11 @@
         "credit": 0.0,
         "net_amount": 31.02,
         "description": "Accnt#: 9701510659 Nov 14 2026 - Nov 23 2026 Unit: 417",
-        "extracted_account": "",
+        "extracted_account": "9701510659",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391078724",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "417"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52601,10 +52370,11 @@
         "credit": 0.0,
         "net_amount": 13.11,
         "description": "Accnt#: 0303007109 Oct  1 2026 - Oct 10 2026 Unit: 1602",
-        "extracted_account": "",
+        "extracted_account": "0303007109",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "390780596",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "1602"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52618,10 +52388,11 @@
         "credit": 0.0,
         "net_amount": 11.69,
         "description": "Accnt#: 9403093023 Nov 11 2026 - Nov 17 2026 Unit: 1604",
-        "extracted_account": "",
+        "extracted_account": "9403093023",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391019505",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "1604"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52635,10 +52406,11 @@
         "credit": 0.0,
         "net_amount": 12.12,
         "description": "Accnt#: 5030212266 Oct 24 2026 - Nov  6 2026 Unit: D-104",
-        "extracted_account": "",
+        "extracted_account": "5030212266",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "390700651",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "D-104"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52652,10 +52424,11 @@
         "credit": 0.0,
         "net_amount": 1.7,
         "description": "Accnt#: 730211311 Oct 21 2026 - Nov 19 2026 Unit: B-201",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "730211311",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390842959",
+        "match_method": "Split-Line Sum (3 GL lines) + Account #",
+        "extracted_unit": "B-201"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52669,10 +52442,11 @@
         "credit": 0.0,
         "net_amount": 0.24,
         "description": "Accnt#: 730211311 Oct 21 2026 - Nov 19 2026 Unit: B-201",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "730211311",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390842959",
+        "match_method": "Split-Line Sum (3 GL lines) + Account #",
+        "extracted_unit": "B-201"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52686,10 +52460,11 @@
         "credit": 0.0,
         "net_amount": 32.25,
         "description": "Accnt#: 730211311 Oct 21 2026 - Nov 19 2026 Unit: B-201",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "730211311",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390842959",
+        "match_method": "Split-Line Sum (3 GL lines) + Account #",
+        "extracted_unit": "B-201"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52703,10 +52478,11 @@
         "credit": 0.0,
         "net_amount": 45.76,
         "description": "Accnt#: 0098043030 Nov 16 2026 - Nov 24 2026 Unit: D",
-        "extracted_account": "",
+        "extracted_account": "0098043030",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391169626",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "D"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52720,10 +52496,11 @@
         "credit": 0.0,
         "net_amount": 26.3,
         "description": "Accnt#: 2923070024 Oct  8 2026 - Nov  5 2026 Unit: 443",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "2923070024",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390770216",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "443"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52737,10 +52514,11 @@
         "credit": 0.0,
         "net_amount": 26.86,
         "description": "Accnt#: 2923070024 Oct  8 2026 - Nov  5 2026 Unit: 443",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "2923070024",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390770216",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "443"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52754,10 +52532,11 @@
         "credit": 0.0,
         "net_amount": 48.08,
         "description": "Accnt#: 251288-029 Oct 15 2026 - Nov 16 2026 Unit: 119",
-        "extracted_account": "",
+        "extracted_account": "251288-029",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232981",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "119"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52771,10 +52550,11 @@
         "credit": 0.0,
         "net_amount": 44.8,
         "description": "Accnt#: 251288-031 Oct 15 2026 - Nov 16 2026 Unit: 123",
-        "extracted_account": "",
+        "extracted_account": "251288-031",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232982",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "123"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52788,10 +52568,11 @@
         "credit": 0.0,
         "net_amount": 39.02,
         "description": "Accnt#: 251288-023 Oct 15 2026 - Nov 16 2026 Unit: 131",
-        "extracted_account": "",
+        "extracted_account": "251288-023",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232983",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "131"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52805,10 +52586,11 @@
         "credit": 0.0,
         "net_amount": 88.97,
         "description": "Accnt#: 251288-034 Oct 15 2026 - Nov 16 2026 Unit: 152",
-        "extracted_account": "",
+        "extracted_account": "251288-034",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232985",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "152"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52822,10 +52604,11 @@
         "credit": 0.0,
         "net_amount": 43.56,
         "description": "Accnt#: 251288-026 Oct 15 2026 - Nov 16 2026 Unit: 137",
-        "extracted_account": "",
+        "extracted_account": "251288-026",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232986",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "137"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52839,10 +52622,11 @@
         "credit": 0.0,
         "net_amount": 48.99,
         "description": "Accnt#: 251288-032 Oct 15 2026 - Nov 16 2026 Unit: 125",
-        "extracted_account": "",
+        "extracted_account": "251288-032",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232987",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "125"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52856,10 +52640,11 @@
         "credit": 0.0,
         "net_amount": 46.38,
         "description": "Accnt#: 251288-028 Oct 15 2026 - Nov 16 2026 Unit: 117",
-        "extracted_account": "",
+        "extracted_account": "251288-028",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232988",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "117"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52873,10 +52658,11 @@
         "credit": 0.0,
         "net_amount": 42.3,
         "description": "Accnt#: 251288-013 Oct 15 2026 - Nov 16 2026 Unit: 110",
-        "extracted_account": "",
+        "extracted_account": "251288-013",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232989",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "110"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52890,10 +52676,11 @@
         "credit": 0.0,
         "net_amount": 34.37,
         "description": "Accnt#: 251288-052 Oct 15 2026 - Nov 16 2026 Unit: 155",
-        "extracted_account": "",
+        "extracted_account": "251288-052",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223037",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "155"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52907,10 +52694,11 @@
         "credit": 0.0,
         "net_amount": 33.59,
         "description": "Accnt#: 251288-053 Oct 15 2026 - Nov 16 2026 Unit: 157",
-        "extracted_account": "",
+        "extracted_account": "251288-053",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223038",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "157"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52924,10 +52712,11 @@
         "credit": 0.0,
         "net_amount": 33.7,
         "description": "Accnt#: 251288-054 Oct 15 2026 - Nov 16 2026 Unit: 159",
-        "extracted_account": "",
+        "extracted_account": "251288-054",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223039",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "159"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52941,10 +52730,11 @@
         "credit": 0.0,
         "net_amount": 33.59,
         "description": "Accnt#: 251288-055 Oct 15 2026 - Nov 16 2026 Unit: 161",
-        "extracted_account": "",
+        "extracted_account": "251288-055",
         "match_status": "Matched",
-        "matched_gltrn_bill_id": "391223038",
-        "match_method": "Exact Amount + Property/Vendor"
+        "matched_gltrn_bill_id": "391223040",
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "161"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52958,10 +52748,11 @@
         "credit": 0.0,
         "net_amount": 81.04,
         "description": "Accnt#: 251288-030 Oct 15 2026 - Nov 16 2026 Unit: 121",
-        "extracted_account": "",
+        "extracted_account": "251288-030",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232970",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "121"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52975,10 +52766,11 @@
         "credit": 0.0,
         "net_amount": 46.16,
         "description": "Accnt#: 251288-017 Oct 15 2026 - Nov 16 2026 Unit: 118",
-        "extracted_account": "",
+        "extracted_account": "251288-017",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232973",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "118"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -52992,10 +52784,11 @@
         "credit": 0.0,
         "net_amount": 59.29,
         "description": "Accnt#: 251288-022 Oct 15 2026 - Nov 16 2026 Unit: 129",
-        "extracted_account": "",
+        "extracted_account": "251288-022",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232974",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "129"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53009,10 +52802,11 @@
         "credit": 0.0,
         "net_amount": 38.56,
         "description": "Accnt#: 251288-012 Oct 15 2026 - Nov 16 2026 Unit: 108",
-        "extracted_account": "",
+        "extracted_account": "251288-012",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232975",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "108"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53026,10 +52820,11 @@
         "credit": 0.0,
         "net_amount": 69.15,
         "description": "Accnt#: 251288-011 Oct 15 2026 - Nov 16 2026 Unit: 106",
-        "extracted_account": "",
+        "extracted_account": "251288-011",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232976",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "106"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53043,10 +52838,11 @@
         "credit": 0.0,
         "net_amount": 43.21,
         "description": "Accnt#: 251288-024 Oct 15 2026 - Nov 16 2026 Unit: 133",
-        "extracted_account": "",
+        "extracted_account": "251288-024",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232977",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "133"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53060,10 +52856,11 @@
         "credit": 0.0,
         "net_amount": 110.48,
         "description": "Accnt#: 251288-033 Oct 15 2026 - Nov 16 2026 Unit: 150",
-        "extracted_account": "",
+        "extracted_account": "251288-033",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232978",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "150"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53077,10 +52874,11 @@
         "credit": 0.0,
         "net_amount": 40.16,
         "description": "Accnt#: 251288-025 Oct 15 2026 - Nov 16 2026 Unit: 135",
-        "extracted_account": "",
+        "extracted_account": "251288-025",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232979",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "135"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53094,10 +52892,11 @@
         "credit": 0.0,
         "net_amount": 63.03,
         "description": "Accnt#: 251288-035 Oct 15 2026 - Nov 16 2026 Unit: 154",
-        "extracted_account": "",
+        "extracted_account": "251288-035",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223021",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "154"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53111,10 +52910,11 @@
         "credit": 0.0,
         "net_amount": 47.06,
         "description": "Accnt#: 251288-036 Oct 15 2026 - Nov 16 2026 Unit: 156",
-        "extracted_account": "",
+        "extracted_account": "251288-036",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223022",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "156"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53128,10 +52928,11 @@
         "credit": 0.0,
         "net_amount": 42.64,
         "description": "Accnt#: 251288-037 Oct 15 2026 - Nov 16 2026 Unit: 158",
-        "extracted_account": "",
+        "extracted_account": "251288-037",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223023",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "158"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53145,10 +52946,11 @@
         "credit": 0.0,
         "net_amount": 66.54,
         "description": "Accnt#: 251288-038 Oct 15 2026 - Nov 16 2026 Unit: 160",
-        "extracted_account": "",
+        "extracted_account": "251288-038",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223024",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "160"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53162,10 +52964,11 @@
         "credit": 0.0,
         "net_amount": 116.71,
         "description": "Accnt#: 251288-044 Oct 15 2026 - Nov 16 2026 Unit: 138",
-        "extracted_account": "",
+        "extracted_account": "251288-044",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223029",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "138"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53179,10 +52982,11 @@
         "credit": 0.0,
         "net_amount": 89.19,
         "description": "Accnt#: 251288-045 Oct 15 2026 - Nov 16 2026 Unit: 140",
-        "extracted_account": "",
+        "extracted_account": "251288-045",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223030",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "140"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53196,10 +53000,11 @@
         "credit": 0.0,
         "net_amount": 98.93,
         "description": "Accnt#: 251288-046 Oct 15 2026 - Nov 16 2026 Unit: 142",
-        "extracted_account": "",
+        "extracted_account": "251288-046",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223031",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "142"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53213,10 +53018,11 @@
         "credit": 0.0,
         "net_amount": 92.47,
         "description": "Accnt#: 251288-047 Oct 15 2026 - Nov 16 2026 Unit: 144",
-        "extracted_account": "",
+        "extracted_account": "251288-047",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223032",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "144"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53230,10 +53036,11 @@
         "credit": 0.0,
         "net_amount": 109.58,
         "description": "Accnt#: 251288-048 Oct 15 2026 - Nov 16 2026 Unit: 146",
-        "extracted_account": "",
+        "extracted_account": "251288-048",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223033",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "146"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53247,10 +53054,11 @@
         "credit": 0.0,
         "net_amount": 124.14,
         "description": "Accnt#: 251288-049 Oct 15 2026 - Nov 16 2026 Unit: 148",
-        "extracted_account": "",
+        "extracted_account": "251288-049",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223034",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "148"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53264,10 +53072,11 @@
         "credit": 0.0,
         "net_amount": 34.15,
         "description": "Accnt#: 251288-050 Oct 15 2026 - Nov 16 2026 Unit: 151",
-        "extracted_account": "",
+        "extracted_account": "251288-050",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223035",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "151"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53281,10 +53090,11 @@
         "credit": 0.0,
         "net_amount": 34.83,
         "description": "Accnt#: 251288-051 Oct 15 2026 - Nov 16 2026 Unit: 153",
-        "extracted_account": "",
+        "extracted_account": "251288-051",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223036",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "153"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53298,10 +53108,11 @@
         "credit": 0.0,
         "net_amount": 39.13,
         "description": "Accnt#: 0303007109 Oct  1 2026 - Oct 10 2026 Unit: 1602",
-        "extracted_account": "",
+        "extracted_account": "0303007109",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391291921",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "1602"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53315,10 +53126,11 @@
         "credit": 0.0,
         "net_amount": 56.24,
         "description": "Accnt#: 251288-041 Oct 15 2026 - Nov 16 2026 Unit: 58 Nassau",
-        "extracted_account": "",
+        "extracted_account": "251288-041",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391223026",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "58"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53332,10 +53144,11 @@
         "credit": 0.0,
         "net_amount": 44.71,
         "description": "Accnt#: 251288-021 Oct 15 2026 - Nov 16 2026 Unit: 127",
-        "extracted_account": "",
+        "extracted_account": "251288-021",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232984",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "127"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53349,10 +53162,11 @@
         "credit": 0.0,
         "net_amount": 49.53,
         "description": "Accnt#: 730211311 Oct 21 2026 - Nov 19 2026 Unit: B-201",
-        "extracted_account": "",
+        "extracted_account": "730211311",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391267926",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "B-201"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53366,10 +53180,11 @@
         "credit": 0.0,
         "net_amount": 9.37,
         "description": "Accnt#: 7130211487 Nov  9 2026 - Nov 21 2026 Unit: A-104",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "7130211487",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391267927",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "A-104"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53383,10 +53198,11 @@
         "credit": 0.0,
         "net_amount": 10.41,
         "description": "Accnt#: 7130211487 Nov  9 2026 - Nov 21 2026 Unit: A-104",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "7130211487",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391267927",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": "A-104"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53400,10 +53216,11 @@
         "credit": 0.0,
         "net_amount": 171.74,
         "description": "Accnt#: 251288-004 Oct 15 2026 - Nov 16 2026 Unit: 128",
-        "extracted_account": "",
+        "extracted_account": "251288-004",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391232980",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "128"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53417,10 +53234,11 @@
         "credit": 0.0,
         "net_amount": 20.77,
         "description": "Accnt#: 251288-013 Nov 17 2026 - Nov 29 2026 Unit: 110",
-        "extracted_account": "",
+        "extracted_account": "251288-013",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391415361",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "110"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53434,10 +53252,11 @@
         "credit": 0.0,
         "net_amount": 24.14,
         "description": "Accnt#: 251288-017 Nov 17 2026 - Dec  1 2026 Unit: 118",
-        "extracted_account": "",
+        "extracted_account": "251288-017",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391457236",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "118"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53451,10 +53270,11 @@
         "credit": 0.0,
         "net_amount": 26.42,
         "description": "Accnt#: 253772-015 Nov 17 2026 - Nov 29 2026 Unit: 58 Nassau",
-        "extracted_account": "",
+        "extracted_account": "253772-015",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391415385",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "58"
       },
       {
         "gl_account": "5300-200 - Utilities: Gas/Electric",
@@ -53468,10 +53288,11 @@
         "credit": 0.0,
         "net_amount": 10.51,
         "description": "Accnt#: 3503143044 Nov 28 2026 - Dec  1 2026 Unit: 208",
-        "extracted_account": "",
+        "extracted_account": "3503143044",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391603484",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": "208"
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -53605,9 +53426,9 @@
         "net_amount": 13.93,
         "description": "Accnt#: 4253082011 Oct 13 2026 - Nov 10 2026",
         "extracted_account": "",
-        "match_status": "Matched",
-        "matched_gltrn_bill_id": "391562706",
-        "match_method": "Exact Amount + Account #"
+        "match_status": "Pre-GLTRN Window (Nov 2026)",
+        "matched_gltrn_bill_id": "",
+        "match_method": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54046,10 +53867,11 @@
         "credit": 0.0,
         "net_amount": 28.63,
         "description": "Accnt#: 8007512446 Nov  7 2026 - Nov 18 2026",
-        "extracted_account": "",
+        "extracted_account": "8007512446",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391069770",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54063,10 +53885,11 @@
         "credit": 0.0,
         "net_amount": 53.89,
         "description": "Accnt#: 8930210122 Oct 29 2026 - Nov 30 2026",
-        "extracted_account": "",
+        "extracted_account": "8930210122",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "390865253",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54080,10 +53903,11 @@
         "credit": 0.0,
         "net_amount": 61.44,
         "description": "Accnt#: 0125121018 Oct 29 2026 - Nov 30 2026",
-        "extracted_account": "",
+        "extracted_account": "0125121018",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "390864821",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54097,10 +53921,11 @@
         "credit": 0.0,
         "net_amount": 12.69,
         "description": "Accnt#: 1707027124 Nov  4 2026 - Dec  4 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1707027124",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391260799",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54114,10 +53939,11 @@
         "credit": 0.0,
         "net_amount": 12.19,
         "description": "Accnt#: 1707027124 Nov  4 2026 - Dec  4 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1707027124",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391260799",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54131,10 +53957,11 @@
         "credit": 0.0,
         "net_amount": 124.69,
         "description": "Accnt#: 2723051138 Oct 22 2026 - Nov 22 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "2723051138",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391199090",
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54148,10 +53975,11 @@
         "credit": 0.0,
         "net_amount": 23.27,
         "description": "Accnt#: 1973067016 Nov  6 2026 - Dec  8 2026",
-        "extracted_account": "",
+        "extracted_account": "1973067016",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391417651",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54165,10 +53993,11 @@
         "credit": 0.0,
         "net_amount": 12.44,
         "description": "Accnt#: 1427003029 Nov  7 2026 - Dec  9 2026",
-        "extracted_account": "",
+        "extracted_account": "1427003029",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391417426",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54182,10 +54011,11 @@
         "credit": 0.0,
         "net_amount": 11.1,
         "description": "Accnt#: 1107512156 Nov  7 2026 - Dec  9 2026",
-        "extracted_account": "",
+        "extracted_account": "1107512156",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391489249",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-500 - Utilities: Common Gas/Electric",
@@ -54199,10 +54029,11 @@
         "credit": 0.0,
         "net_amount": 13.93,
         "description": "Accnt#: 4253082011 Nov 11 2026 - Dec 11 2026",
-        "extracted_account": "",
+        "extracted_account": "4253082011",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "391562706",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -55967,10 +55798,11 @@
         "credit": 0.0,
         "net_amount": 97.61,
         "description": "Accnt#: 1147950002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1147950002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823512",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -55984,10 +55816,11 @@
         "credit": 0.0,
         "net_amount": 99.1,
         "description": "Accnt#: 1147950002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1147950002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823512",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56001,10 +55834,11 @@
         "credit": 0.0,
         "net_amount": 154.33,
         "description": "Accnt#: 1149350002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1149350002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823517",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56018,10 +55852,11 @@
         "credit": 0.0,
         "net_amount": 160.89,
         "description": "Accnt#: 1149350002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1149350002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823517",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56035,10 +55870,11 @@
         "credit": 0.0,
         "net_amount": 250.78,
         "description": "Accnt#: 1149450002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1149450002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823518",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56052,10 +55888,11 @@
         "credit": 0.0,
         "net_amount": 265.96,
         "description": "Accnt#: 1149450002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1149450002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823518",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56069,10 +55906,11 @@
         "credit": 0.0,
         "net_amount": 95.7,
         "description": "Accnt#: 1148150002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148150002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823519",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56086,10 +55924,11 @@
         "credit": 0.0,
         "net_amount": 97.01,
         "description": "Accnt#: 1148150002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148150002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823519",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56103,10 +55942,11 @@
         "credit": 0.0,
         "net_amount": 75.42,
         "description": "Accnt#: 1147850002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1147850002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823521",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56120,10 +55960,11 @@
         "credit": 0.0,
         "net_amount": 74.92,
         "description": "Accnt#: 1147850002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1147850002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823521",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56137,10 +55978,11 @@
         "credit": 0.0,
         "net_amount": 89.39,
         "description": "Accnt#: 1148250002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148250002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823525",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56154,10 +55996,11 @@
         "credit": 0.0,
         "net_amount": 90.14,
         "description": "Accnt#: 1148250002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148250002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823525",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56171,10 +56014,11 @@
         "credit": 0.0,
         "net_amount": 75.15,
         "description": "Accnt#: 1148050002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148050002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391008397",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56188,10 +56032,11 @@
         "credit": 0.0,
         "net_amount": 74.62,
         "description": "Accnt#: 1148050002 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1148050002",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391008397",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56205,10 +56050,11 @@
         "credit": 0.0,
         "net_amount": 37.43,
         "description": "Accnt#: 03-15110-04 Oct 23 2026 - Nov 20 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "03-15110-04",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391008395",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56222,10 +56068,11 @@
         "credit": 0.0,
         "net_amount": 23.11,
         "description": "Accnt#: 03-15110-04 Oct 23 2026 - Nov 20 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "03-15110-04",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "391008395",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56239,10 +56086,11 @@
         "credit": 0.0,
         "net_amount": 82.0,
         "description": "Accnt#: 1195750000 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1195750000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823535",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56256,10 +56104,11 @@
         "credit": 0.0,
         "net_amount": 82.08,
         "description": "Accnt#: 1195750000 Oct 16 2026 - Nov 16 2026",
-        "extracted_account": "",
-        "match_status": "Unmatched in GL (Dec 1-17)",
-        "matched_gltrn_bill_id": "",
-        "match_method": ""
+        "extracted_account": "1195750000",
+        "match_status": "Matched",
+        "matched_gltrn_bill_id": "390823535",
+        "match_method": "Split-Line Sum (2 GL lines) + Account #",
+        "extracted_unit": ""
       },
       {
         "gl_account": "5300-600 - Utilities: Common Water/Sewer",
@@ -56273,10 +56122,11 @@
         "credit": 0.0,
         "net_amount": 262.06,
         "description": "Accnt#: 24-2534-0 Oct  6 2026 - Nov  3 2026",
-        "extracted_account": "",
+        "extracted_account": "24-2534-0",
         "match_status": "Matched",
         "matched_gltrn_bill_id": "390708022",
-        "match_method": "Exact Amount + Account #"
+        "match_method": "Exact Amount + Account #",
+        "extracted_unit": ""
       }
     ],
     "gltrn_unmatched_dec_1_17": [
@@ -56309,286 +56159,6 @@
         "matched_gl": false
       },
       {
-        "bill_id": "390770216",
-        "property": "KCC - Woolf Road Apartments",
-        "unit": "443",
-        "account_number": "2923070024",
-        "vendor": "Ameren Missouri",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-09",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836269",
-        "bill_total": 53.16,
-        "line_sum": 53.16,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823526",
-        "property": "Bennington Place",
-        "unit": "A",
-        "account_number": "0814460000",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836269",
-        "bill_total": 10.67,
-        "line_sum": 10.67,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823512",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1147950002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 196.71,
-        "line_sum": 196.71,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823517",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1149350002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 315.22,
-        "line_sum": 315.22,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823518",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1149450002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 516.74,
-        "line_sum": 516.74,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823519",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1148150002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 192.71,
-        "line_sum": 192.71,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823521",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1147850002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 150.34,
-        "line_sum": 150.34,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823525",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1148250002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 179.53,
-        "line_sum": 179.53,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391008397",
-        "property": "Bennington Place",
-        "unit": "COMMON",
-        "account_number": "1148050002",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 149.77,
-        "line_sum": 149.77,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390823535",
-        "property": "Granada / Warrenton",
-        "unit": "COMMON",
-        "account_number": "1195750000",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-04",
-        "consolidation_id": "3836268",
-        "bill_total": 164.08,
-        "line_sum": 164.08,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391223040",
-        "property": "Boulders at Moscow Mills",
-        "unit": "161",
-        "account_number": "251288-055",
-        "vendor": "Cuivre River Electric Cooperative Inc",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-18",
-        "consolidation_date": "2026-12-07",
-        "consolidation_id": "3837548",
-        "bill_total": 33.59,
-        "line_sum": 33.59,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "390861085",
-        "property": "Granada / Warrenton",
-        "unit": "305",
-        "account_number": "0141800000",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-07",
-        "consolidation_id": "3837548",
-        "bill_total": 24.39,
-        "line_sum": 24.39,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391199090",
-        "property": "Vista on the Park",
-        "unit": "COMMON",
-        "account_number": "2723051138",
-        "vendor": "Ameren Missouri",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-07",
-        "consolidation_id": "3837547",
-        "bill_total": 124.69,
-        "line_sum": 124.69,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391260799",
-        "property": "Pinnacle Ridge",
-        "unit": "COMMON",
-        "account_number": "1707027124",
-        "vendor": "Ameren Missouri",
-        "common_vacant": "COMMON",
-        "bill_date": "2026-12-07",
-        "consolidation_date": "2026-12-07",
-        "consolidation_id": "3837547",
-        "bill_total": 24.88,
-        "line_sum": 24.88,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391009912",
-        "property": "Granada / Warrenton",
-        "unit": "C",
-        "account_number": "0505201000",
-        "vendor": "City of Warrenton, MO",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-10",
-        "consolidation_id": "3840751",
-        "bill_total": 10.88,
-        "line_sum": 10.88,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391169625",
-        "property": "Vista on the Park",
-        "unit": "205",
-        "account_number": "24-2475-1",
-        "vendor": "PWSD #2 of St. Charles County",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-23",
-        "consolidation_date": "2026-12-10",
-        "consolidation_id": "3840751",
-        "bill_total": 224.05,
-        "line_sum": 224.05,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391267927",
-        "property": "Bennington Place",
-        "unit": "A-104",
-        "account_number": "7130211487",
-        "vendor": "Ameren Missouri",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-24",
-        "consolidation_date": "2026-12-10",
-        "consolidation_id": "3840751",
-        "bill_total": 19.78,
-        "line_sum": 19.78,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391558163",
-        "property": "Vista on the Park",
-        "unit": "208",
-        "account_number": "24-2478-1",
-        "vendor": "PWSD #2 of St. Charles County",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-12-02",
-        "consolidation_date": "2026-12-14",
-        "consolidation_id": "3843088",
-        "bill_total": 256.51,
-        "line_sum": 256.51,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391858560",
-        "property": "Vista on the Park",
-        "unit": "1503",
-        "account_number": "Vista on the Park HQ",
-        "vendor": "PWSD #2 of St. Charles County",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-06",
-        "consolidation_date": "2026-12-17",
-        "consolidation_id": "3846158",
-        "bill_total": 50.05,
-        "line_sum": 50.05,
-        "matched_gl": false
-      },
-      {
-        "bill_id": "391858563",
-        "property": "Vista on the Park",
-        "unit": "816",
-        "account_number": "Vista on the Park FD",
-        "vendor": "PWSD #2 of St. Charles County",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-11-25",
-        "consolidation_date": "2026-12-17",
-        "consolidation_id": "3846158",
-        "bill_total": 27.59,
-        "line_sum": 27.59,
-        "matched_gl": false
-      },
-      {
         "bill_id": "391671553",
         "property": "Bennington Place",
         "unit": "B-102",
@@ -56614,6 +56184,20 @@
         "consolidation_id": "3846158",
         "bill_total": 16.46,
         "line_sum": 16.46,
+        "matched_gl": false
+      },
+      {
+        "bill_id": "391855750",
+        "property": "Bennington Place",
+        "unit": "G-107",
+        "account_number": "Bennington Place BO",
+        "vendor": "Ameren Missouri",
+        "common_vacant": "VACANT",
+        "bill_date": "2026-12-10",
+        "consolidation_date": "2026-12-17",
+        "consolidation_id": "3846158",
+        "bill_total": 10.61,
+        "line_sum": 10.61,
         "matched_gl": false
       },
       {
@@ -56659,20 +56243,6 @@
         "matched_gl": false
       },
       {
-        "bill_id": "391855750",
-        "property": "Bennington Place",
-        "unit": "G-107",
-        "account_number": "Bennington Place BO",
-        "vendor": "Ameren Missouri",
-        "common_vacant": "VACANT",
-        "bill_date": "2026-12-10",
-        "consolidation_date": "2026-12-17",
-        "consolidation_id": "3846158",
-        "bill_total": 10.61,
-        "line_sum": 10.61,
-        "matched_gl": false
-      },
-      {
         "bill_id": "391774884",
         "property": "Broadstone Apartments",
         "unit": "COMMON",
@@ -56698,6 +56268,34 @@
         "consolidation_id": "3846157",
         "bill_total": 20.7,
         "line_sum": 20.7,
+        "matched_gl": false
+      },
+      {
+        "bill_id": "391858560",
+        "property": "Vista on the Park",
+        "unit": "1503",
+        "account_number": "Vista on the Park HQ",
+        "vendor": "PWSD #2 of St. Charles County",
+        "common_vacant": "VACANT",
+        "bill_date": "2026-11-06",
+        "consolidation_date": "2026-12-17",
+        "consolidation_id": "3846158",
+        "bill_total": 50.05,
+        "line_sum": 50.05,
+        "matched_gl": false
+      },
+      {
+        "bill_id": "391858563",
+        "property": "Vista on the Park",
+        "unit": "816",
+        "account_number": "Vista on the Park FD",
+        "vendor": "PWSD #2 of St. Charles County",
+        "common_vacant": "VACANT",
+        "bill_date": "2026-11-25",
+        "consolidation_date": "2026-12-17",
+        "consolidation_id": "3846158",
+        "bill_total": 27.59,
+        "line_sum": 27.59,
         "matched_gl": false
       }
     ],
@@ -56742,26 +56340,23 @@
       }
     ],
     "accounting_alerts_summary": {
-      "label": "Accounting Reconciliation Items",
-      "unmatched_arcadia_bills_not_in_appfolio": {
-        "count": 30,
-        "total_amount": 3181.21,
-        "window": "Dec 1\u201317, 2026 consolidations vs AppFolio Cash GL through Dec 17",
-        "consolidated_in_alerts_as": "1 portfolio GL Reconciliation Gap alert"
+      "unmatched_gltrn_dec_1_17": {
+        "count": 12,
+        "total_amount": 533.51,
+        "consolidated_in_alerts_as": "1 AppFolio GL Reconciliation Gap alert"
       },
       "duplicate_charges": {
         "count": 1,
-        "total_amount": 34.19,
-        "status": "Removed from spend/overlaps/alerts; retained in Accounting audit log"
+        "total_amount": 34.19
       },
-      "late_fee_flags": {
-        "count": 4,
-        "total_amount": 2.45,
-        "consolidated_in_alerts_as": "4 Late Fee alerts"
+      "late_fees": {
+        "count": 92,
+        "total_amount": 398.26,
+        "excluded_reversals_count": 4,
+        "consolidated_in_alerts_as": "1 Late Fees alert (all non-reversed bills since Jul 2026)"
       },
-      "total_accounting_items": 35,
-      "total_accounting_alerts": 5,
-      "note": "30 unmatched Dec 1\u201317 Arcadia bills ($3,181.21) are rolled into 1 GL Reconciliation Gap alert in the Alerts feed, alongside 4 distinct late-fee alerts ($2.45) and 1 removed duplicate-posting audit record ($34.19)."
+      "total_accounting_alerts": 2,
+      "total_accounting_items": 105
     }
   },
   "vacant_units": [
@@ -57428,257 +57023,6 @@
   ],
   "alerts": [
     {
-      "severity": "Medium",
-      "category": "AppFolio GL Reconciliation Gap",
-      "property": "Portfolio",
-      "unit": "",
-      "title": "30 Arcadia bills (Dec 1\u201317) not yet matched in AppFolio Cash GL",
-      "detail": "Total $3,181.21 across 30 unique bills in Dec 1\u201317 consolidations did not match a posted Cash GL entry as of Dec 17 (in-flight payment timing or direct-pay; duplicate bill 390842959 under acct 7830211320 excluded).",
-      "metric": 3181.21,
-      "source": "GLTRN vs AppFolio GL",
-      "date": "2026-12-17",
-      "tab_target": "accounting",
-      "action_label": "View in Accounting",
-      "dollar_impact": 3181.21,
-      "rank": 1
-    },
-    {
-      "severity": "High",
-      "category": "Low Submetering Recovery",
-      "property": "Boulders at Moscow Mills",
-      "unit": "BMM1 & BMM2",
-      "title": "BMM recovery 35.2% in 2026-08",
-      "detail": "City master water/sewer bill $4,698.29 vs Conservice resident billed $1,654.33 (uncollected $3,043.96).",
-      "metric": 0.3521,
-      "source": "Drive Tracker (COW vs 4000-316)",
-      "date": "2026-08-31",
-      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
-      "pdf_label": "View Recovery Sheet",
-      "dollar_impact": 3043.96,
-      "rank": 2
-    },
-    {
-      "severity": "High",
-      "category": "Low Submetering Recovery",
-      "property": "Boulders at Moscow Mills",
-      "unit": "BMM1 & BMM2",
-      "title": "BMM recovery 34.2% in 2026-07",
-      "detail": "City master water/sewer bill $3,495.55 vs Conservice resident billed $1,196.72 (uncollected $2,298.83).",
-      "metric": 0.3424,
-      "source": "Drive Tracker (COW vs 4000-316)",
-      "date": "2026-07-31",
-      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
-      "pdf_label": "View Recovery Sheet",
-      "dollar_impact": 2298.83,
-      "rank": 3
-    },
-    {
-      "severity": "High",
-      "category": "Low Submetering Recovery",
-      "property": "Boulders at Moscow Mills",
-      "unit": "BMM1 & BMM2",
-      "title": "BMM recovery 47.2% in 2026-06",
-      "detail": "City master water/sewer bill $2,272.79 vs Conservice resident billed $1,073.81 (uncollected $1,198.98).",
-      "metric": 0.4725,
-      "source": "Drive Tracker (COW vs 4000-316)",
-      "date": "2026-06-30",
-      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
-      "pdf_label": "View Recovery Sheet",
-      "dollar_impact": 1198.98,
-      "rank": 4
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Vista on the Park",
-      "unit": "208",
-      "title": "High vacant Sewer charge: $225.30",
-      "detail": "Unit 208 (PWSD #2 of St. Charles County, Acct 24-2478-1) billed $225.30 for 28 days (2026-11-04 to 2026-12-01), $8.05/day.",
-      "metric": 225.3,
-      "source": "Arcadia GLTRN",
-      "date": "2026-11-04",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=9BqPFIEn8crsiD3TkFonY6cAU9eyNNvNkDMK65xeyoI%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391558163",
-      "dollar_impact": 225.3,
-      "rank": 5
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Vista on the Park",
-      "unit": "205",
-      "title": "High vacant Water charge: $198.53",
-      "detail": "Unit 205 (PWSD #2 of St. Charles County, Acct 24-2475-1) billed $198.53 for 17 days (2026-11-03 to 2026-11-19), $11.68/day.",
-      "metric": 198.53,
-      "source": "Arcadia GLTRN",
-      "date": "2026-11-03",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=3I4%2fFDOPY%2fEjVG0bnhyfc0BG2%2b6zdTf37ugUI3%2bSnyg%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391169625",
-      "dollar_impact": 198.53,
-      "rank": 6
-    },
-    {
-      "severity": "Medium",
-      "category": "Low Submetering Recovery",
-      "property": "Boulders at Moscow Mills",
-      "unit": "BMM1 & BMM2",
-      "title": "BMM recovery 81.0% in 2026-02",
-      "detail": "City master water/sewer bill $974.06 vs Conservice resident billed $789.45 (uncollected $184.61).",
-      "metric": 0.8105,
-      "source": "Drive Tracker (COW vs 4000-316)",
-      "date": "2026-02-28",
-      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
-      "pdf_label": "View Recovery Sheet",
-      "dollar_impact": 184.61,
-      "rank": 7
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Boulders at Moscow Mills",
-      "unit": "128",
-      "title": "High vacant Electric charge: $171.74",
-      "detail": "Unit 128 (Cuivre River Electric Cooperative Inc, Acct 251288-004) billed $171.74 for 33 days (2026-10-15 to 2026-11-16), $5.20/day.",
-      "metric": 171.74,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHTy4lJwNmGdH2JxvQGTmCrQ%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391232980",
-      "dollar_impact": 171.74,
-      "rank": 8
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Boulders at Moscow Mills",
-      "unit": "148",
-      "title": "High vacant Electric charge: $124.14",
-      "detail": "Unit 148 (Cuivre River Electric Cooperative Inc, Acct 251288-049) billed $124.14 for 33 days (2026-10-15 to 2026-11-16), $3.76/day.",
-      "metric": 124.14,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNQbtfQ4p2EiIFP8ik6Rq7PA%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391223034",
-      "dollar_impact": 124.14,
-      "rank": 9
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Boulders at Moscow Mills",
-      "unit": "138",
-      "title": "High vacant Electric charge: $116.71",
-      "detail": "Unit 138 (Cuivre River Electric Cooperative Inc, Acct 251288-044) billed $116.71 for 33 days (2026-10-15 to 2026-11-16), $3.54/day.",
-      "metric": 116.71,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=6Au0s2KC1ha5QbD%2fmewOkOw0pbFPmOGgpZLKYnjQzSM%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391223029",
-      "dollar_impact": 116.71,
-      "rank": 10
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Boulders at Moscow Mills",
-      "unit": "150",
-      "title": "High vacant Electric charge: $110.48",
-      "detail": "Unit 150 (Cuivre River Electric Cooperative Inc, Acct 251288-033) billed $110.48 for 33 days (2026-10-15 to 2026-11-16), $3.35/day.",
-      "metric": 110.48,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=%2bcKgFfvdE3tQ5o2iVtE8kpKUXAW5vuvg0Wl%2fEzUC3bI%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391232978",
-      "dollar_impact": 110.48,
-      "rank": 11
-    },
-    {
-      "severity": "High",
-      "category": "Vacant Utility Spike",
-      "property": "Boulders at Moscow Mills",
-      "unit": "146",
-      "title": "High vacant Electric charge: $109.58",
-      "detail": "Unit 146 (Cuivre River Electric Cooperative Inc, Acct 251288-048) billed $109.58 for 33 days (2026-10-15 to 2026-11-16), $3.32/day.",
-      "metric": 109.58,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNajtea3PtjoQHvLOBOTWlHE%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391223033",
-      "dollar_impact": 109.58,
-      "rank": 12
-    },
-    {
-      "severity": "Medium",
-      "category": "Late Fee",
-      "property": "Boulders at Moscow Mills",
-      "unit": "127",
-      "title": "Late fee on Cuivre River Electric Cooperative Inc (251288-021)",
-      "detail": "Bill 391232984 (2026-10-15 to 2026-11-16) includes $0.93 late fee on $44.71 line.",
-      "metric": 0.93,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHZOCRa4c%2bPZwdw%2fO2R%2bdGgo%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391232984",
-      "dollar_impact": 0.93,
-      "rank": 13
-    },
-    {
-      "severity": "Medium",
-      "category": "Late Fee",
-      "property": "Boulders at Moscow Mills",
-      "unit": "58 Nassau",
-      "title": "Late fee on Cuivre River Electric Cooperative Inc (251288-041)",
-      "detail": "Bill 391223026 (2026-10-15 to 2026-11-16) includes $0.69 late fee on $56.24 line.",
-      "metric": 0.69,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-15",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=6Au0s2KC1ha5QbD%2fmewOkH%2bUwtXtz0vC68Y3Y5eGE8w%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "391223026",
-      "dollar_impact": 0.69,
-      "rank": 14
-    },
-    {
-      "severity": "Medium",
-      "category": "Late Fee",
-      "property": "KCC - Woolf Road Apartments",
-      "unit": "443",
-      "title": "Late fee on Ameren Missouri (2923070024)",
-      "detail": "Bill 390770216 (2026-10-08 to 2026-11-05) includes $0.59 late fee on $26.30 line.",
-      "metric": 0.59,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-08",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=S2csoKE73%2bmJWWxEj17OtdJeRZUKguSWxdTYH3IOMYU%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "390770216",
-      "dollar_impact": 0.59,
-      "rank": 15
-    },
-    {
-      "severity": "Medium",
-      "category": "Late Fee",
-      "property": "Bennington Place",
-      "unit": "B-201",
-      "title": "Late fee on Ameren Missouri (730211311)",
-      "detail": "Bill 390842959 (2026-10-21 to 2026-11-19) includes $0.24 late fee on $0.24 line.",
-      "metric": 0.24,
-      "source": "Arcadia GLTRN",
-      "date": "2026-10-21",
-      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=2o%2fvy4GIXG67MU1wPFO2TAfdnBH7y%2f2U3BshNqRJTPI%3d",
-      "pdf_label": "View Bill PDF",
-      "bill_id": "390842959",
-      "dollar_impact": 0.24,
-      "rank": 16
-    },
-    {
       "severity": "High",
       "category": "Flagged Submeter",
       "property": "Boulders at Moscow Mills",
@@ -57689,9 +57033,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 17
+      "rank": 1,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57704,9 +57050,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 18
+      "rank": 2,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57719,9 +57067,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 19
+      "rank": 3,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57734,9 +57084,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 20
+      "rank": 4,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57749,9 +57101,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 21
+      "rank": 5,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57764,9 +57118,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 22
+      "rank": 6,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57779,9 +57135,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 23
+      "rank": 7,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57794,9 +57152,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 24
+      "rank": 8,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57809,9 +57169,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 25
+      "rank": 9,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "High",
@@ -57824,9 +57186,260 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 26
+      "rank": 10,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
+    },
+    {
+      "severity": "High",
+      "category": "High Vacant Bill",
+      "property": "Vista on the Park",
+      "unit": "208",
+      "title": "Vista on the Park Unit 208: High vacant utility bill ($256.51)",
+      "detail": "High vacant water/sewer bill ($256.51 total: $225.30 Sewer + $31.21 Water, 1,070 gal, 2026-11-04 to 2026-12-01; tenant moved in 2026-12-01). Check for leak or final read issue.",
+      "metric": "$256.51",
+      "source": "PWSD #2 of St. Charles County (Zego)",
+      "date": "2026-12-01",
+      "tab_target": "vacant",
+      "action_label": "Inspect Bill PDF",
+      "bill_id": "391558163",
+      "dollar_impact": 256.51,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=9BqPFIEn8crsiD3TkFonY6cAU9eyNNvNkDMK65xeyoI%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=9BqPFIEn8crsiD3TkFonY6cAU9eyNNvNkDMK65xeyoI%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 11
+    },
+    {
+      "severity": "High",
+      "category": "High Vacant Bill",
+      "property": "Vista on the Park",
+      "unit": "205",
+      "title": "Vista on the Park Unit 205: High vacant utility bill ($224.05)",
+      "detail": "High vacant water/sewer bill ($224.05 total: $198.53 Water + $25.52 Sewer, 2026-11-03 to 2026-11-19; tenant moved in 2026-11-19). Check for leak or final read issue.",
+      "metric": "$224.05",
+      "source": "PWSD #2 of St. Charles County (Zego)",
+      "date": "2026-11-19",
+      "tab_target": "vacant",
+      "action_label": "Inspect Bill PDF",
+      "bill_id": "391169625",
+      "dollar_impact": 224.05,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=3I4%2fFDOPY%2fEjVG0bnhyfc0BG2%2b6zdTf37ugUI3%2bSnyg%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=3I4%2fFDOPY%2fEjVG0bnhyfc0BG2%2b6zdTf37ugUI3%2bSnyg%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 12
+    },
+    {
+      "severity": "High",
+      "category": "Lease Overlap / Billback Review",
+      "property": "Boulders at Moscow Mills",
+      "unit": "128",
+      "title": "Boulders at Moscow Mills Unit 128: $314.41 vacant-coded electric during active lease",
+      "detail": "Leased to Starla J. Louria since 2026-08-06. 2 bills totaling $314.41 (up to 1,343 kWh) coded vacant during active occupancy \u2014 review for resident billback rather than a vacant thermostat issue.",
+      "metric": "$314.41 (1,343 kWh)",
+      "source": "Zego Bill Files vs AppFolio Rent Roll",
+      "date": "2026-11-16",
+      "tab_target": "overlaps",
+      "action_label": "Review for Billback",
+      "bill_id": "391232980",
+      "dollar_impact": 314.41,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHTy4lJwNmGdH2JxvQGTmCrQ%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHTy4lJwNmGdH2JxvQGTmCrQ%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 13
+    },
+    {
+      "severity": "High",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "150",
+      "title": "Boulders at Moscow Mills Unit 150: High vacant electric usage (698 kWh, $110.48)",
+      "detail": "Currently vacant unit used 698 kWh ($110.48) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "698 kWh ($110.48)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391232978",
+      "dollar_impact": 110.48,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=%2bcKgFfvdE3tQ5o2iVtE8kpKUXAW5vuvg0Wl%2fEzUC3bI%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=%2bcKgFfvdE3tQ5o2iVtE8kpKUXAW5vuvg0Wl%2fEzUC3bI%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 14
+    },
+    {
+      "severity": "High",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "146",
+      "title": "Boulders at Moscow Mills Unit 146: High vacant electric usage (690 kWh, $109.58)",
+      "detail": "Currently vacant unit used 690 kWh ($109.58) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "690 kWh ($109.58)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391223033",
+      "dollar_impact": 109.58,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNajtea3PtjoQHvLOBOTWlHE%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNajtea3PtjoQHvLOBOTWlHE%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 15
+    },
+    {
+      "severity": "High",
+      "category": "Lease Overlap / Billback Review",
+      "property": "Vista on the Park",
+      "unit": "1102",
+      "title": "Vista on the Park Unit 1102: $172.37 vacant-coded electric during active lease",
+      "detail": "Leased to Andrea Carrasco suarez since 2026-08-19. 1 bill totaling $172.37 (up to 891 kWh) coded vacant during active occupancy \u2014 review for resident billback rather than a vacant thermostat issue.",
+      "metric": "$172.37 (891 kWh)",
+      "source": "Zego Bill Files vs AppFolio Rent Roll",
+      "date": "2026-09-22",
+      "tab_target": "overlaps",
+      "action_label": "Review for Billback",
+      "bill_id": "388694115",
+      "dollar_impact": 172.37,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=wSVzuV2EvhPdMqfgr38K%2fBx1OJW8jRWc0ZbtVb1Dtfw%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=wSVzuV2EvhPdMqfgr38K%2fBx1OJW8jRWc0ZbtVb1Dtfw%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 16
+    },
+    {
+      "severity": "High",
+      "category": "Lease Overlap / Billback Review",
+      "property": "Vista on the Park",
+      "unit": "1306",
+      "title": "Vista on the Park Unit 1306: $134.93 vacant-coded electric during active lease",
+      "detail": "Leased to Alexis House since 2026-06-19. 1 bill totaling $134.93 (up to 1,163 kWh) coded vacant during active occupancy \u2014 review for resident billback rather than a vacant thermostat issue.",
+      "metric": "$134.93 (1,163 kWh)",
+      "source": "Zego Bill Files vs AppFolio Rent Roll",
+      "date": "2026-09-22",
+      "tab_target": "overlaps",
+      "action_label": "Review for Billback",
+      "bill_id": "388997590",
+      "dollar_impact": 134.93,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=yhoM5AMdN9tO0ZNF0csqlQkAbTwS32fHnIpXr2FkVfQ%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=yhoM5AMdN9tO0ZNF0csqlQkAbTwS32fHnIpXr2FkVfQ%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 17
+    },
+    {
+      "severity": "High",
+      "category": "Low Submetering Recovery",
+      "property": "Boulders at Moscow Mills",
+      "unit": "BMM1 & BMM2",
+      "title": "BMM recovery 35.2% in 2026-08",
+      "detail": "BMM recovery was 35.2% in Aug 2026 ($3,043.96 unbilled gap) largely because two billing cycles of City of Moscow Mills master bills ($4,698.29) posted in August during Zego onboarding (leaving Sep 2026 at $1,484.33 / 174.9% recovery; combined Aug\u2013Sep recovery was 68.7%).",
+      "metric": 0.3521,
+      "source": "Drive Tracker (COW vs 4000-316)",
+      "date": "2026-08-31",
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "pdf_label": "Open BMM Water/Sewer Tracker",
+      "dollar_impact": 3043.96,
+      "rank": 18,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "link_label": "Open BMM Water/Sewer Tracker"
+    },
+    {
+      "severity": "High",
+      "category": "Low Submetering Recovery",
+      "property": "Boulders at Moscow Mills",
+      "unit": "BMM1 & BMM2",
+      "title": "BMM recovery 34.2% in 2026-07",
+      "detail": "City master water/sewer bill $3,495.55 vs Conservice resident billed $1,196.72 (uncollected $2,298.83).",
+      "metric": 0.3424,
+      "source": "Drive Tracker (COW vs 4000-316)",
+      "date": "2026-07-31",
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "pdf_label": "Open BMM Water/Sewer Tracker",
+      "dollar_impact": 2298.83,
+      "rank": 19,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "link_label": "Open BMM Water/Sewer Tracker"
+    },
+    {
+      "severity": "High",
+      "category": "High Vacant Bill",
+      "property": "Vista on the Park",
+      "unit": "1406",
+      "title": "Vista on the Park Unit 1406: High vacant utility bill ($613.57)",
+      "detail": "Largest vacant-coded bill in portfolio ($613.57 for 307 kWh Electric, 2026-06-24 to 2026-07-23, $20.45/day; tenant moved in 2026-07-23). Review Ameren bill PDF for prior balance or billing error.",
+      "metric": "$613.57",
+      "source": "Ameren Missouri (Zego)",
+      "date": "2026-07-23",
+      "tab_target": "vacant",
+      "action_label": "Inspect Bill PDF",
+      "bill_id": "385886667",
+      "dollar_impact": 613.57,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=j%2fNuS4kkg0Hc8xSq%2bYY1i1JmZoBYYUyRC9RExdgIYos%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=j%2fNuS4kkg0Hc8xSq%2bYY1i1JmZoBYYUyRC9RExdgIYos%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 20
+    },
+    {
+      "severity": "High",
+      "category": "Low Submetering Recovery",
+      "property": "Boulders at Moscow Mills",
+      "unit": "BMM1 & BMM2",
+      "title": "BMM recovery 47.2% in 2026-06",
+      "detail": "City master water/sewer bill $2,272.79 vs Conservice resident billed $1,073.81 (uncollected $1,198.98).",
+      "metric": 0.4725,
+      "source": "Drive Tracker (COW vs 4000-316)",
+      "date": "2026-06-30",
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "pdf_label": "Open BMM Water/Sewer Tracker",
+      "dollar_impact": 1198.98,
+      "rank": 21,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "link_label": "Open BMM Water/Sewer Tracker"
+    },
+    {
+      "severity": "Medium",
+      "category": "Late Fees",
+      "property": "Portfolio",
+      "unit": "",
+      "title": "Net utility late fees since July: $398.26 across 92 bills",
+      "detail": "Net late fees across all non-reversed bills since Jul 2026 total $398.26 (excludes netted reversals: +/-$232.96 Broadstone PWSD #2 and +/-$13.93 Boulders City of Moscow Mills). By vendor: City of Moscow Mills, MO: $177.63 (15); Troy Water and Sanitation Dept., MO: $120.00 (12); PWSD #2 of St. Charles County: $61.39 (13); Ameren Missouri: $19.97 (44); City of Warrenton, MO: $16.79 (3); Cuivre River Electric Cooperative Inc: $2.48 (5); City of Wentzville, MO: $0.00 (0).",
+      "metric": "$398.26 (92 bills)",
+      "source": "Zego Bill Files",
+      "date": "2026-12-18",
+      "tab_target": "reconciliation",
+      "action_label": "Review Late Fees by Vendor",
+      "dollar_impact": 398.26,
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "pdf_label": "Open Utilities Master Sheet",
+      "link_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "link_label": "Open Utilities Master Sheet",
+      "rank": 22
+    },
+    {
+      "severity": "Medium",
+      "category": "AppFolio GL Reconciliation Gap",
+      "property": "Portfolio",
+      "unit": "",
+      "title": "12 Arcadia bills (Dec 1\u201317) not yet matched in AppFolio GL",
+      "detail": "12 bills totaling $533.51 remain unmatched in AppFolio GL (10 paid Dec 17 likely pending posting after Dec 17 export; 2 earlier bills: Woolf Rd 445 $47.22 and Briden 404 $130.96 vs $119.96 in GL). Split-line matcher reconciled 17 multi-line bills ($2,614.11) and Boulders unit 161 ($33.59).",
+      "metric": "12 bills ($533.51)",
+      "source": "AppFolio GL vs Zego Bill Files",
+      "date": "2026-12-17",
+      "tab_target": "reconciliation",
+      "action_label": "Review Unmatched Bills",
+      "dollar_impact": 533.51,
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "pdf_label": "Open Utilities Master Sheet",
+      "link_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "link_label": "Open Utilities Master Sheet",
+      "rank": 23
     },
     {
       "severity": "Medium",
@@ -57839,9 +57452,11 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
-      "rank": 27
+      "rank": 24,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
     },
     {
       "severity": "Medium",
@@ -57854,16 +57469,115 @@
       "source": "Conservice Meter Troubleshooting (2026-12-09)",
       "date": "2026-12-09",
       "pdf_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
-      "pdf_label": "View Flagged Meters",
+      "pdf_label": "Open Conservice Flagged Meters",
       "dollar_impact": null,
+      "rank": 25,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Mm-bK_9qZsNmbAeapc6UH5gnNTzDGIJfOaK-eF9TvtM/edit",
+      "link_label": "Open Conservice Flagged Meters"
+    },
+    {
+      "severity": "Medium",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "142",
+      "title": "Boulders at Moscow Mills Unit 142: High vacant electric usage (596 kWh, $98.93)",
+      "detail": "Currently vacant unit used 596 kWh ($98.93) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "596 kWh ($98.93)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391223031",
+      "dollar_impact": 98.93,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRDBNktg6qb46DrLxT7sNkg%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRDBNktg6qb46DrLxT7sNkg%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 26
+    },
+    {
+      "severity": "Medium",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "144",
+      "title": "Boulders at Moscow Mills Unit 144: High vacant electric usage (539 kWh, $92.47)",
+      "detail": "Currently vacant unit used 539 kWh ($92.47) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "539 kWh ($92.47)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391223032",
+      "dollar_impact": 92.47,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRaEL8It0rHLFtD2FrjUL2Q%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRaEL8It0rHLFtD2FrjUL2Q%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 27
+    },
+    {
+      "severity": "Medium",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "140",
+      "title": "Boulders at Moscow Mills Unit 140: High vacant electric usage (510 kWh, $89.19)",
+      "detail": "Currently vacant unit used 510 kWh ($89.19) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "510 kWh ($89.19)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391223030",
+      "dollar_impact": 89.19,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNT2DTSQE7%2ba5GVZoUxRFVHs%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNT2DTSQE7%2ba5GVZoUxRFVHs%3d",
+      "link_label": "View Utility Bill PDF",
       "rank": 28
+    },
+    {
+      "severity": "Medium",
+      "category": "Vacant Excess Usage",
+      "property": "Boulders at Moscow Mills",
+      "unit": "152",
+      "title": "Boulders at Moscow Mills Unit 152: High vacant electric usage (508 kWh, $88.97)",
+      "detail": "Currently vacant unit used 508 kWh ($88.97) from 2026-10-15 to 2026-11-16 (Cuivre River Electric Cooperative Inc). High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip.",
+      "metric": "508 kWh ($88.97)",
+      "source": "Cuivre River Electric Cooperative Inc (Zego)",
+      "date": "2026-11-16",
+      "tab_target": "vacant",
+      "action_label": "Check Thermostat / Bill PDF",
+      "bill_id": "391232985",
+      "dollar_impact": 88.97,
+      "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHYpT%2blIUlbyLk%2fmiywmNeMg%3d",
+      "pdf_label": "View Utility Bill PDF",
+      "link_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHYpT%2blIUlbyLk%2fmiywmNeMg%3d",
+      "link_label": "View Utility Bill PDF",
+      "rank": 29
+    },
+    {
+      "severity": "Medium",
+      "category": "Low Submetering Recovery",
+      "property": "Boulders at Moscow Mills",
+      "unit": "BMM1 & BMM2",
+      "title": "BMM recovery 81.0% in 2026-02",
+      "detail": "City master water/sewer bill $974.06 vs Conservice resident billed $789.45 (uncollected $184.61).",
+      "metric": 0.8105,
+      "source": "Drive Tracker (COW vs 4000-316)",
+      "date": "2026-02-28",
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "pdf_label": "Open BMM Water/Sewer Tracker",
+      "dollar_impact": 184.61,
+      "rank": 30,
+      "link_url": "https://docs.google.com/spreadsheets/d/1Yv9aCqH8JqEE7Njeh3_NxicVkg7newKlSC0QvBgTWb4/edit",
+      "link_label": "Open BMM Water/Sewer Tracker"
     },
     {
       "severity": "Info",
       "category": "Arcadia Duplicate Consolidations",
       "property": "Portfolio",
       "unit": "",
-      "title": "80 duplicate GLTRN lines removed from re-sent consolidations",
+      "title": "80 duplicate bill lines removed from re-sent Zego bill files",
       "detail": "Arcadia consolidations 3832014/3832960/3834165/3836268 (Common) and 3832015/3832961/3834166/3836269 (Vacant) re-sent overlapping bills; deduplicated by bill_id.",
       "metric": 80,
       "source": "Arcadia GLTRN Audit",
@@ -57871,7 +57585,11 @@
       "tab_target": "accounting",
       "action_label": "View in Accounting",
       "dollar_impact": null,
-      "rank": 29
+      "rank": 31,
+      "pdf_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "pdf_label": "Open Utilities Master Sheet",
+      "link_url": "https://docs.google.com/spreadsheets/d/1Wh4nVihOBX3vGY_9YX8VWPX9e5_4G-NAENpr3ofTCnU/edit",
+      "link_label": "Open Utilities Master Sheet"
     }
   ],
   "historical_backfill": {
@@ -74506,34 +74224,23 @@
       "total_units": 32,
       "occupied_units": 29,
       "vacant_units": 3,
-      "total_spend": 13546.42,
-      "common_spend": 13299.35,
+      "total_spend": 11764.47,
+      "common_spend": 11517.4,
       "vacant_spend": 247.07,
-      "months_covered": 6.41,
-      "span_days": 195,
-      "spend_per_unit_per_month": 66.04,
-      "spend_per_unit_day": 2.17,
-      "common_per_occupied_unit_day": 2.35,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 11400.67,
+      "window_common_spend": 11170.59,
+      "window_vacant_spend": 230.08,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 89.07,
+      "spend_per_unit_day": 2.92,
+      "common_per_occupied_unit_day": 3.16,
       "vacant_per_vacant_unit_day": 2.84,
       "bill_count": 21,
-      "line_count": 26
-    },
-    {
-      "property": "P4 - West Wood (Troy Duplex)",
-      "total_units": 4,
-      "occupied_units": 4,
-      "vacant_units": 0,
-      "total_spend": 714.5,
-      "common_spend": 714.5,
-      "vacant_spend": 0,
-      "months_covered": 4.01,
-      "span_days": 122,
-      "spend_per_unit_per_month": 44.54,
-      "spend_per_unit_day": 1.46,
-      "common_per_occupied_unit_day": 1.46,
-      "vacant_per_vacant_unit_day": null,
-      "bill_count": 4,
-      "line_count": 8
+      "line_count": 24,
+      "window_bill_count": 17
     },
     {
       "property": "Troy 7",
@@ -74543,65 +74250,66 @@
       "total_spend": 2258.11,
       "common_spend": 2200.66,
       "vacant_spend": 57.45,
-      "months_covered": 7.59,
-      "span_days": 231,
-      "spend_per_unit_per_month": 42.5,
-      "spend_per_unit_day": 1.4,
-      "common_per_occupied_unit_day": 1.36,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 1691.46,
+      "window_common_spend": 1691.46,
+      "window_vacant_spend": 0,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 60.41,
+      "spend_per_unit_day": 1.98,
+      "common_per_occupied_unit_day": 1.98,
       "vacant_per_vacant_unit_day": 0.9,
       "bill_count": 19,
-      "line_count": 21
+      "line_count": 21,
+      "window_bill_count": 9
     },
     {
-      "property": "KCC - Woolf Road Apartments",
+      "property": "P4 - West Wood (Troy Duplex)",
       "total_units": 4,
       "occupied_units": 4,
       "vacant_units": 0,
-      "total_spend": 216.82,
-      "common_spend": 0,
-      "vacant_spend": 216.82,
-      "months_covered": 2.76,
-      "span_days": 84,
-      "spend_per_unit_per_month": 19.64,
-      "spend_per_unit_day": 0.65,
-      "common_per_occupied_unit_day": 0.0,
-      "vacant_per_vacant_unit_day": 1.14,
+      "total_spend": 714.5,
+      "common_spend": 714.5,
+      "vacant_spend": 0,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 598.37,
+      "window_common_spend": 598.37,
+      "window_vacant_spend": 0,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 37.4,
+      "spend_per_unit_day": 1.23,
+      "common_per_occupied_unit_day": 1.23,
+      "vacant_per_vacant_unit_day": null,
       "bill_count": 4,
-      "line_count": 7
+      "line_count": 8,
+      "window_bill_count": 3
     },
     {
       "property": "Boulders at Moscow Mills",
       "total_units": 116,
       "occupied_units": 94,
       "vacant_units": 22,
-      "total_spend": 17649.09,
-      "common_spend": 12909.92,
+      "total_spend": 17587.5,
+      "common_spend": 12848.33,
       "vacant_spend": 4739.17,
-      "months_covered": 9.46,
-      "span_days": 288,
-      "spend_per_unit_per_month": 16.08,
-      "spend_per_unit_day": 0.53,
-      "common_per_occupied_unit_day": 0.48,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 15179.68,
+      "window_common_spend": 12848.33,
+      "window_vacant_spend": 2331.35,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 32.71,
+      "spend_per_unit_day": 1.07,
+      "common_per_occupied_unit_day": 1.12,
       "vacant_per_vacant_unit_day": 1.78,
-      "bill_count": 204,
-      "line_count": 279
-    },
-    {
-      "property": "TBA Apartments",
-      "total_units": 12,
-      "occupied_units": 12,
-      "vacant_units": 0,
-      "total_spend": 1181.08,
-      "common_spend": 1101.36,
-      "vacant_spend": 79.72,
-      "months_covered": 6.64,
-      "span_days": 202,
-      "spend_per_unit_per_month": 14.82,
-      "spend_per_unit_day": 0.49,
-      "common_per_occupied_unit_day": 0.45,
-      "vacant_per_vacant_unit_day": 2.21,
-      "bill_count": 11,
-      "line_count": 16
+      "bill_count": 203,
+      "line_count": 277,
+      "window_bill_count": 161
     },
     {
       "property": "Bennington Place",
@@ -74611,65 +74319,43 @@
       "total_spend": 10850.26,
       "common_spend": 8827.96,
       "vacant_spend": 2022.3,
-      "months_covered": 8.31,
-      "span_days": 253,
-      "spend_per_unit_per_month": 13.6,
-      "spend_per_unit_day": 0.45,
-      "common_per_occupied_unit_day": 0.37,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 8134.53,
+      "window_common_spend": 6554.91,
+      "window_vacant_spend": 1579.62,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 21.18,
+      "spend_per_unit_day": 0.69,
+      "common_per_occupied_unit_day": 0.57,
       "vacant_per_vacant_unit_day": 1.34,
       "bill_count": 153,
-      "line_count": 200
+      "line_count": 200,
+      "window_bill_count": 117
     },
     {
-      "property": "Pinnacle Ridge",
-      "total_units": 20,
-      "occupied_units": 19,
-      "vacant_units": 1,
-      "total_spend": 1545.32,
-      "common_spend": 1465.69,
-      "vacant_spend": 79.63,
-      "months_covered": 8.02,
-      "span_days": 244,
-      "spend_per_unit_per_month": 9.63,
-      "spend_per_unit_day": 0.32,
-      "common_per_occupied_unit_day": 0.32,
-      "vacant_per_vacant_unit_day": 1.14,
-      "bill_count": 30,
-      "line_count": 43
-    },
-    {
-      "property": "KCC 2 - Monterey Cypress",
-      "total_units": 6,
-      "occupied_units": 6,
+      "property": "TBA Apartments",
+      "total_units": 12,
+      "occupied_units": 12,
       "vacant_units": 0,
-      "total_spend": 174.31,
-      "common_spend": 0,
-      "vacant_spend": 174.31,
-      "months_covered": 3.45,
-      "span_days": 105,
-      "spend_per_unit_per_month": 8.42,
-      "spend_per_unit_day": 0.28,
-      "common_per_occupied_unit_day": 0.0,
-      "vacant_per_vacant_unit_day": 1.32,
-      "bill_count": 3,
-      "line_count": 6
-    },
-    {
-      "property": "Granada / Warrenton",
-      "total_units": 29,
-      "occupied_units": 29,
-      "vacant_units": 0,
-      "total_spend": 894.35,
-      "common_spend": 735.75,
-      "vacant_spend": 158.6,
-      "months_covered": 4.04,
-      "span_days": 123,
-      "spend_per_unit_per_month": 7.63,
-      "spend_per_unit_day": 0.25,
-      "common_per_occupied_unit_day": 0.21,
-      "vacant_per_vacant_unit_day": 0.65,
-      "bill_count": 19,
-      "line_count": 27
+      "total_spend": 1181.08,
+      "common_spend": 1101.36,
+      "vacant_spend": 79.72,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 947.66,
+      "window_common_spend": 884.21,
+      "window_vacant_spend": 63.45,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 19.74,
+      "spend_per_unit_day": 0.65,
+      "common_per_occupied_unit_day": 0.6,
+      "vacant_per_vacant_unit_day": 2.21,
+      "bill_count": 11,
+      "line_count": 16,
+      "window_bill_count": 8
     },
     {
       "property": "Vista on the Park",
@@ -74679,14 +74365,112 @@
       "total_spend": 21247.83,
       "common_spend": 6000.67,
       "vacant_spend": 15247.16,
-      "months_covered": 14.03,
-      "span_days": 427,
-      "spend_per_unit_per_month": 6.47,
-      "spend_per_unit_day": 0.21,
-      "common_per_occupied_unit_day": 0.06,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 18277.48,
+      "window_common_spend": 4425.15,
+      "window_vacant_spend": 13852.33,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 19.53,
+      "spend_per_unit_day": 0.64,
+      "common_per_occupied_unit_day": 0.16,
       "vacant_per_vacant_unit_day": 1.58,
       "bill_count": 316,
-      "line_count": 434
+      "line_count": 434,
+      "window_bill_count": 279
+    },
+    {
+      "property": "Pinnacle Ridge",
+      "total_units": 20,
+      "occupied_units": 19,
+      "vacant_units": 1,
+      "total_spend": 1545.32,
+      "common_spend": 1465.69,
+      "vacant_spend": 79.63,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 1458.27,
+      "window_common_spend": 1390.76,
+      "window_vacant_spend": 67.51,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 18.23,
+      "spend_per_unit_day": 0.6,
+      "common_per_occupied_unit_day": 0.6,
+      "vacant_per_vacant_unit_day": 1.14,
+      "bill_count": 30,
+      "line_count": 43,
+      "window_bill_count": 26
+    },
+    {
+      "property": "KCC 2 - Monterey Cypress",
+      "total_units": 6,
+      "occupied_units": 6,
+      "vacant_units": 0,
+      "total_spend": 174.31,
+      "common_spend": 0,
+      "vacant_spend": 174.31,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 174.31,
+      "window_common_spend": 0,
+      "window_vacant_spend": 174.31,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 7.26,
+      "spend_per_unit_day": 0.24,
+      "common_per_occupied_unit_day": 0.0,
+      "vacant_per_vacant_unit_day": 1.32,
+      "bill_count": 3,
+      "line_count": 6,
+      "window_bill_count": 3
+    },
+    {
+      "property": "Granada / Warrenton",
+      "total_units": 29,
+      "occupied_units": 29,
+      "vacant_units": 0,
+      "total_spend": 894.35,
+      "common_spend": 735.75,
+      "vacant_spend": 158.6,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 634.57,
+      "window_common_spend": 511.24,
+      "window_vacant_spend": 123.33,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 5.47,
+      "spend_per_unit_day": 0.18,
+      "common_per_occupied_unit_day": 0.14,
+      "vacant_per_vacant_unit_day": 0.65,
+      "bill_count": 19,
+      "line_count": 27,
+      "window_bill_count": 13
+    },
+    {
+      "property": "KCC - Woolf Road Apartments",
+      "total_units": 4,
+      "occupied_units": 4,
+      "vacant_units": 0,
+      "total_spend": 216.82,
+      "common_spend": 0,
+      "vacant_spend": 216.82,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 61.67,
+      "window_common_spend": 0,
+      "window_vacant_spend": 61.67,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 3.85,
+      "spend_per_unit_day": 0.13,
+      "common_per_occupied_unit_day": 0.0,
+      "vacant_per_vacant_unit_day": 1.14,
+      "bill_count": 4,
+      "line_count": 7,
+      "window_bill_count": 1
     },
     {
       "property": "KCC - Briden St. Townhomes",
@@ -74696,14 +74480,20 @@
       "total_spend": 336.21,
       "common_spend": 0,
       "vacant_spend": 336.21,
-      "months_covered": 3.81,
-      "span_days": 116,
-      "spend_per_unit_per_month": 4.41,
-      "spend_per_unit_day": 0.14,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 174.23,
+      "window_common_spend": 0,
+      "window_vacant_spend": 174.23,
+      "months_covered": 4,
+      "span_days": 122,
+      "spend_per_unit_per_month": 2.18,
+      "spend_per_unit_day": 0.07,
       "common_per_occupied_unit_day": 0.0,
       "vacant_per_vacant_unit_day": 2.08,
       "bill_count": 8,
-      "line_count": 12
+      "line_count": 12,
+      "window_bill_count": 6
     },
     {
       "property": "P4 - S Linn (Wentzville)",
@@ -74713,18 +74503,24 @@
       "total_spend": 239.06,
       "common_spend": 239.06,
       "vacant_spend": 0,
-      "months_covered": 3.98,
-      "span_days": 121,
+      "comparison_window_label": "Aug\u2013Nov 2026 (4 full paid months)",
+      "comparison_months": 4,
+      "window_spend": 178.52,
+      "window_common_spend": 178.52,
+      "window_vacant_spend": 0,
+      "months_covered": 4,
+      "span_days": 122,
       "spend_per_unit_per_month": null,
       "spend_per_unit_day": null,
       "common_per_occupied_unit_day": null,
       "vacant_per_vacant_unit_day": null,
       "bill_count": 4,
-      "line_count": 8
+      "line_count": 8,
+      "window_bill_count": 3
     }
   ],
   "payment_lag": {
-    "basis": "Calendar days from utility bill_date to Arcadia consolidation_date (paid date), measured at unique bill_id level.",
+    "basis": "Calendar days from utility bill_date to Paid by Zego date (consolidation_date), measured at unique bill_id level. Netted reversals excluded from late fees.",
     "bill_count": 796,
     "avg_days": 19.2,
     "median_days": 15.0,
@@ -74732,6 +74528,8 @@
     "max_days": 126,
     "bills_over_30_days": 144,
     "bills_over_45_days": 57,
+    "net_late_fee_total": 398.26,
+    "net_late_fee_bill_count": 92,
     "by_vendor": [
       {
         "vendor": "PWSD #2 of St. Charles County",
@@ -74741,8 +74539,8 @@
         "p90_days": 35.3,
         "max_days": 126,
         "bills_over_30_days": 24,
-        "late_fee_count": 14,
-        "late_fee_total": 294.35,
+        "late_fee_count": 13,
+        "late_fee_total": 61.39,
         "sample_slowest": [
           {
             "bill_id": "388281050",
@@ -74982,7 +74780,7 @@
         "max_days": 13,
         "bills_over_30_days": 0,
         "late_fee_count": 0,
-        "late_fee_total": 0,
+        "late_fee_total": 0.0,
         "sample_slowest": [
           {
             "bill_id": "388505789",
@@ -75074,161 +74872,8 @@
         "is_new_lease_up": false
       }
     ],
-    "excess_usage_threshold": "Electric >= 500 kWh on vacant-coded bills",
+    "excess_usage_threshold": "Electric >= 500 kWh on currently vacant units with no active lease overlap",
     "excess_usage": [
-      {
-        "property": "Boulders at Moscow Mills",
-        "unit": "128",
-        "commodity": "Electric",
-        "usage": 1343.0,
-        "usage_unit": "kWh",
-        "amount": 171.74,
-        "bill_id": "391232980",
-        "bill_date": "2026-11-18",
-        "service_start": "2026-10-15",
-        "service_end": "2026-11-16",
-        "days": 33,
-        "vendor": "Cuivre River Electric Cooperative Inc",
-        "account_number": "251288-004",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHTy4lJwNmGdH2JxvQGTmCrQ%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "1306",
-        "commodity": "Electric",
-        "usage": 1163.0,
-        "usage_unit": "kWh",
-        "amount": 134.93,
-        "bill_id": "388997590",
-        "bill_date": "2026-10-08",
-        "service_start": "2026-08-26",
-        "service_end": "2026-09-22",
-        "days": 28,
-        "vendor": "Ameren Missouri",
-        "account_number": "2243069173",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=yhoM5AMdN9tO0ZNF0csqlQkAbTwS32fHnIpXr2FkVfQ%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
-      {
-        "property": "Boulders at Moscow Mills",
-        "unit": "128",
-        "commodity": "Electric",
-        "usage": 1067.0,
-        "usage_unit": "kWh",
-        "amount": 142.67,
-        "bill_id": "389350263",
-        "bill_date": "2026-10-16",
-        "service_start": "2026-09-16",
-        "service_end": "2026-10-14",
-        "days": 29,
-        "vendor": "Cuivre River Electric Cooperative Inc",
-        "account_number": "251288-004",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=kXybkX3vQEfI4b2cIThetIevP2DzUNtZT12UsR6qvDo%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "915",
-        "commodity": "Electric",
-        "usage": 952.0,
-        "usage_unit": "kWh",
-        "amount": 186.34,
-        "bill_id": "388694123",
-        "bill_date": "2026-09-30",
-        "service_start": "2026-08-22",
-        "service_end": "2026-09-25",
-        "days": 35,
-        "vendor": "Ameren Missouri",
-        "account_number": "2803022107",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=75hqX9hMwvx5klac4QOlHWcjcC7PLVlMpyV4PpyoczM%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
-      {
-        "property": "Bennington Place",
-        "unit": "A",
-        "commodity": "Electric",
-        "usage": 892.0,
-        "usage_unit": "kWh",
-        "amount": 119.46,
-        "bill_id": "389561562",
-        "bill_date": "2026-10-27",
-        "service_start": "2026-09-25",
-        "service_end": "2026-10-23",
-        "days": 29,
-        "vendor": "Ameren Missouri",
-        "account_number": "0424135037",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=Ohdc%2bQqX%2fjUO1pvaSRyqpkIgzUXiPP66mox8tnI1ApM%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "1102",
-        "commodity": "Electric",
-        "usage": 891.0,
-        "usage_unit": "kWh",
-        "amount": 172.37,
-        "bill_id": "388694115",
-        "bill_date": "2026-09-24",
-        "service_start": "2026-08-22",
-        "service_end": "2026-09-22",
-        "days": 32,
-        "vendor": "Ameren Missouri",
-        "account_number": "3903089337",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=wSVzuV2EvhPdMqfgr38K%2fBx1OJW8jRWc0ZbtVb1Dtfw%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
-      {
-        "property": "Boulders at Moscow Mills",
-        "unit": "148",
-        "commodity": "Electric",
-        "usage": 823.0,
-        "usage_unit": "kWh",
-        "amount": 124.14,
-        "bill_id": "391223034",
-        "bill_date": "2026-11-18",
-        "service_start": "2026-10-15",
-        "service_end": "2026-11-16",
-        "days": 33,
-        "vendor": "Cuivre River Electric Cooperative Inc",
-        "account_number": "251288-049",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNQbtfQ4p2EiIFP8ik6Rq7PA%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Boulders at Moscow Mills",
-        "unit": "138",
-        "commodity": "Electric",
-        "usage": 753.0,
-        "usage_unit": "kWh",
-        "amount": 116.71,
-        "bill_id": "391223029",
-        "bill_date": "2026-11-18",
-        "service_start": "2026-10-15",
-        "service_end": "2026-11-16",
-        "days": 33,
-        "vendor": "Cuivre River Electric Cooperative Inc",
-        "account_number": "251288-044",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=6Au0s2KC1ha5QbD%2fmewOkOw0pbFPmOGgpZLKYnjQzSM%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "915",
-        "commodity": "Electric",
-        "usage": 708.0,
-        "usage_unit": "kWh",
-        "amount": 139.04,
-        "bill_id": "388694092",
-        "bill_date": "2026-08-25",
-        "service_start": "2026-07-24",
-        "service_end": "2026-08-21",
-        "days": 29,
-        "vendor": "Ameren Missouri",
-        "account_number": "2803022107",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=GlEN4td2o8bia4hZ36pTpffEWAtnrwFboiNSZN8B%2f5I%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
       {
         "property": "Boulders at Moscow Mills",
         "unit": "150",
@@ -75244,7 +74889,8 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-033",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=%2bcKgFfvdE3tQ5o2iVtE8kpKUXAW5vuvg0Wl%2fEzUC3bI%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       },
       {
         "property": "Boulders at Moscow Mills",
@@ -75261,41 +74907,8 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-048",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNajtea3PtjoQHvLOBOTWlHE%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "812",
-        "commodity": "Electric",
-        "usage": 666.0,
-        "usage_unit": "kWh",
-        "amount": 131.86,
-        "bill_id": "388694114",
-        "bill_date": "2026-09-24",
-        "service_start": "2026-08-22",
-        "service_end": "2026-09-22",
-        "days": 32,
-        "vendor": "Ameren Missouri",
-        "account_number": "3303129145",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=wSVzuV2EvhPdMqfgr38K%2fPNGKl3z34XVWNZ6I2DQGlM%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "707",
-        "commodity": "Electric",
-        "usage": 615.0,
-        "usage_unit": "kWh",
-        "amount": 121.51,
-        "bill_id": "388694106",
-        "bill_date": "2026-09-23",
-        "service_start": "2026-08-22",
-        "service_end": "2026-09-19",
-        "days": 29,
-        "vendor": "Ameren Missouri",
-        "account_number": "4183015058",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=Y8wrWN53nuUEWs4eZRHOS9yNZkhGeSLkwr4U6BJSauc%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       },
       {
         "property": "Boulders at Moscow Mills",
@@ -75312,58 +74925,8 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-046",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRDBNktg6qb46DrLxT7sNkg%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "916",
-        "commodity": "Electric",
-        "usage": 595.0,
-        "usage_unit": "kWh",
-        "amount": 92.8,
-        "bill_id": "390010251",
-        "bill_date": "2026-10-28",
-        "service_start": "2026-09-21",
-        "service_end": "2026-10-25",
-        "days": 35,
-        "vendor": "Ameren Missouri",
-        "account_number": "7363056026",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=CJ9DVorNHmEFXUqfLHLASoxSW1nxldGbmtf2W%2bcBikA%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "916",
-        "commodity": "Electric",
-        "usage": 591.0,
-        "usage_unit": "kWh",
-        "amount": 115.23,
-        "bill_id": "385635810",
-        "bill_date": "2026-07-27",
-        "service_start": "2026-06-30",
-        "service_end": "2026-07-23",
-        "days": 24,
-        "vendor": "Ameren Missouri",
-        "account_number": "7363056026",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=je0%2fBWokEX4UGFSvmYsD7EvFf1B%2bpa6viVFSYNHXZAQ%3d",
-        "reason": "High vacant electric draw \u2014 check HVAC/thermostat or occupancy"
-      },
-      {
-        "property": "Bennington Place",
-        "unit": "D",
-        "commodity": "Electric",
-        "usage": 572.0,
-        "usage_unit": "kWh",
-        "amount": 45.76,
-        "bill_id": "391169626",
-        "bill_date": "2026-11-27",
-        "service_start": "2026-11-16",
-        "service_end": "2026-11-24",
-        "days": 9,
-        "vendor": "Ameren Missouri",
-        "account_number": "0098043030",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=3I4%2fFDOPY%2fEjVG0bnhyfc87IuTZemo94bvcGHn4wFhw%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       },
       {
         "property": "Boulders at Moscow Mills",
@@ -75380,24 +74943,8 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-047",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNRaEL8It0rHLFtD2FrjUL2Q%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
-      },
-      {
-        "property": "Vista on the Park",
-        "unit": "912",
-        "commodity": "Electric",
-        "usage": 524.0,
-        "usage_unit": "kWh",
-        "amount": 84.11,
-        "bill_id": "389762213",
-        "bill_date": "2026-10-23",
-        "service_start": "2026-09-23",
-        "service_end": "2026-10-21",
-        "days": 29,
-        "vendor": "Ameren Missouri",
-        "account_number": "2143108061",
-        "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=5fKM%2fpQHK1RtnxDlxnMukQ76CDBgkT4frWYI0qtpIqE%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       },
       {
         "property": "Boulders at Moscow Mills",
@@ -75414,7 +74961,8 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-045",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=qxJEkMJ0iMZ6%2fp8svUsGNT2DTSQE7%2ba5GVZoUxRFVHs%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       },
       {
         "property": "Boulders at Moscow Mills",
@@ -75431,8 +74979,10 @@
         "vendor": "Cuivre River Electric Cooperative Inc",
         "account_number": "251288-034",
         "pdf_url": "https://platformhome.arcadia.com/_layouts/ExternalImages/BillImage.aspx?s=EPMeEt225Vdgyms8iPIvHYpT%2blIUlbyLk%2fmiywmNeMg%3d",
-        "reason": "High winter electric draw \u2014 check thermostat/heat strip"
+        "reason": "High winter electric draw on currently vacant unit \u2014 check thermostat/heat strip",
+        "is_new_lease_up": true
       }
-    ]
+    ],
+    "excess_usage_excluded_note": "Excludes 15 bills on already-occupied units (including Boulders 128, Vista 1306, and Vista 1102, reclassified to Lease Overlap / Billback Review)."
   }
 }

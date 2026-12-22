@@ -44,7 +44,6 @@ import { buildCommodityRollups } from "@/lib/rollups";
 import type {
   DashboardPayload,
   MonthlySpendRow,
-  PropertyComparisonRow,
   SortDir,
 } from "@/lib/types";
 import {
@@ -183,7 +182,8 @@ export default function OverviewView({
       : "No paid dates loaded";
   const unscoped = filtersAreUnscoped(filters, payload.data.bills.length, filtered.length);
 
-  const [spendBasis, setSpendBasis] = useState<SpendBasis>("service");
+  const [spendBasis, setSpendBasis] = useState<SpendBasis>("paid");
+  const [trendScope, setTrendScope] = useState<"All" | "Common" | "Vacant">("All");
   const narrowChart = useNarrowChart();
 
   const monthlyExpense = useMemo(() => {
@@ -199,51 +199,20 @@ export default function OverviewView({
 
   const comparisonRows = useMemo(() => {
     const source = payload.data.property_comparison ?? [];
-    const byProperty = new Map(source.map((row) => [row.property, row]));
-    if (unscoped) {
-      return source.filter((row) => filters.property === "All" || row.property === filters.property);
-    }
-    const grouped = new Map<string, PropertyComparisonRow>();
-    for (const bill of filtered) {
-      const existing = grouped.get(bill.property);
-      const baseline = byProperty.get(bill.property);
-      const current = existing ?? {
-        property: bill.property,
-        total_units: baseline?.total_units ?? 0,
-        occupied_units: baseline?.occupied_units ?? 0,
-        vacant_units: baseline?.vacant_units ?? 0,
-        total_spend: 0,
-        common_spend: 0,
-        vacant_spend: 0,
-        months_covered: baseline?.months_covered ?? 0,
-        span_days: baseline?.span_days ?? 0,
-        spend_per_unit_per_month: baseline?.spend_per_unit_per_month ?? null,
-        spend_per_unit_day: baseline?.spend_per_unit_day ?? null,
-        common_per_occupied_unit_day: baseline?.common_per_occupied_unit_day ?? null,
-        vacant_per_vacant_unit_day: baseline?.vacant_per_vacant_unit_day ?? null,
-        bill_count: 0,
-        line_count: 0,
-      };
-      if (bill.common_vacant === "COMMON") current.common_spend += bill.amount;
-      else current.vacant_spend += bill.amount;
-      current.total_spend += bill.amount;
-      current.line_count += 1;
-      grouped.set(bill.property, current);
-    }
-    return [...grouped.values()].map((row) => {
-      const bills = new Set(filtered.filter((bill) => bill.property === row.property).map((bill) => bill.bill_id)).size;
-      const months = Math.max(row.months_covered, 1);
-      const units = row.total_units || 0;
-      return {
+    return source
+      .filter((row) => filters.property === "All" || row.property === filters.property)
+      .map((row) => ({
         ...row,
-        common_spend: Number(row.common_spend.toFixed(2)),
-        vacant_spend: Number(row.vacant_spend.toFixed(2)),
-        total_spend: Number(row.total_spend.toFixed(2)),
-        bill_count: bills,
-        spend_per_unit_per_month: units ? Number((row.total_spend / units / months).toFixed(2)) : null,
-      };
-    });
-  }, [filtered, filters.property, payload.data.property_comparison, unscoped]);
+        total_spend: row.window_spend ?? row.total_spend,
+        common_spend: row.window_common_spend ?? row.common_spend,
+        vacant_spend: row.window_vacant_spend ?? row.vacant_spend,
+        bill_count: row.window_bill_count ?? row.bill_count,
+      }));
+  }, [filters.property, payload.data.property_comparison]);
+
+  const comparisonWindowLabel =
+    payload.data.property_comparison?.[0]?.comparison_window_label ??
+    "Aug–Nov 2026 (4 full paid months)";
 
   const commodityRollups = useMemo(() => buildCommodityRollups(filtered), [filtered]);
 
@@ -263,11 +232,17 @@ export default function OverviewView({
   const sixMonthPartials = lastSixMonths.filter((row) => row.is_partial);
   const sixMonthRange = monthSpanLabel(lastSixMonths);
   const spendBasisLabel =
-    spendBasis === "service" ? "Service period (when used)" : `${DATE_BASIS_LABEL} ${timeframeLabel}`;
+    spendBasis === "service" ? "Service period" : `${DATE_BASIS_LABEL} ${timeframeLabel}`;
+
+  const trendBills = useMemo(() => {
+    if (trendScope === "Common") return filtered.filter((bill) => bill.common_vacant === "COMMON");
+    if (trendScope === "Vacant") return filtered.filter((bill) => bill.common_vacant === "VACANT");
+    return filtered;
+  }, [filtered, trendScope]);
 
   const utilityTrend = useMemo(
-    () => buildUtilityTrend(filtered, spendBasis),
-    [filtered, spendBasis],
+    () => buildUtilityTrend(trendBills, spendBasis),
+    [trendBills, spendBasis],
   );
   const utilitySeries = useMemo(
     () => visibleUtilitySeries(filters.commodity),
@@ -280,8 +255,8 @@ export default function OverviewView({
   const trendTicks = niceDollarTicks(trendMax);
   const trendBasisLabel =
     spendBasis === "service"
-      ? "Service period (when used), with each bill split across its service days"
-      : "Paid date (Zego paid)";
+      ? "Service period, with each bill split across its service days"
+      : "Paid by Zego";
 
   function toggleSort(key: PropertySortKey) {
     if (sortKey === key) {
@@ -325,24 +300,24 @@ export default function OverviewView({
             <button
               type="button"
               role="tab"
-              aria-selected={spendBasis === "service"}
-              onClick={() => setSpendBasis("service")}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                spendBasis === "service" ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
-              }`}
-            >
-              Service Period (When Used)
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={spendBasis === "paid"}
               onClick={() => setSpendBasis("paid")}
               className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                 spendBasis === "paid" ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
               }`}
             >
-              Paid Date (Zego Paid)
+              Paid by Zego
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={spendBasis === "service"}
+              onClick={() => setSpendBasis("service")}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                spendBasis === "service" ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
+              }`}
+            >
+              Service period
             </button>
           </div>
         </div>
@@ -360,14 +335,36 @@ export default function OverviewView({
       </Card>
 
       <Card className="p-4">
-        <SectionTitle
-          title="12-Month Utility Expense Trend"
-          subtitle={
-            utilityTrend.length === 0 || utilitySeries.length === 0
-              ? "Electric, Water & Sewer, and Gas. Water and Sewer are combined. Gas is Natural Gas."
-              : `${utilityTrend.length} of the latest ${UTILITY_TREND_MONTHS} months · ${trendBasisLabel}. Water and Sewer are combined. Gas is Natural Gas. Uses the timing toggle above.`
-          }
-        />
+        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <SectionTitle
+            title="12-Month Utility Expense Trend"
+            subtitle={
+              utilityTrend.length === 0 || utilitySeries.length === 0
+                ? "Electric, Water & Sewer, and Gas. Water and Sewer are combined. Gas is Natural Gas."
+                : `${utilityTrend.length} of the latest ${UTILITY_TREND_MONTHS} months · ${trendBasisLabel}. Water and Sewer are combined. Gas is Natural Gas. Uses the timing toggle above.`
+            }
+          />
+          <div
+            className="inline-flex rounded-full border border-[#D8E8F0] bg-[#F4F8F8] p-1"
+            role="tablist"
+            aria-label="Common or vacant trend"
+          >
+            {(["All", "Common", "Vacant"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={trendScope === item}
+                onClick={() => setTrendScope(item)}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                  trendScope === item ? "bg-[#0074A4] text-white" : "text-[#1C252C]"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
         {utilityTrend.length === 0 || utilitySeries.length === 0 ? (
           <Empty message="No Electric, Water & Sewer, or Gas spend matches the current filters." />
         ) : (
@@ -428,8 +425,8 @@ export default function OverviewView({
 
       <Card className="p-4">
         <SectionTitle
-          title="Property comparison"
-          subtitle="Raw dollars plus unit-normalized spend. Default sort is $/Unit/Mo. Bills and lines are labeled separately."
+          title="Property Utility Account Comparison"
+          subtitle={`${comparisonWindowLabel}. Ranking uses standardized $/unit/mo for those 4 full paid months.`}
         />
         {sortedProperties.length === 0 ? (
           <Empty message="No bill lines match the current filters." />
@@ -499,7 +496,7 @@ export default function OverviewView({
 
       <Card className="p-4">
         <SectionTitle
-          title="Property and commodity comparison"
+          title="Commodity detail by property"
           subtitle="Collapsed by property. Expand a row to see usage and cost per unit for homogeneous commodities."
         />
         {groupedCommodity.length === 0 ? (

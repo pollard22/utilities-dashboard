@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AlertActionChip, AlertTitle } from "@/components/AlertLinks";
 import {
   Card,
+  DetailsDisclosure,
   Empty,
   SectionTitle,
   SeverityBadge,
@@ -11,13 +12,15 @@ import {
 } from "@/components/ui";
 import {
   alertContext,
-  alertMatchesFilters,
   formatAlertDate,
   groupAlertsByUrgencyThenDate,
   groupDateLabel,
   groupTitle,
   isOpenAlert,
   keyAlerts,
+  alertMatchesFilters,
+  remainingOpenAlerts,
+  splitAlertDetails,
   type AlertGroup,
   type KeyedAlert,
 } from "@/lib/alerts";
@@ -51,23 +54,20 @@ export default function NewUtilityAlerts({
   const keyed = useMemo(() => keyAlerts(payload.data.alerts), [payload.data.alerts]);
 
   const active = useMemo(
+    () => remainingOpenAlerts(keyed, cleared, filters, payload.data.bills),
+    [keyed, cleared, filters, payload.data.bills],
+  );
+
+  const remainingOpen = active.length;
+  const clearedOpenCount = useMemo(
     () =>
       keyed.filter(
         (item) =>
           isOpenAlert(item.alert) &&
-          !cleared[item.key] &&
+          Boolean(cleared[item.key]) &&
           alertMatchesFilters(item.alert, filters, payload.data.bills),
-      ),
+      ).length,
     [keyed, cleared, filters, payload.data.bills],
-  );
-
-  const remainingOpen = useMemo(
-    () => keyed.filter((item) => isOpenAlert(item.alert) && !cleared[item.key]).length,
-    [keyed, cleared],
-  );
-  const clearedOpenCount = useMemo(
-    () => keyed.filter((item) => isOpenAlert(item.alert) && Boolean(cleared[item.key])).length,
-    [keyed, cleared],
   );
 
   const groups = useMemo(() => groupAlertsByUrgencyThenDate(active), [active]);
@@ -82,7 +82,7 @@ export default function NewUtilityAlerts({
             subtitle={
               remainingOpen === 0
                 ? "Nothing left to review on the home page."
-                : `${active.length} active alert${active.length === 1 ? "" : "s"}${
+                : `${remainingOpen} active alert${remainingOpen === 1 ? "" : "s"}${
                     filtersActive ? " matching the current Property / Commodity filters" : ""
                   }`
             }
@@ -281,7 +281,19 @@ function AlertSummary({ item }: { item: KeyedAlert }) {
         {item.alert.property}
         {context ? ` · ${context}` : ""}
       </p>
-      <p className="mt-1 text-sm leading-5 text-[#5C5C5C]">{item.alert.detail}</p>
+      <AlertDetailText item={item} />
+    </>
+  );
+}
+
+function AlertDetailText({ item }: { item: KeyedAlert }) {
+  const split = splitAlertDetails(item.alert);
+  return (
+    <>
+      {split.summary ? (
+        <p className="mt-1 text-sm leading-5 text-[#5C5C5C]">{split.summary}</p>
+      ) : null}
+      <DetailsDisclosure items={split.details} />
     </>
   );
 }
