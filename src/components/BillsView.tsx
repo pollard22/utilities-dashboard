@@ -13,6 +13,7 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/ui";
+import CommonUtilityRecoverySection from "@/components/CommonUtilityRecoverySection";
 import { withBasePath } from "@/lib/base-path";
 import { billsToCsv } from "@/lib/csv";
 import {
@@ -326,6 +327,13 @@ export default function BillsView({
             </Card>
           </div>
         )
+      ) : null}
+
+      {category === "COMMON" && payload.data.common_utility_recovery ? (
+        <CommonUtilityRecoverySection
+          recovery={payload.data.common_utility_recovery}
+          propertyFilter={filters.property}
+        />
       ) : null}
 
       <Card className="p-4">

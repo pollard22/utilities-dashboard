@@ -799,6 +799,68 @@ export interface VacantActionLists {
   excess_usage_excluded_note?: string;
 }
 
+export interface CommonUtilityRecoveryMonth {
+  month: string;
+  common_cost: number;
+  income_4000_316: number;
+  recovery_pct: number | null;
+  net_unrecovered: number;
+}
+
+export interface CommonUtilityRecoveryProperty {
+  property: string;
+  filter_properties: string[];
+  units: number;
+  common_accounts: number;
+  common_cost: number;
+  income_4000_316: number;
+  recovery_pct: number | null;
+  net_unrecovered: number;
+  monthly: CommonUtilityRecoveryMonth[];
+  note: string | null;
+}
+
+export interface CommonUtilityRecoveryExcludedProperty {
+  property: string;
+  reason: string;
+  common_cost?: number;
+  income_4000_316?: number;
+}
+
+export interface CommonUtilityRecoverySummary {
+  common_cost: number;
+  income_4000_316: number;
+  recovery_pct: number | null;
+  net_unrecovered: number;
+  property_count: number;
+}
+
+export interface CommonUtilityRecoveryExcludedGlLine {
+  property: string;
+  date: string;
+  type: string;
+  amount: number;
+  description: string;
+}
+
+export interface CommonUtilityRecovery {
+  source: string;
+  source_file?: string;
+  accounting_basis: string;
+  gl_account: string;
+  gl_date_range?: string;
+  income_lines_included?: string;
+  excluded_gl_lines?: CommonUtilityRecoveryExcludedGlLine[];
+  cost_basis?: string;
+  period_label: string;
+  months: string[];
+  partial_months?: string[];
+  excluded_properties: CommonUtilityRecoveryExcludedProperty[];
+  summary: CommonUtilityRecoverySummary;
+  by_property: CommonUtilityRecoveryProperty[];
+  generated_at?: string;
+}
+
 export interface UtilitiesData {
   metadata: Metadata;
   kpis: Kpis;
@@ -818,6 +880,7 @@ export interface UtilitiesData {
   netted_reversals?: NettedReversal[];
   odd_short_bills?: OddShortBill[];
   vacant_action_lists?: VacantActionLists;
+  common_utility_recovery?: CommonUtilityRecovery;
 }
 
 export interface PropertyRollup {
@@ -873,6 +936,7 @@ export interface DashboardPayload {
   derived: DerivedMetrics;
   property_rollups: PropertyRollup[];
   commodity_rollups: CommodityRollup[];
+  common_utility_recovery?: CommonUtilityRecovery;
 }
 
 export type SortDir = "asc" | "desc";

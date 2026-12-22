@@ -74984,5 +74984,464 @@
       }
     ],
     "excess_usage_excluded_note": "Excludes 15 bills on already-occupied units (including Boulders 128, Vista 1306, and Vista 1102, reclassified to Lease Overlap / Billback Review)."
+  },
+  "common_utility_recovery": {
+    "source": "AppFolio General Ledger export general_ledger-20261221.csv (GL 4000-316 Utility Usage Charge), emailed by Alex to the bot inbox Dec 21, 2026 10:25 PM CT",
+    "source_file": "appfolio_4000_316/weekly/general_ledger-20261221.csv",
+    "accounting_basis": "Accrual (resident Charge lines; the CSV export does not print its basis)",
+    "gl_account": "4000-316: Utility Usage Charge",
+    "gl_date_range": "2025-12-01 to 2026-11-21 (transaction dates in file)",
+    "income_lines_included": "Type = Charge (net of AR write-offs)",
+    "excluded_gl_lines": [
+      {
+        "property": "Granada / Warrenton",
+        "date": "2026-09-30",
+        "type": "JE",
+        "amount": 1212.92,
+        "description": "Transfer of GL Balances from Old to New Warrenton \u2013 WAR Apache Townhomes"
+      },
+      {
+        "property": "Granada / Warrenton",
+        "date": "2026-09-30",
+        "type": "JE",
+        "amount": 1050.0,
+        "description": "Transfer of GL Balances from Old to New Warrenton \u2013 WAR Granada 5-Plex"
+      },
+      {
+        "property": "Granada / Warrenton",
+        "date": "2026-09-30",
+        "type": "JE",
+        "amount": 157.67,
+        "description": "Transfer of GL Balances from Old to New Warrenton \u2013 WAR Granada Townhomes 301/303/305/307"
+      },
+      {
+        "property": "Granada / Warrenton",
+        "date": "2026-09-30",
+        "type": "JE",
+        "amount": 120.0,
+        "description": "Transfer of GL Balances from Old to New Warrenton \u2013 WAR Granada Duplex 313/315"
+      },
+      {
+        "property": "Granada / Warrenton",
+        "date": "2026-09-30",
+        "type": "JE",
+        "amount": 115.33,
+        "description": "Transfer of GL Balances from Old to New Warrenton \u2013 WAR Granada Duplex - 309/311"
+      }
+    ],
+    "cost_basis": "Paid by Zego (consolidation date); reversed late-fee pairs excluded",
+    "period_label": "Aug\u2013Nov 2026",
+    "months": [
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "partial_months": [],
+    "excluded_properties": [
+      {
+        "property": "Boulders at Moscow Mills",
+        "reason": "Submetered via Conservice (tracked on Submetered Recovery tab)",
+        "common_cost": 12848.33,
+        "income_4000_316": 13313.69
+      }
+    ],
+    "summary": {
+      "common_cost": 27405.21,
+      "income_4000_316": 13949.91,
+      "recovery_pct": 50.9,
+      "net_unrecovered": 13455.3,
+      "property_count": 9
+    },
+    "by_property": [
+      {
+        "property": "Broadstone Apartments",
+        "filter_properties": [
+          "Broadstone Apartments"
+        ],
+        "units": 32,
+        "common_accounts": 3,
+        "common_cost": 11170.59,
+        "income_4000_316": -150.0,
+        "recovery_pct": -1.3,
+        "net_unrecovered": 11320.59,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 129.69,
+            "income_4000_316": 60.0,
+            "recovery_pct": 46.3,
+            "net_unrecovered": 69.69
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 5681.63,
+            "income_4000_316": 60.0,
+            "recovery_pct": 1.1,
+            "net_unrecovered": 5621.63
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 230.21,
+            "income_4000_316": -270.0,
+            "recovery_pct": -117.3,
+            "net_unrecovered": 500.21
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 5129.06,
+            "income_4000_316": 0.0,
+            "recovery_pct": 0.0,
+            "net_unrecovered": 5129.06
+          }
+        ],
+        "note": null
+      },
+      {
+        "property": "Vista on the Park",
+        "filter_properties": [
+          "Vista on the Park"
+        ],
+        "units": 234,
+        "common_accounts": 11,
+        "common_cost": 4425.15,
+        "income_4000_316": -1958.29,
+        "recovery_pct": -44.3,
+        "net_unrecovered": 6383.44,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 1003.65,
+            "income_4000_316": 0.0,
+            "recovery_pct": 0.0,
+            "net_unrecovered": 1003.65
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 1475.89,
+            "income_4000_316": 0.0,
+            "recovery_pct": 0.0,
+            "net_unrecovered": 1475.89
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 1006.67,
+            "income_4000_316": -1958.29,
+            "recovery_pct": -194.5,
+            "net_unrecovered": 2964.96
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 938.94,
+            "income_4000_316": 0.0,
+            "recovery_pct": 0.0,
+            "net_unrecovered": 938.94
+          }
+        ],
+        "note": "Vista bills utility recovery separately under 4000-318 Utility Recovery Charge, which is not included here. October includes AR write-offs posted against 4000-316."
+      },
+      {
+        "property": "Troy 7",
+        "filter_properties": [
+          "Troy 7"
+        ],
+        "units": 7,
+        "common_accounts": 3,
+        "common_cost": 1691.46,
+        "income_4000_316": 980.0,
+        "recovery_pct": 57.9,
+        "net_unrecovered": 711.46,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 0.0,
+            "income_4000_316": 245.0,
+            "recovery_pct": null,
+            "net_unrecovered": -245.0
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 30.78,
+            "income_4000_316": 245.0,
+            "recovery_pct": 796.0,
+            "net_unrecovered": -214.22
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 428.93,
+            "income_4000_316": 245.0,
+            "recovery_pct": 57.1,
+            "net_unrecovered": 183.93
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 1231.75,
+            "income_4000_316": 245.0,
+            "recovery_pct": 19.9,
+            "net_unrecovered": 986.75
+          }
+        ],
+        "note": null
+      },
+      {
+        "property": "P4 - West Wood (Troy Duplex)",
+        "filter_properties": [
+          "P4 - West Wood (Troy Duplex)"
+        ],
+        "units": 4,
+        "common_accounts": 1,
+        "common_cost": 598.37,
+        "income_4000_316": 326.61,
+        "recovery_pct": 54.6,
+        "net_unrecovered": 271.76,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 0.0,
+            "income_4000_316": 90.0,
+            "recovery_pct": null,
+            "net_unrecovered": -90.0
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 0.0,
+            "income_4000_316": 90.0,
+            "recovery_pct": null,
+            "net_unrecovered": -90.0
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 193.45,
+            "income_4000_316": 56.61,
+            "recovery_pct": 29.3,
+            "net_unrecovered": 136.84
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 404.92,
+            "income_4000_316": 90.0,
+            "recovery_pct": 22.2,
+            "net_unrecovered": 314.92
+          }
+        ],
+        "note": null
+      },
+      {
+        "property": "TBA Apartments",
+        "filter_properties": [
+          "TBA Apartments"
+        ],
+        "units": 12,
+        "common_accounts": 2,
+        "common_cost": 884.21,
+        "income_4000_316": 914.09,
+        "recovery_pct": 103.4,
+        "net_unrecovered": -29.88,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 0.0,
+            "income_4000_316": 237.42,
+            "recovery_pct": null,
+            "net_unrecovered": -237.42
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 0.0,
+            "income_4000_316": 230.67,
+            "recovery_pct": null,
+            "net_unrecovered": -230.67
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 240.77,
+            "income_4000_316": 206.0,
+            "recovery_pct": 85.6,
+            "net_unrecovered": 34.77
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 643.44,
+            "income_4000_316": 240.0,
+            "recovery_pct": 37.3,
+            "net_unrecovered": 403.44
+          }
+        ],
+        "note": null
+      },
+      {
+        "property": "P4 - S Linn (Wentzville)",
+        "filter_properties": [
+          "P4 - S Linn (Wentzville)"
+        ],
+        "units": 2,
+        "common_accounts": 1,
+        "common_cost": 178.52,
+        "income_4000_316": 260.81,
+        "recovery_pct": 146.1,
+        "net_unrecovered": -82.29,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 0.0,
+            "income_4000_316": 50.81,
+            "recovery_pct": null,
+            "net_unrecovered": -50.81
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 57.24,
+            "income_4000_316": 70.0,
+            "recovery_pct": 122.3,
+            "net_unrecovered": -12.76
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 60.71,
+            "income_4000_316": 70.0,
+            "recovery_pct": 115.3,
+            "net_unrecovered": -9.29
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 60.57,
+            "income_4000_316": 70.0,
+            "recovery_pct": 115.6,
+            "net_unrecovered": -9.43
+          }
+        ],
+        "note": "Unit count (2) comes from the Dec 20, 2026 rent roll because property_comparison lists 0."
+      },
+      {
+        "property": "Granada / Warrenton",
+        "filter_properties": [
+          "Granada / Warrenton"
+        ],
+        "units": 29,
+        "common_accounts": 5,
+        "common_cost": 511.24,
+        "income_4000_316": 1829.41,
+        "recovery_pct": 357.8,
+        "net_unrecovered": -1318.17,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 0.0,
+            "income_4000_316": 461.61,
+            "recovery_pct": null,
+            "net_unrecovered": -461.61
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 0.0,
+            "income_4000_316": 433.5,
+            "recovery_pct": null,
+            "net_unrecovered": -433.5
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 377.82,
+            "income_4000_316": 430.0,
+            "recovery_pct": 113.8,
+            "net_unrecovered": -52.18
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 133.42,
+            "income_4000_316": 504.3,
+            "recovery_pct": 378.0,
+            "net_unrecovered": -370.88
+          }
+        ],
+        "note": "Income is posted under Warrenton Residential Collection, which matches the Granada / Warrenton grouping. Sep 30, 2026 JE balance transfers from the old Warrenton properties ($2,655.92) are excluded."
+      },
+      {
+        "property": "Pinnacle Ridge",
+        "filter_properties": [
+          "Pinnacle Ridge"
+        ],
+        "units": 20,
+        "common_accounts": 8,
+        "common_cost": 1390.76,
+        "income_4000_316": 3104.9,
+        "recovery_pct": 223.3,
+        "net_unrecovered": -1714.14,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 38.18,
+            "income_4000_316": 781.84,
+            "recovery_pct": 2047.8,
+            "net_unrecovered": -743.66
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 586.08,
+            "income_4000_316": 785.0,
+            "recovery_pct": 133.9,
+            "net_unrecovered": -198.92
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 26.07,
+            "income_4000_316": 753.06,
+            "recovery_pct": 2888.6,
+            "net_unrecovered": -726.99
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 740.43,
+            "income_4000_316": 785.0,
+            "recovery_pct": 106.0,
+            "net_unrecovered": -44.57
+          }
+        ],
+        "note": null
+      },
+      {
+        "property": "Bennington Place",
+        "filter_properties": [
+          "Bennington Place"
+        ],
+        "units": 96,
+        "common_accounts": 19,
+        "common_cost": 6554.91,
+        "income_4000_316": 8642.38,
+        "recovery_pct": 131.8,
+        "net_unrecovered": -2087.47,
+        "monthly": [
+          {
+            "month": "2026-08",
+            "common_cost": 1943.65,
+            "income_4000_316": 2165.03,
+            "recovery_pct": 111.4,
+            "net_unrecovered": -221.38
+          },
+          {
+            "month": "2026-09",
+            "common_cost": 597.06,
+            "income_4000_316": 2162.0,
+            "recovery_pct": 362.1,
+            "net_unrecovered": -1564.94
+          },
+          {
+            "month": "2026-10",
+            "common_cost": 3489.43,
+            "income_4000_316": 2009.52,
+            "recovery_pct": 57.6,
+            "net_unrecovered": 1479.91
+          },
+          {
+            "month": "2026-11",
+            "common_cost": 524.77,
+            "income_4000_316": 2305.83,
+            "recovery_pct": 439.4,
+            "net_unrecovered": -1781.06
+          }
+        ],
+        "note": null
+      }
+    ],
+    "generated_at": "2026-12-21T22:28:34-06:00"
   }
 }

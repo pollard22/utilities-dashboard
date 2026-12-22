@@ -22,6 +22,11 @@ function cell(value: unknown): string {
   return String(value).replace(/\|/g, "\\|");
 }
 
+function recoveryPctPoints(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  return `${value.toFixed(1)}%`;
+}
+
 export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   const base = origin.replace(/\/$/, "");
   const derived = buildDerived(data);
@@ -171,6 +176,36 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
           ["VACANT", money(k.history_vacant_spend), pct(k.history_vacant_share_pct), String(historyVacantLines)],
           ["Total", money(k.history_total_spend), "100.0%", String(data.bills.length)],
         ],
+      ),
+    );
+  }
+  const commonRecovery = data.common_utility_recovery;
+  if (commonRecovery) {
+    lines.push("");
+    lines.push("## Common Utility Recovery (GL 4000-316)");
+    lines.push("");
+    lines.push(
+      `- Period: ${commonRecovery.period_label}. Paid by Zego common cost vs AppFolio ${commonRecovery.gl_account}.`,
+    );
+    lines.push(`- Accounting basis: ${commonRecovery.accounting_basis}`);
+    lines.push(`- Source: ${commonRecovery.source}`);
+    lines.push(
+      `- Portfolio: common cost ${money(commonRecovery.summary.common_cost)}; 4000-316 recovery ${money(commonRecovery.summary.income_4000_316)}; recovery ${recoveryPctPoints(commonRecovery.summary.recovery_pct)}; net unrecovered ${money(commonRecovery.summary.net_unrecovered)} across ${commonRecovery.summary.property_count} properties.`,
+    );
+    for (const excluded of commonRecovery.excluded_properties) {
+      lines.push(`- Excluded: ${excluded.property} — ${excluded.reason}`);
+    }
+    lines.push("");
+    lines.push(
+      mdTable(
+        ["Property", "Common Cost", "4000-316 Recovery", "Recovery %", "Net Unrecovered"],
+        commonRecovery.by_property.map((row) => [
+          cell(row.property),
+          money(row.common_cost),
+          money(row.income_4000_316),
+          recoveryPctPoints(row.recovery_pct),
+          money(row.net_unrecovered),
+        ]),
       ),
     );
   }
@@ -433,7 +468,8 @@ export function buildLlmsTxt(data: UtilitiesData, origin: string): string {
   lines.push("");
   lines.push("## Notes for downstream models");
   lines.push("");
-  lines.push("- Percentages in the JSON are stored as fractions (0.909 = 90.9%).");
+  lines.push("- Percentages in the JSON are stored as fractions (0.909 = 90.9%), except `common_utility_recovery.recovery_pct`, which is already a percent (50.9 = 50.9%).");
+  lines.push("- Common Utility Recovery compares Aug–Nov 2026 Paid by Zego common cost with AppFolio GL 4000-316 Utility Usage Charge. Boulders at Moscow Mills is excluded because it is submetered via Conservice.");
   lines.push("- `cost_per_unit` is null when usage is 0.");
   lines.push("- Property names are canonical, including Boulders at Moscow Mills with Phase I / Phase II on vacant units.");
   lines.push("- Refresh by replacing `data/utilities-data.json` and rebuilding the static site.");
